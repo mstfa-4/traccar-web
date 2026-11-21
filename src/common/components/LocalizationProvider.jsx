@@ -9,8 +9,6 @@ import fetchOrThrow from '../util/fetchOrThrow';
 import fa from '../../resources/l10n/fa.json';
 import 'dayjs/locale/fa';
 
-// Persian-only build: all other languages have been removed and
-// Persian is the default and the only language of the application.
 const languages = {
   fa: { country: 'IR', name: 'فارسی' },
 };
