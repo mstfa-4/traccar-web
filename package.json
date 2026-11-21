@@ -44,7 +44,7 @@
     "start": "vite --host",
     "demo": "vite --config demo/vite.config.js",
     "build": "vite build",
-    "generate-pwa-assets": "pwa-assets-generator --preset minimal public/logo.svg",
+    "generate-pwa-assets": "pwa-assets-generator --preset minimal public/logo.png",
     "lint": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --fix --max-warnings 0 ."
   },
