@@ -38,7 +38,26 @@ body {
   margin: 0;
   padding: 0;
   font-family: 'Vazirmatn', Roboto, 'Segoe UI', Helvetica Neue, Arial, sans-serif;
-  background: #f1f5f9;
+  background-color: #eef2f8;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* iOS-style ambient "aurora" backdrop that the frosted-glass panels blur over. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #eef2f8;
+  background-image:
+    radial-gradient(1100px 720px at 88% -10%, rgba(14, 165, 233, 0.22), transparent 62%),
+    radial-gradient(900px 640px at -12% 24%, rgba(129, 140, 248, 0.18), transparent 64%),
+    radial-gradient(980px 700px at 52% 118%, rgba(20, 184, 166, 0.20), transparent 64%),
+    radial-gradient(640px 480px at 14% 86%, rgba(244, 114, 182, 0.14), transparent 62%),
+    radial-gradient(560px 420px at 70% 52%, rgba(56, 189, 248, 0.12), transparent 60%),
+    linear-gradient(180deg, #f7f9fd 0%, #e8eef7 100%);
 }
 
 .root {
@@ -47,9 +66,54 @@ body {
   height: 100%;
 }
 
+/* Translucent iOS-style scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.5);
+}
+
+/* Fallback for browsers without backdrop-filter: keep surfaces readable */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .MuiPaper-root,
+  .MuiAppBar-root {
+    background-color: rgba(255, 255, 255, 0.93) !important;
+  }
+}
+
 @media print {
   * {
     height: auto !important;
     overflow: visible !important;
+  }
+
+  body::before {
+    display: none;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .MuiPaper-root {
+    background: #ffffff !important;
+    box-shadow: none !important;
   }
 }

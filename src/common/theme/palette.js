@@ -54,17 +54,17 @@ export default (server, paletteKey) => {
       main: '#0F172A',
     },
     background: {
-      default: '#F1F5F9',
-      paper: '#FFFFFF',
+      default: '#E9EEF6',
+      paper: 'rgba(255, 255, 255, 0.62)',
     },
-    divider: '#E2E8F0',
+    divider: 'rgba(148, 163, 184, 0.28)',
     text: {
       primary: '#0F172A',
       secondary: '#475569',
       disabled: '#94A3B8',
     },
     action: {
-      hover: 'rgba(15, 23, 42, 0.04)',
+      hover: 'rgba(255, 255, 255, 0.5)',
       selected: 'rgba(15, 23, 42, 0.06)',
     },
   };

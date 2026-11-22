@@ -23,7 +23,7 @@ export default (server, paletteKey, direction) =>
           button: { textTransform: 'none', fontWeight: 600 },
         },
         shape: {
-          borderRadius: 10,
+          borderRadius: 14,
         },
         palette: palette(server, paletteKey),
         direction,

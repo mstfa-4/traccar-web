@@ -13,10 +13,19 @@
     <title>${title}</title>
     <!--${customHead}-->
     <style>
+      body {
+        background-color: #eef2f8;
+        background-image:
+          radial-gradient(1100px 720px at 88% -10%, rgba(14, 165, 233, 0.22), transparent 62%),
+          radial-gradient(900px 640px at -12% 24%, rgba(129, 140, 248, 0.18), transparent 64%),
+          radial-gradient(980px 700px at 52% 118%, rgba(20, 184, 166, 0.20), transparent 64%),
+          linear-gradient(180deg, #f7f9fd 0%, #e8eef7 100%);
+      }
       .loader {
         position: fixed; inset: 0; margin: auto;
         width: 40px; aspect-ratio: 1; box-sizing: content-box; animation: ll 1s infinite linear;
-        border-radius: 50%; border: 4px solid #e2e8f0; border-right-color: #0f766e;
+        border-radius: 50%; border: 4px solid rgba(226, 232, 240, 0.85); border-right-color: #0f766e;
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
       }
       @keyframes ll {to{transform: rotate(1turn)}}
     </style>

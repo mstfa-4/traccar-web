@@ -18,7 +18,6 @@ import MenuIcon from '@mui/icons-material/Menu';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from './LocalizationProvider';
 import BackIcon from './BackIcon';
-import PaletteSwitcher from './PaletteSwitcher';
 
 const useStyles = makeStyles()((theme, { miniVariant }) => ({
   root: {
@@ -133,7 +132,7 @@ const PageLayout = ({ menu, breadcrumbs, children }) => {
             )}
             <IconButton
               color="inherit"
-              edge="start"
+              edge="end"
               sx={{ ml: miniVariant ? -2 : 'auto' }}
               onClick={toggleDrawer}
             >
@@ -143,7 +142,6 @@ const PageLayout = ({ menu, breadcrumbs, children }) => {
                 <ChevronLeftIcon />
               )}
             </IconButton>
-            {!miniVariant && <PaletteSwitcher />}
           </Toolbar>
           <Divider />
           {menu}
@@ -171,7 +169,6 @@ const PageLayout = ({ menu, breadcrumbs, children }) => {
             </IconButton>
             <PageTitle breadcrumbs={breadcrumbs} />
             <Box sx={{ flex: 1 }} />
-            <PaletteSwitcher />
           </Toolbar>
         </AppBar>
       )}

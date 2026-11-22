@@ -34,6 +34,8 @@ import useUserAttributes from '../common/attributes/useUserAttributes';
 import { sessionActions } from '../store';
 import SelectField from '../common/components/SelectField';
 import PasswordField from '../common/components/PasswordField';
+import PaletteSwitcher from '../common/components/PaletteSwitcher';
+import { PALETTES, paletteChangeEvent, resolvePaletteKey } from '../common/theme/palettes';
 import TotpQrCodeButton from '../common/components/TotpQrCodeButton';
 import SettingsMenu from './components/SettingsMenu';
 import useCommonUserAttributes from '../common/attributes/useCommonUserAttributes';
@@ -55,6 +57,7 @@ const UserPage = () => {
   const fixedEmail = useRestriction('fixedEmail');
 
   const currentUser = useSelector((state) => state.session.user);
+  const server = useSelector((state) => state.session.server);
   const registrationEnabled = useSelector((state) => state.session.server.registration);
   const openIdForced = useSelector((state) => state.session.server.openIdForce);
   const totpEnable = useSelector((state) => state.session.server.attributes.totpEnable);
@@ -71,6 +74,18 @@ const UserPage = () => {
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
   const [revokeToken, setRevokeToken] = useState('');
+
+  const [paletteKey, setPaletteKey] = useState(() => localStorage.getItem('palette'));
+
+  useEffect(() => {
+    const listener = () => setPaletteKey(localStorage.getItem('palette'));
+    window.addEventListener(paletteChangeEvent, listener);
+    return () => window.removeEventListener(paletteChangeEvent, listener);
+  }, []);
+
+  const resolvedPalette = resolvePaletteKey(server, paletteKey || undefined);
+  const paletteLabel =
+    resolvedPalette === 'server' ? t('serverTitle') : PALETTES[resolvedPalette]?.label;
 
   const handleDelete = useCatch(async () => {
     if (deleteEmail === currentUser.email) {
@@ -197,6 +212,19 @@ const UserPage = () => {
               <Typography variant="subtitle1">{t('sharedPreferences')}</Typography>
             </AccordionSummary>
             <AccordionDetails className={classes.details}>
+              <FormControl>
+                <InputLabel>{t('settingsAppearance')}</InputLabel>
+                <OutlinedInput
+                  label={t('settingsAppearance')}
+                  value={paletteLabel || ''}
+                  readOnly
+                  endAdornment={
+                    <InputAdornment position="end">
+                      <PaletteSwitcher />
+                    </InputAdornment>
+                  }
+                />
+              </FormControl>
               <TextField
                 value={item.phone || ''}
                 onChange={(e) => setItem({ ...item, phone: e.target.value })}
