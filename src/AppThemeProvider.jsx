@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { ThemeProvider, useMediaQuery } from '@mui/material';
+import { ThemeProvider } from '@mui/material';
 import { CacheProvider } from '@emotion/react';
 import createCache from '@emotion/cache';
 import { prefixer } from 'stylis';
@@ -7,6 +8,7 @@ import rtlPlugin from 'stylis-plugin-rtl';
 import theme from './common/theme';
 import { useLocalization } from './common/components/LocalizationProvider';
 import { useAttributePreference } from './common/util/preferences';
+import { paletteChangeEvent } from './common/theme/palettes';
 
 const cache = {
   ltr: createCache({
@@ -23,10 +25,17 @@ const AppThemeProvider = ({ children }) => {
   const server = useSelector((state) => state.session.server);
   const { direction } = useLocalization();
 
-  const preferDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
-  const darkMode = useAttributePreference('darkMode', preferDarkMode);
+  const [storedPalette, setStoredPalette] = useState(() => localStorage.getItem('palette'));
 
-  const themeInstance = theme(server, darkMode, direction);
+  useEffect(() => {
+    const listener = () => setStoredPalette(localStorage.getItem('palette'));
+    window.addEventListener(paletteChangeEvent, listener);
+    return () => window.removeEventListener(paletteChangeEvent, listener);
+  }, []);
+
+  const paletteKey = useAttributePreference('palette', storedPalette || undefined);
+
+  const themeInstance = theme(server, paletteKey, direction);
 
   return (
     <CacheProvider value={cache[direction]}>

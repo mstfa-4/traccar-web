@@ -19,6 +19,13 @@ dayjs.extend(duration);
 dayjs.extend(relativeTime);
 dayjs.extend(localizedFormat);
 
+// All dates are displayed in the Persian (Jalali/Shamsi) calendar with Persian digits.
+const jalaliLocale = 'fa-IR-u-ca-persian-nu-arabext';
+
+const persianDigits = (value) => String(value).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+export const formatRelativeTime = (value) => (value ? persianDigits(dayjs(value).fromNow()) : '');
+
 export const formatBoolean = (value, t) => (value ? t('sharedYes') : t('sharedNo'));
 
 export const formatNumber = (value, precision = 1) => Number(value.toFixed(precision));
@@ -39,17 +46,17 @@ export const formatTime = (value, format) => {
   if (value) {
     const d = dayjs(value).toDate();
     const dateConfig = { year: 'numeric', month: '2-digit', day: '2-digit' };
-    const minuteConfig = { hour: '2-digit', minute: '2-digit' };
+    const minuteConfig = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
     const secondConfig = { ...minuteConfig, second: '2-digit' };
     switch (format) {
       case 'date':
-        return d.toLocaleDateString(undefined, dateConfig);
+        return d.toLocaleDateString(jalaliLocale, dateConfig);
       case 'time':
-        return d.toLocaleTimeString(undefined, secondConfig);
+        return d.toLocaleTimeString(jalaliLocale, secondConfig);
       case 'minutes':
-        return d.toLocaleString(undefined, { ...dateConfig, ...minuteConfig });
+        return d.toLocaleString(jalaliLocale, { ...dateConfig, ...minuteConfig });
       default:
-        return d.toLocaleString(undefined, { ...dateConfig, ...secondConfig });
+        return d.toLocaleString(jalaliLocale, { ...dateConfig, ...secondConfig });
     }
   }
   return '';

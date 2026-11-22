@@ -27,6 +27,7 @@ import AddIcon from '@mui/icons-material/Add';
 import TuneIcon from '@mui/icons-material/Tune';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
+import PaletteSwitcher from '../common/components/PaletteSwitcher';
 import DeviceRow from './DeviceRow';
 
 const useStyles = makeStyles()((theme) => ({
@@ -221,6 +222,7 @@ const MainToolbar = ({
           <AddIcon />
         </Tooltip>
       </IconButton>
+      <PaletteSwitcher />
     </Toolbar>
   );
 };

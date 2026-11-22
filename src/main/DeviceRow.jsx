@@ -16,13 +16,12 @@ import BatteryCharging60Icon from '@mui/icons-material/BatteryCharging60';
 import Battery20Icon from '@mui/icons-material/Battery20';
 import BatteryCharging20Icon from '@mui/icons-material/BatteryCharging20';
 import ErrorIcon from '@mui/icons-material/Error';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
 import { devicesActions } from '../store';
 import {
   formatAlarm,
   formatBoolean,
   formatPercentage,
+  formatRelativeTime,
   formatStatus,
   getStatusColor,
 } from '../common/util/formatter';
@@ -35,8 +34,6 @@ import GeofencesValue from '../common/components/GeofencesValue';
 import DriverValue from '../common/components/DriverValue';
 import MotionBar from './components/MotionBar';
 import mediaUrl from '../common/util/mediaUrl';
-
-dayjs.extend(relativeTime);
 
 const useStyles = makeStyles()((theme) => ({
   icon: {
@@ -108,7 +105,7 @@ const DeviceRow = ({ devices, index, style }) => {
     if (item.status === 'online' || !item.lastUpdate) {
       status = formatStatus(item.status, t);
     } else {
-      status = dayjs(item.lastUpdate).fromNow();
+      status = formatRelativeTime(item.lastUpdate);
     }
     return (
       <>

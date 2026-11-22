@@ -128,7 +128,7 @@ const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, load
     }
   }, [deviceIds, groupIds, from, to, onShow]);
 
-  const dateFormat = new Intl.DateTimeFormat(undefined, {
+  const dateFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext', {
     year: 'numeric',
     month: period === 'month' ? 'long' : 'short',
     day: period === 'month' ? undefined : 'numeric',

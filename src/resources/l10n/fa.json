@@ -233,7 +233,7 @@
   "loginRegister": "ثبت‌نام",
   "loginLogin": "ورود",
   "loginOpenId": "با OpenID وارد شوید",
-  "loginFailed": "نشانی ایمیل یا رمز عبور نادرست است",
+  "loginFailed": "نام کاربری یا رمز عبور نادرست است",
   "loginCreated": "کاربر جدید ثبت شد",
   "loginResetSuccess": "ایمیلتان را چک کنید",
   "loginUpdateSuccess": "رمز جدید اعمال شد",
@@ -685,5 +685,6 @@
   "backupSize": "حجم",
   "backupDate": "تاریخ ایجاد",
   "backupDownload": "دانلود",
-  "backupEmpty": "هیچ بکاپی روی سرور یافت نشد"
+  "backupEmpty": "هیچ بکاپی روی سرور یافت نشد",
+  "settingsAppearance": "رنگ‌بندی"
 }

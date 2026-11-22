@@ -1,10 +1,10 @@
 import { useCallback, useReducer, useState } from 'react';
-import dayjs from 'dayjs';
 import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
 import { useAsyncTask, useScrollToLoad, pageSize } from '../reactHelper';
 import usePositionAttributes from '../common/attributes/usePositionAttributes';
 import useAttributeUnits from '../common/util/useAttributeUnits';
 import { formatAttributeNumber, attributeUnitString } from '../common/util/attributeUnits';
+import { formatTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
@@ -56,7 +56,7 @@ const MaintenacesPage = () => {
     const attribute = positionAttributes[key];
     if (key.endsWith('Time')) {
       if (start) {
-        return dayjs(value).locale('en').format('YYYY-MM-DD');
+        return formatTime(value, 'date');
       }
       return `${value / 86400000} ${t('sharedDays')}`;
     }

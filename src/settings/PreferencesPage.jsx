@@ -20,6 +20,7 @@ import {
   OutlinedInput,
   Autocomplete,
   TextField,
+  Box,
   createFilterOptions,
   Button,
 } from '@mui/material';
@@ -39,6 +40,7 @@ import { sessionActions } from '../store';
 import { useAdministrator, useRestriction } from '../common/util/permissions';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import { PALETTES, paletteKeys, paletteChangeEvent } from '../common/theme/palettes';
 
 const deviceFields = [
   { id: 'name', name: 'sharedName' },
@@ -99,6 +101,10 @@ const PreferencesPage = () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...user, attributes }),
     });
+    if (attributes.palette && PALETTES[attributes.palette]) {
+      localStorage.setItem('palette', attributes.palette);
+      window.dispatchEvent(new Event(paletteChangeEvent));
+    }
     dispatch(sessionActions.updateUser(await response.json()));
     navigate(-1);
   });
@@ -114,6 +120,40 @@ const PreferencesPage = () => {
         {!readonly && (
           <>
             <Accordion defaultExpanded>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                <Typography variant="subtitle1">{t('settingsAppearance')}</Typography>
+              </AccordionSummary>
+              <AccordionDetails className={classes.details}>
+                <FormControl>
+                  <InputLabel>{t('settingsAppearance')}</InputLabel>
+                  <Select
+                    label={t('settingsAppearance')}
+                    value={attributes.palette || 'teal'}
+                    onChange={(e) => setAttributes({ ...attributes, palette: e.target.value })}
+                  >
+                    {paletteKeys.map((key) => (
+                      <MenuItem key={key} value={key}>
+                        <Box
+                          component="span"
+                          sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}
+                        >
+                          <Box
+                            sx={{
+                              width: 16,
+                              height: 16,
+                              borderRadius: '50%',
+                              background: `linear-gradient(135deg, ${PALETTES[key].primary.main} 50%, ${PALETTES[key].secondary.main} 50%)`,
+                            }}
+                          />
+                          {PALETTES[key].label}
+                        </Box>
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </AccordionDetails>
+            </Accordion>
+            <Accordion>
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                 <Typography variant="subtitle1">{t('mapTitle')}</Typography>
               </AccordionSummary>

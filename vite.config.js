@@ -53,7 +53,11 @@ export default defineConfig(() => ({
     }),
     viteStaticCopy({
       targets: [
-        { src: 'node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js', dest: '' },
+        {
+          src: 'node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js',
+          dest: '',
+          rename: { stripBase: true },
+        },
       ],
     }),
   ],
