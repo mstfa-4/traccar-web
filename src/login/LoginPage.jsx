@@ -9,6 +9,9 @@ import { useNavigate } from 'react-router-dom';
 import { sessionActions } from '../store';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import LoginLayout from './LoginLayout';
+import LoginSplash from './LoginSplash';
+import { findImage } from './loginImages';
+import { getPlatformSuffix } from '../common/util/platform';
 import usePersistedState from '../common/util/usePersistedState';
 import {
   generateLoginToken,
@@ -20,6 +23,11 @@ import LogoImage from './LogoImage';
 import { useCatch } from '../reactHelper';
 import ServerQrCodeDialog from '../common/components/ServerQrCodeDialog';
 import PasswordField from '../common/components/PasswordField';
+
+// The login form stays hidden behind the splash until the loading animation
+// has been preloaded and the minimum splash duration has elapsed.
+const SPLASH_MIN_DURATION = 1500;
+const SPLASH_MAX_DURATION = 4000;
 
 const useStyles = makeStyles()((theme) => ({
   options: {
@@ -80,6 +88,46 @@ const LoginPage = () => {
 
   const [announcementShown, setAnnouncementShown] = useState(false);
   const announcement = useSelector((state) => state.session.server.announcement);
+
+  const smallScreen = useMediaQuery(theme.breakpoints.down('lg'));
+
+  const [splashVisible, setSplashVisible] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    let minTimeout;
+    let maxTimeout;
+    const finish = () => {
+      if (!cancelled) {
+        setSplashVisible(false);
+      }
+    };
+    const animation = findImage(
+      getPlatformSuffix() === 'mobile' ? 'loading-mobile.gif' : 'loading-windows.gif',
+    );
+    const preload = animation
+      ? new Promise((resolve) => {
+          const image = new Image();
+          image.onload = resolve;
+          image.onerror = resolve;
+          image.src = animation;
+        })
+      : Promise.resolve();
+    preload.then(() => {
+      if (!cancelled) {
+        // keep the splash visible for at least SPLASH_MIN_DURATION after the
+        // animation is ready so it does not just flash by
+        minTimeout = setTimeout(finish, animation ? SPLASH_MIN_DURATION : 0);
+      }
+    });
+    // hard cap so the splash can never block the form indefinitely
+    maxTimeout = setTimeout(finish, SPLASH_MAX_DURATION);
+    return () => {
+      cancelled = true;
+      clearTimeout(minTimeout);
+      clearTimeout(maxTimeout);
+    };
+  }, []);
 
   const handlePasswordLogin = useCatch(async (event) => {
     event.preventDefault();
@@ -143,6 +191,10 @@ const LoginPage = () => {
     }
   }, []);
 
+  if (splashVisible) {
+    return <LoginSplash />;
+  }
+
   return (
     <LoginLayout>
       <div className={classes.options}>
@@ -164,9 +216,7 @@ const LoginPage = () => {
         )}
       </div>
       <div className={classes.container}>
-        {useMediaQuery(theme.breakpoints.down('lg')) && (
-          <LogoImage color={theme.palette.primary.main} />
-        )}
+        {smallScreen && <LogoImage color={theme.palette.primary.main} />}
         {!!announcement && !announcementShown && (
           <Alert severity="info" onClose={() => setAnnouncementShown(true)}>
             {announcement}

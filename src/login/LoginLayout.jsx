@@ -2,6 +2,8 @@ import { useMediaQuery, Paper, Box, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
 import LogoImage from './LogoImage';
+import { findImage } from './loginImages';
+import { getPlatformSuffix } from '../common/util/platform';
 
 const useStyles = makeStyles()((theme) => ({
   root: {
@@ -79,15 +81,45 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
+// Platform-specific background images: on desktop ("windows") the *-windows
+// files are used, on mobile the *-mobile ones. Each image is only applied when
+// it actually exists in src/resources/images, otherwise the default styling
+// below remains active.
+const getPlatformBackgrounds = () => {
+  const platform = getPlatformSuffix();
+  if (platform === 'mobile') {
+    return {
+      paper: findImage('login-bg-mobile.png'),
+      sidebar: findImage('sidebar-bg-mobile.png'),
+    };
+  }
+  return {
+    paper: findImage('login-bg-windows.png'),
+    sidebar: findImage('login-sidebar-bg-windows.png'),
+  };
+};
+
 const LoginLayout = ({ children }) => {
   const { classes } = useStyles();
   const theme = useTheme();
 
   const expanded = !useMediaQuery(theme.breakpoints.down('lg'));
 
+  const { paper: paperBackground, sidebar: sidebarBackground } = getPlatformBackgrounds();
+
+  const backgroundImageStyle = (image) =>
+    image
+      ? {
+          backgroundImage: `url(${image})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }
+      : undefined;
+
   return (
     <main className={classes.root}>
-      <div className={classes.sidebar}>
+      <div className={classes.sidebar} style={backgroundImageStyle(sidebarBackground)}>
         <Box
           className={classes.sidebarGlow}
           style={{ width: 340, height: 340, top: -80, insetInlineStart: -80 }}
@@ -105,7 +137,7 @@ const LoginLayout = ({ children }) => {
           </>
         )}
       </div>
-      <Paper className={classes.paper}>
+      <Paper className={classes.paper} style={backgroundImageStyle(paperBackground)}>
         <form className={classes.form}>{children}</form>
       </Paper>
     </main>
