@@ -95,7 +95,7 @@ const getPlatformBackgrounds = () => {
   }
   return {
     paper: findImage('login-bg-windows.png'),
-    sidebar: findImage('login-sidebar-bg-windows.png'),
+    sidebar: findImage('login-sidebar-bg-windows.gif'),
   };
 };
 
