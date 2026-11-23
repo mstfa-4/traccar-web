@@ -16,6 +16,7 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import RemoveDialog from '../common/components/RemoveDialog';
 import SettingsMenu from './components/SettingsMenu';
+import JalaliDateTimeField from '../common/components/JalaliDateTimeField';
 import { useAsyncTask, useCatchCallback } from '../reactHelper';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
@@ -74,13 +75,13 @@ const SharePage = () => {
               label={t(type === 'group' ? 'groupDialog' : 'sharedDevice')}
               disabled
             />
-            <TextField
+            <JalaliDateTimeField
               label={t('userExpirationTime')}
-              type="datetime-local"
-              value={
-                share ? dayjs(share.expiration).locale('en').format('YYYY-MM-DDTHH:mm') : expiration
-              }
-              onChange={(e) => setExpiration(e.target.value)}
+              type="datetime"
+              value={share ? share.expiration : expiration}
+              onChange={(value) => {
+                setExpiration(value || dayjs().add(1, 'week').format('YYYY-MM-DDTHH:mm'));
+              }}
               disabled={loading || !!share}
             />
             {share ? (

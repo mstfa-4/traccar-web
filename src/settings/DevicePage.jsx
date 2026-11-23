@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import dayjs from 'dayjs';
 import { useSearchParams } from 'react-router-dom';
 import {
   Accordion,
@@ -16,6 +15,7 @@ import FileInput from '../common/components/FileInput';
 import EditItemView from './components/EditItemView';
 import EditAttributesAccordion from './components/EditAttributesAccordion';
 import SelectField from '../common/components/SelectField';
+import JalaliDateTimeField from '../common/components/JalaliDateTimeField';
 import deviceCategories from '../common/util/deviceCategories';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import useDeviceAttributes from '../common/attributes/useDeviceAttributes';
@@ -142,17 +142,13 @@ const DevicePage = () => {
                 endpoint="api/calendars"
                 label={t('sharedCalendar')}
               />
-              <TextField
+              <JalaliDateTimeField
                 label={t('userExpirationTime')}
                 type="date"
-                value={
-                  item.expirationTime
-                    ? dayjs(item.expirationTime).format('YYYY-MM-DD')
-                    : '2099-01-01'
-                }
-                onChange={(e) => {
-                  if (e.target.value) {
-                    setItem({ ...item, expirationTime: dayjs(e.target.value).toISOString() });
+                value={item.expirationTime || '2099-01-01'}
+                onChange={(value) => {
+                  if (value) {
+                    setItem({ ...item, expirationTime: value });
                   }
                 }}
                 disabled={!manager}

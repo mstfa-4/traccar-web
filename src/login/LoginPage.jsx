@@ -69,6 +69,7 @@ const LoginPage = () => {
   const t = useTranslation();
 
   const [failed, setFailed] = useState(false);
+  const [blockError, setBlockError] = useState(null);
 
   const [email, setEmail] = usePersistedState('loginEmail', '');
   const [password, setPassword] = useState('');
@@ -134,6 +135,7 @@ const LoginPage = () => {
     setSubmitting(true);
     try {
       setFailed(false);
+      setBlockError(null);
       const query = `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`;
       const response = await fetch('api/session', {
         method: 'POST',
@@ -151,7 +153,14 @@ const LoginPage = () => {
       } else if (response.status === 401) {
         setFailed(true);
       } else {
-        throw Error(await response.text());
+        const text = await response.text();
+        const translation = t(text);
+        if (translation) {
+          // server sent a localized error key, e.g. blocked account or blocked IP address
+          setBlockError(translation);
+        } else {
+          throw Error(text);
+        }
       }
     } finally {
       setSubmitting(false);
@@ -216,6 +225,11 @@ const LoginPage = () => {
         )}
       </div>
       <div className={classes.container}>
+        {!!blockError && (
+          <Alert severity="error" onClose={() => setBlockError(null)}>
+            {blockError}
+          </Alert>
+        )}
         {smallScreen && <LogoImage color={theme.palette.primary.main} />}
         {!!announcement && !announcementShown && (
           <Alert severity="info" onClose={() => setAnnouncementShown(true)}>

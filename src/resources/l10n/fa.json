@@ -233,7 +233,7 @@
   "loginRegister": "ثبت‌نام",
   "loginLogin": "ورود",
   "loginOpenId": "با OpenID وارد شوید",
-  "loginFailed": "نام کاربری یا رمز عبور نادرست است",
+  "loginFailed": "نشانی ایمیل یا رمز عبور نادرست است",
   "loginCreated": "کاربر جدید ثبت شد",
   "loginResetSuccess": "ایمیلتان را چک کنید",
   "loginUpdateSuccess": "رمز جدید اعمال شد",
@@ -686,5 +686,15 @@
   "backupDate": "تاریخ ایجاد",
   "backupDownload": "دانلود",
   "backupEmpty": "هیچ بکاپی روی سرور یافت نشد",
-  "settingsAppearance": "رنگ‌بندی"
+  "sharedBlocked": "مسدود",
+  "userUnblock": "رفع انسداد حساب",
+  "errorAccountBlocked": "حساب کاربری به دلیل تلاش‌های ناموفق مکرر مسدود شده است. لطفاً با مدیر سیستم تماس بگیرید.",
+  "errorIpBlocked": "دسترسی از این آدرس IP به دلیل تلاش‌های ناموفق مکرر موقتاً مسدود شده است. لطفاً بعداً دوباره تلاش کنید.",
+  "errorTooManyAttempts": "تعداد درخواست‌ها بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.",
+  "errorInvalidDate": "تاریخ واردشده معتبر نیست",
+  "sharedNow": "همین حالا",
+  "sharedToday": "امروز",
+  "sharedClockTime": "ساعت",
+  "attributeDeviceIcon": "آیکن دستگاه",
+  "attributeFuelCapacity": "ظرفیت مخزن سوخت"
 }

@@ -9,9 +9,13 @@ import {
   Switch,
   TableFooter,
   FormControlLabel,
+  IconButton,
+  Tooltip,
 } from '@mui/material';
 import LoginIcon from '@mui/icons-material/Login';
 import LinkIcon from '@mui/icons-material/Link';
+import LockIcon from '@mui/icons-material/Lock';
+import LockOpenIcon from '@mui/icons-material/LockOpen';
 import { useCatch, useAsyncTask, useScrollToLoad, pageSize } from '../reactHelper';
 import { formatBoolean, formatTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
@@ -20,7 +24,7 @@ import SettingsMenu from './components/SettingsMenu';
 import AddFab from './components/AddFab';
 import CollectionActions from './components/CollectionActions';
 import TableShimmer from '../common/components/TableShimmer';
-import { useManager } from '../common/util/permissions';
+import { useAdministrator, useManager } from '../common/util/permissions';
 import SearchHeader from './components/SearchHeader';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
@@ -32,6 +36,7 @@ const UsersPage = () => {
   const t = useTranslation();
 
   const manager = useManager();
+  const admin = useAdministrator();
 
   const [reloadKey, reload] = useReducer((k) => k + 1, 0);
   const [items, setItems] = useState([]);
@@ -42,6 +47,11 @@ const UsersPage = () => {
   const handleLogin = useCatch(async (userId) => {
     await fetchOrThrow(`api/session/${userId}`);
     window.location.replace(document.baseURI);
+  });
+
+  const handleUnblock = useCatch(async (userId) => {
+    await fetchOrThrow(`api/users/unblock/${userId}`, { method: 'POST' });
+    reload();
   });
 
   const actionLogin = {
@@ -103,7 +113,18 @@ const UsersPage = () => {
             .filter((u) => temporary || !u.temporary)
             .map((item) => (
               <TableRow key={item.id}>
-                <TableCell>{item.name}</TableCell>
+                <TableCell>
+                  {item.name}
+                  {!!item.blocked && (
+                    <Tooltip title={t('sharedBlocked')}>
+                      <LockIcon
+                        color="error"
+                        fontSize="small"
+                        sx={{ verticalAlign: 'middle', marginInlineStart: 1 }}
+                      />
+                    </Tooltip>
+                  )}
+                </TableCell>
                 <TableCell>{item.email}</TableCell>
                 <TableCell>{formatBoolean(item.administrator, t)}</TableCell>
                 <TableCell>{formatBoolean(item.disabled, t)}</TableCell>
@@ -112,6 +133,13 @@ const UsersPage = () => {
                   <UserDevicesValue userId={item.id} />
                 </TableCell>
                 <TableCell className={classes.columnAction} padding="none">
+                  {admin && !!item.blocked && (
+                    <Tooltip title={t('userUnblock')}>
+                      <IconButton size="small" onClick={() => handleUnblock(item.id)}>
+                        <LockOpenIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
                   <CollectionActions
                     itemId={item.id}
                     editPath="/settings/user"

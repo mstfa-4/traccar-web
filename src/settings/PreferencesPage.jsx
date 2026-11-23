@@ -33,6 +33,7 @@ import SettingsMenu from './components/SettingsMenu';
 import usePositionAttributes from '../common/attributes/usePositionAttributes';
 import { prefixString, unprefixString } from '../common/util/stringUtils';
 import SelectField from '../common/components/SelectField';
+import JalaliDateTimeField from '../common/components/JalaliDateTimeField';
 import useMapStyles from '../map/core/useMapStyles';
 import useMapOverlays from '../map/overlay/useMapOverlays';
 import { useCatch } from '../reactHelper';
@@ -395,12 +396,12 @@ const PreferencesPage = () => {
             <Typography variant="subtitle1">{t('userToken')}</Typography>
           </AccordionSummary>
           <AccordionDetails className={classes.details}>
-            <TextField
+            <JalaliDateTimeField
               label={t('userExpirationTime')}
               type="date"
               value={tokenExpiration}
-              onChange={(e) => {
-                setTokenExpiration(e.target.value);
+              onChange={(value) => {
+                setTokenExpiration(value || dayjs().add(1, 'week').format('YYYY-MM-DD'));
                 setToken(null);
               }}
             />

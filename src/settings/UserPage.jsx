@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import dayjs from 'dayjs';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Accordion,
@@ -35,6 +34,7 @@ import { sessionActions } from '../store';
 import SelectField from '../common/components/SelectField';
 import PasswordField from '../common/components/PasswordField';
 import PaletteSwitcher from '../common/components/PaletteSwitcher';
+import JalaliDateTimeField from '../common/components/JalaliDateTimeField';
 import { PALETTES, paletteChangeEvent, resolvePaletteKey } from '../common/theme/palettes';
 import TotpQrCodeButton from '../common/components/TotpQrCodeButton';
 import SettingsMenu from './components/SettingsMenu';
@@ -387,17 +387,13 @@ const UserPage = () => {
               <Typography variant="subtitle1">{t('sharedPermissions')}</Typography>
             </AccordionSummary>
             <AccordionDetails className={classes.details}>
-              <TextField
+              <JalaliDateTimeField
                 label={t('userExpirationTime')}
                 type="date"
-                value={
-                  item.expirationTime
-                    ? dayjs(item.expirationTime).format('YYYY-MM-DD')
-                    : '2099-01-01'
-                }
-                onChange={(e) => {
-                  if (e.target.value) {
-                    setItem({ ...item, expirationTime: dayjs(e.target.value).toISOString() });
+                value={item.expirationTime || '2099-01-01'}
+                onChange={(value) => {
+                  if (value) {
+                    setItem({ ...item, expirationTime: value });
                   }
                 }}
                 disabled={!manager}
@@ -429,6 +425,16 @@ const UserPage = () => {
                   }
                   label={t('sharedDisabled')}
                   disabled={!manager}
+                />
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={!!item.blocked}
+                      onChange={(e) => setItem({ ...item, blocked: e.target.checked })}
+                    />
+                  }
+                  label={t('sharedBlocked')}
+                  disabled={!admin}
                 />
                 <FormControlLabel
                   control={

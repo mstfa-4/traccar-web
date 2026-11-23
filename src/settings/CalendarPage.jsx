@@ -23,6 +23,7 @@ import { calendarsActions } from '../store';
 import { useCatch } from '../reactHelper';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import JalaliDateTimeField from '../common/components/JalaliDateTimeField';
 
 const formatCalendarTime = (time, tzid = Intl.DateTimeFormat().resolvedOptions().timeZone) =>
   `TZID=${tzid}:${time.locale('en').format('YYYYMMDDTHHmmss')}`;
@@ -152,29 +153,29 @@ const CalendarPage = () => {
               </FormControl>
               {simple ? (
                 <>
-                  <TextField
+                  <JalaliDateTimeField
                     label={t('reportFrom')}
                     helperText={fromTimeZone !== localTimeZone ? fromTimeZone : null}
-                    type="datetime-local"
+                    type="datetime"
                     value={dayjs(lines[5].slice(-15)).locale('en').format('YYYY-MM-DDTHH:mm')}
-                    onChange={(e) => {
-                      const time = formatCalendarTime(
-                        dayjs(e.target.value, 'YYYY-MM-DDTHH:mm'),
-                        fromTimeZone,
-                      );
+                    onChange={(value) => {
+                      if (!value) {
+                        return;
+                      }
+                      const time = formatCalendarTime(dayjs(value), fromTimeZone);
                       setItem({ ...item, data: updateCalendar(lines, 5, `DTSTART;${time}`) });
                     }}
                   />
-                  <TextField
+                  <JalaliDateTimeField
                     label={t('reportTo')}
                     helperText={toTimeZone !== localTimeZone ? toTimeZone : null}
-                    type="datetime-local"
+                    type="datetime"
                     value={dayjs(lines[6].slice(-15)).locale('en').format('YYYY-MM-DDTHH:mm')}
-                    onChange={(e) => {
-                      const time = formatCalendarTime(
-                        dayjs(e.target.value, 'YYYY-MM-DDTHH:mm'),
-                        toTimeZone,
-                      );
+                    onChange={(value) => {
+                      if (!value) {
+                        return;
+                      }
+                      const time = formatCalendarTime(dayjs(value), toTimeZone);
                       setItem({ ...item, data: updateCalendar(lines, 6, `DTEND;${time}`) });
                     }}
                   />

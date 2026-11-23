@@ -687,5 +687,14 @@
   "backupSize": "Size",
   "backupDate": "Created",
   "backupDownload": "Download",
-  "backupEmpty": "No backups found on the server"
+  "backupEmpty": "No backups found on the server",
+  "sharedBlocked": "Blocked",
+  "userUnblock": "Unblock account",
+  "errorAccountBlocked": "This account is blocked after repeated failed login attempts. Contact your administrator.",
+  "errorIpBlocked": "Access from your IP address is temporarily blocked after repeated failed login attempts. Try again later.",
+  "errorTooManyAttempts": "Too many requests. Please try again later.",
+  "errorInvalidDate": "Invalid date",
+  "sharedNow": "Now",
+  "sharedToday": "Today",
+  "sharedClockTime": "Time"
 }
