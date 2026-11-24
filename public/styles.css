@@ -50,14 +50,18 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: #eef2f8;
-  background-image:
+  /* رنگ و گرادیان پس‌زمینه از پالت رنگی و تم انتخابی هر کاربر تنظیم می‌شود
+     (requirement #4)؛ مقادیر پیش‌فرض تا لحظه بارگذاری اپلیکیشن استفاده می‌شوند. */
+  background-color: var(--app-bg-color, #eef2f8);
+  background-image: var(
+    --app-bg-image,
     radial-gradient(1100px 720px at 88% -10%, rgba(14, 165, 233, 0.22), transparent 62%),
     radial-gradient(900px 640px at -12% 24%, rgba(129, 140, 248, 0.18), transparent 64%),
-    radial-gradient(980px 700px at 52% 118%, rgba(20, 184, 166, 0.20), transparent 64%),
+    radial-gradient(980px 700px at 52% 118%, rgba(20, 184, 166, 0.2), transparent 64%),
     radial-gradient(640px 480px at 14% 86%, rgba(244, 114, 182, 0.14), transparent 62%),
     radial-gradient(560px 420px at 70% 52%, rgba(56, 189, 248, 0.12), transparent 60%),
-    linear-gradient(180deg, #f7f9fd 0%, #e8eef7 100%);
+    linear-gradient(180deg, #f7f9fd 0%, #e8eef7 100%)
+  );
 }
 
 .root {

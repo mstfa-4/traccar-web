@@ -1,13 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { IconButton, Popover, Tooltip, Typography, Box, ButtonBase, Divider } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import PaletteIcon from '@mui/icons-material/Palette';
 import { PALETTES, paletteKeys, paletteChangeEvent } from '../theme/palettes';
 import { useTranslation } from './LocalizationProvider';
-import { sessionActions } from '../../store';
-import { useRestriction } from '../util/permissions';
-import fetchOrThrow from '../util/fetchOrThrow';
+import { saveUserThemePreferences } from '../util/themePreferences';
 import { useCatch } from '../../reactHelper';
 
 const useStyles = makeStyles()((theme) => ({
@@ -62,25 +60,20 @@ const PaletteSwitcher = ({ color = 'primary' }) => {
   const t = useTranslation();
 
   const user = useSelector((state) => state.session.user);
-  const readonly = useRestriction('readonly');
 
   const [anchorEl, setAnchorEl] = useState(null);
   const [selected, setSelected] = useState(() => currentPaletteKey());
 
+  useEffect(() => {
+    const listener = () => setSelected(currentPaletteKey());
+    window.addEventListener(paletteChangeEvent, listener);
+    return () => window.removeEventListener(paletteChangeEvent, listener);
+  }, []);
+
   const applyPalette = useCatch(async (key) => {
-    localStorage.setItem('palette', key);
+    await saveUserThemePreferences(dispatch, user, { palette: key });
     setSelected(key);
     setAnchorEl(null);
-    window.dispatchEvent(new Event(paletteChangeEvent));
-    if (user && !readonly) {
-      const attributes = { ...user.attributes, palette: key };
-      const response = await fetchOrThrow(`api/users/${user.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...user, attributes }),
-      });
-      dispatch(sessionActions.updateUser(await response.json()));
-    }
   });
 
   return (

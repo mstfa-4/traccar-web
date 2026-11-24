@@ -1,0 +1,523 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  useMediaQuery,
+  useTheme,
+  Box,
+  Chip,
+  IconButton,
+  MenuItem,
+  Paper,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import { makeStyles } from 'tss-react/mui';
+import CloseIcon from '@mui/icons-material/Close';
+import FilterListIcon from '@mui/icons-material/FilterList';
+import { devicesActions, sessionActions } from '../store';
+import { useAsyncTask } from '../reactHelper';
+import { useTranslation } from '../common/components/LocalizationProvider';
+import { formatStatus, getStatusColor } from '../common/util/formatter';
+import { useAdministrator } from '../common/util/permissions';
+import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
+import usePersistedState from '../common/util/usePersistedState';
+import fetchOrThrow from '../common/util/fetchOrThrow';
+import { deviceCategoryKeys, deviceCategoryCounts, categoryMatches } from './deviceCategories';
+
+const CATEGORY_TRANSLATIONS = {
+  all: 'deviceCategoryAll',
+  moving: 'deviceCategoryMoving',
+  engineOff: 'deviceCategoryEngineOff',
+  idle: 'deviceCategoryIdle',
+  disconnected: 'deviceCategoryDisconnected',
+  noPosition: 'deviceCategoryNoPosition',
+  neverPositioned: 'deviceCategoryNeverPositioned',
+};
+
+const SEARCHABLE_COLUMNS = [
+  { field: 'uniqueId', translation: 'deviceImei' },
+  { field: 'model', translation: 'deviceModel' },
+  { field: 'phone', translation: 'sharedPhone' },
+  { field: 'name', translation: 'sharedName' },
+  { field: 'group', translation: 'deviceGroup' },
+];
+
+const COLUMN_WIDTHS = {
+  index: '40px',
+  uniqueId: '122px',
+  model: '16%',
+  phone: '14%',
+  name: '18%',
+  group: '12%',
+  status: '12%',
+};
+
+const useStyles = makeStyles()((theme) => ({
+  root: {
+    display: 'flex',
+    flexDirection: 'row',
+    height: '100%',
+    width: '100%',
+    minHeight: 0,
+    alignItems: 'stretch',
+    position: 'relative',
+    [theme.breakpoints.down('md')]: {
+      flexDirection: 'column',
+    },
+  },
+  tablePane: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    minHeight: 0,
+  },
+  tableScroll: {
+    flex: 1,
+    overflow: 'auto',
+    minHeight: 0,
+  },
+  table: {
+    tableLayout: 'fixed',
+    minWidth: 680,
+  },
+  headerCell: {
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+    color: theme.palette.text.secondary,
+    fontSize: '0.8rem',
+  },
+  searchCell: {
+    padding: theme.spacing(0.5, 1),
+  },
+  searchInput: {
+    fontSize: '0.78rem',
+  },
+  searchSelect: {
+    fontSize: '0.78rem',
+    '& .MuiSelect-select': {
+      paddingTop: theme.spacing(0.4),
+      paddingBottom: theme.spacing(0.4),
+    },
+  },
+  bodyCell: {
+    fontSize: '0.8rem',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    cursor: 'pointer',
+    paddingTop: theme.spacing(0.75),
+    paddingBottom: theme.spacing(0.75),
+    paddingInline: theme.spacing(1),
+  },
+  rowNumberCell: {
+    color: theme.palette.text.secondary,
+    fontVariantNumeric: 'tabular-nums',
+  },
+  imeiCell: {
+    fontVariantNumeric: 'tabular-nums',
+    fontSize: '0.76rem',
+    direction: 'ltr',
+    textAlign: 'end',
+  },
+  phoneCell: {
+    fontVariantNumeric: 'tabular-nums',
+    direction: 'ltr',
+    textAlign: 'end',
+    fontSize: '0.78rem',
+  },
+  statusCell: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.75),
+  },
+  statusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: '50%',
+    flexShrink: 0,
+  },
+  success: {
+    color: theme.palette.success.main,
+  },
+  error: {
+    color: theme.palette.error.main,
+  },
+  neutral: {
+    color: theme.palette.neutral.main,
+  },
+  rowDisabled: {
+    opacity: 0.5,
+  },
+  rail: {
+    width: 204,
+    flexShrink: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(0.5),
+    padding: theme.spacing(1.5),
+    marginInlineStart: theme.spacing(1.5),
+    borderRadius: theme.shape.borderRadius,
+    overflow: 'auto',
+  },
+  railTitle: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing(1),
+    marginBottom: theme.spacing(0.5),
+  },
+  railButton: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing(1),
+    padding: theme.spacing(0.75, 1.25),
+    borderRadius: 10,
+    border: `1px solid ${theme.palette.divider}`,
+    backgroundColor: 'transparent',
+    cursor: 'pointer',
+    fontSize: '0.82rem',
+    fontFamily: 'inherit',
+    color: theme.palette.text.primary,
+    textAlign: 'start',
+    width: '100%',
+    '&:hover': {
+      backgroundColor: theme.palette.action.hover,
+    },
+  },
+  railButtonSelected: {
+    backgroundColor: theme.palette.primary.main,
+    borderColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+    '&:hover': {
+      backgroundColor: theme.palette.primary.dark,
+    },
+  },
+  railCount: {
+    fontSize: '0.72rem',
+    fontVariantNumeric: 'tabular-nums',
+    backgroundColor: theme.palette.action.selected,
+    borderRadius: 10,
+    padding: theme.spacing(0.1, 0.9),
+  },
+  railCountSelected: {
+    backgroundColor: theme.palette.primary.contrastText,
+    color: theme.palette.primary.main,
+  },
+  chipsRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: theme.spacing(0.75),
+    padding: theme.spacing(1),
+  },
+  railToggle: {
+    position: 'absolute',
+    top: theme.spacing(0.5),
+    insetInlineEnd: theme.spacing(0.5),
+    zIndex: 2,
+  },
+  footerTable: {
+    borderTop: `1px solid ${theme.palette.divider}`,
+  },
+  emptyCell: {
+    color: theme.palette.text.secondary,
+    textAlign: 'center',
+    padding: theme.spacing(3),
+  },
+}));
+
+const DeviceTable = ({ devices }) => {
+  const { classes } = useStyles();
+  const dispatch = useDispatch();
+  const t = useTranslation();
+  const theme = useTheme();
+
+  const tablet = useMediaQuery(theme.breakpoints.down('md'));
+
+  const admin = useAdministrator();
+  const allDevices = useSelector((state) => state.devices.items);
+  const positions = useSelector((state) => state.session.positions);
+  const groups = useSelector((state) => state.groups.items);
+  const selectedDeviceId = useSelector((state) => state.devices.selectedId);
+
+  // بازنوسازی دوره‌ای برای تازه ماندن دسته‌بندی‌ها بر اساس زمان
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => setTick((value) => value + 1), 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useAsyncTask(
+    async ({ signal }) => {
+      const response = await fetchOrThrow('api/devices', { signal });
+      dispatch(devicesActions.refresh(await response.json()));
+      // موقعیت‌های اولیه برای دسته‌بندی دستگاه‌ها لازم است (حتی پیش از اولین پیام سوکت)
+      const positionsResponse = await fetchOrThrow('api/positions', { signal });
+      dispatch(sessionActions.updatePositions(await positionsResponse.json()));
+    },
+    [dispatch],
+  );
+
+  const [category, setCategory] = usePersistedState('deviceListCategory', 'all');
+  const [filtersOpen, setFiltersOpen] = usePersistedState('deviceListFiltersOpen', true);
+  const [columnSearch, setColumnSearch] = useState({
+    uniqueId: '',
+    model: '',
+    phone: '',
+    name: '',
+    group: '',
+    status: '',
+  });
+
+  const setSearch = (field, value) =>
+    setColumnSearch((previous) => ({ ...previous, [field]: value }));
+
+  // تعداد هر دسته بر اساس کل دستگاه‌ها (مستقل از جستجو)؛ tick آن را هر دقیقه تازه می‌کند
+  const counts = useMemo(
+    () => deviceCategoryCounts(allDevices, positions),
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
+    [allDevices, positions, tick],
+  );
+
+  const groupName = useCallback(
+    (device) => (device.groupId && groups[device.groupId]?.name) || '',
+    [groups],
+  );
+
+  const filteredDevices = useMemo(() => {
+    const nowMs = Date.now();
+    const query = Object.fromEntries(
+      Object.entries(columnSearch).map(([field, value]) => [field, value.trim().toLowerCase()]),
+    );
+    return devices
+      .filter((device) => categoryMatches(device, positions[device.id], category, nowMs))
+      .filter((device) => {
+        if (query.status && device.status !== query.status) {
+          return false;
+        }
+        return SEARCHABLE_COLUMNS.every(({ field }) => {
+          const needle = query[field];
+          if (!needle) {
+            return true;
+          }
+          const haystack = field === 'group' ? groupName(device) : (device[field] || '').toString();
+          return haystack.toLowerCase().includes(needle);
+        });
+      });
+  }, [devices, positions, category, columnSearch, groupName]);
+
+  const pagination = useTablePagination(filteredDevices, {
+    defaultPageSize: 10,
+    storageKey: 'deviceListPageSize',
+  });
+
+  const searchClearAdornment = (field) =>
+    columnSearch[field] ? (
+      <IconButton size="small" edge="end" onClick={() => setSearch(field, '')}>
+        <CloseIcon style={{ fontSize: 14 }} />
+      </IconButton>
+    ) : null;
+
+  const renderCategoryButton = (key) => {
+    const selected = category === key;
+    return (
+      <button
+        key={key}
+        type="button"
+        className={`${classes.railButton} ${selected ? classes.railButtonSelected : ''}`}
+        onClick={() => setCategory(key)}
+      >
+        <span>{t(CATEGORY_TRANSLATIONS[key])}</span>
+        <span className={`${classes.railCount} ${selected ? classes.railCountSelected : ''}`}>
+          {counts[key]}
+        </span>
+      </button>
+    );
+  };
+
+  const renderCategoryChip = (key) => (
+    <Chip
+      key={key}
+      className={classes.chip}
+      color={category === key ? 'primary' : 'default'}
+      label={`${t(CATEGORY_TRANSLATIONS[key])} (${counts[key]})`}
+      onClick={() => setCategory(key)}
+      size="small"
+    />
+  );
+
+  return (
+    <Box className={classes.root}>
+      {tablet && (
+        <Box className={classes.chipsRow}>{deviceCategoryKeys.map(renderCategoryChip)}</Box>
+      )}
+      <Box className={classes.tablePane}>
+        <Box className={classes.tableScroll}>
+          <Table className={classes.table} size="small" stickyHeader>
+            <TableHead>
+              <TableRow>
+                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.index }}>
+                  {t('sharedRowNumber')}
+                </TableCell>
+                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.uniqueId }}>
+                  {t('deviceImei')}
+                </TableCell>
+                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.model }}>
+                  {t('deviceModel')}
+                </TableCell>
+                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.phone }}>
+                  {t('sharedPhone')}
+                </TableCell>
+                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.name }}>
+                  {t('sharedName')}
+                </TableCell>
+                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.group }}>
+                  {t('deviceGroup')}
+                </TableCell>
+                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.status }}>
+                  {t('deviceStatus')}
+                </TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell className={classes.searchCell} />
+                {SEARCHABLE_COLUMNS.map(({ field, translation }) => (
+                  <TableCell key={field} className={classes.searchCell}>
+                    <TextField
+                      className={classes.searchInput}
+                      value={columnSearch[field]}
+                      onChange={(event) => setSearch(field, event.target.value)}
+                      placeholder={t(translation)}
+                      size="small"
+                      fullWidth
+                      slotProps={{
+                        input: {
+                          endAdornment: searchClearAdornment(field),
+                        },
+                      }}
+                    />
+                  </TableCell>
+                ))}
+                <TableCell className={classes.searchCell}>
+                  <Select
+                    className={classes.searchSelect}
+                    value={columnSearch.status}
+                    onChange={(event) => setSearch('status', event.target.value)}
+                    size="small"
+                    fullWidth
+                    displayEmpty
+                    renderValue={(value) => (value ? formatStatus(value, t) : t('deviceStatus'))}
+                  >
+                    <MenuItem value="">
+                      <em>{t('deviceCategoryAll')}</em>
+                    </MenuItem>
+                    <MenuItem value="online">{formatStatus('online', t)}</MenuItem>
+                    <MenuItem value="offline">{formatStatus('offline', t)}</MenuItem>
+                    <MenuItem value="unknown">{formatStatus('unknown', t)}</MenuItem>
+                  </Select>
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pagination.pageItems.map((device, index) => {
+                const statusColor = getStatusColor(device.status);
+                const disabled = !admin && device.disabled;
+                return (
+                  <TableRow
+                    key={device.id}
+                    hover
+                    selected={selectedDeviceId === device.id}
+                    onClick={() => {
+                      if (!disabled) {
+                        dispatch(devicesActions.selectId(device.id));
+                      }
+                    }}
+                    className={disabled ? classes.rowDisabled : null}
+                  >
+                    <TableCell className={`${classes.bodyCell} ${classes.rowNumberCell}`}>
+                      {pagination.rowNumber(index)}
+                    </TableCell>
+                    <TableCell className={`${classes.bodyCell} ${classes.imeiCell}`}>
+                      {device.uniqueId}
+                    </TableCell>
+                    <TableCell className={classes.bodyCell}>{device.model}</TableCell>
+                    <TableCell className={`${classes.bodyCell} ${classes.phoneCell}`}>
+                      {device.phone}
+                    </TableCell>
+                    <TableCell className={classes.bodyCell}>{device.name}</TableCell>
+                    <TableCell className={classes.bodyCell}>{groupName(device)}</TableCell>
+                    <TableCell className={classes.bodyCell}>
+                      <span className={classes.statusCell}>
+                        <span
+                          className={classes.statusDot}
+                          style={{ backgroundColor: theme.palette[statusColor].main }}
+                        />
+                        {formatStatus(device.status, t)}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {pagination.pageItems.length === 0 && (
+                <TableRow>
+                  <TableCell className={classes.emptyCell} colSpan={7}>
+                    {t('sharedNoData')}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Box>
+        <Table className={classes.footerTable} size="small">
+          <tfoot>
+            <PaginationFooterRow
+              selectorBelow
+              colSpan={7}
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+            />
+          </tfoot>
+        </Table>
+      </Box>
+      {!tablet && (
+        <>
+          {filtersOpen && (
+            <Paper className={classes.rail} elevation={0}>
+              <Box className={classes.railTitle}>
+                <Typography variant="subtitle2">{t('deviceListFilters')}</Typography>
+                <IconButton size="small" onClick={() => setFiltersOpen(false)}>
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </Box>
+              {deviceCategoryKeys.map(renderCategoryButton)}
+            </Paper>
+          )}
+          {!filtersOpen && (
+            <Tooltip title={t('deviceListShowFilters')} placement="left">
+              <IconButton
+                className={classes.railToggle}
+                onClick={() => setFiltersOpen(true)}
+                size="small"
+              >
+                <FilterListIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </>
+      )}
+    </Box>
+  );
+};
+
+export default DeviceTable;

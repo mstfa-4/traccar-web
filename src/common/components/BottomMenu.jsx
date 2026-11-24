@@ -15,7 +15,6 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import SettingsIcon from '@mui/icons-material/Settings';
 import MapIcon from '@mui/icons-material/Map';
 import PersonIcon from '@mui/icons-material/Person';
-import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 
 import { sessionActions } from '../../store';
 import { useTranslation } from './LocalizationProvider';
@@ -38,7 +37,10 @@ const BottomMenu = () => {
   const [anchorEl, setAnchorEl] = useState(null);
 
   const currentSelection = () => {
-    if (location.pathname === `/settings/user/${user.id}`) {
+    if (
+      location.pathname === '/settings/account' ||
+      location.pathname === `/settings/user/${user.id}`
+    ) {
       return 'account';
     }
     if (location.pathname.startsWith('/settings')) {
@@ -53,9 +55,13 @@ const BottomMenu = () => {
     return null;
   };
 
+  /*
+   * صفحه حساب کاربری برای همه کاربران (حتی غیر مدیرها) نمایش داده می‌شود
+   * و کاربر می‌تواند رمز عبور و تم/پالت اختصاصی خود را تنظیم کند (requirement #2).
+   */
   const handleAccount = () => {
     setAnchorEl(null);
-    navigate(`/settings/user/${user.id}`);
+    navigate('/settings/account');
   };
 
   const handleLogout = async () => {
@@ -151,19 +157,11 @@ const BottomMenu = () => {
             value="settings"
           />
         )}
-        {readonly ? (
-          <BottomNavigationAction
-            label={t('loginLogout')}
-            icon={<ExitToAppIcon />}
-            value="logout"
-          />
-        ) : (
-          <BottomNavigationAction label={t('settingsUser')} icon={<PersonIcon />} value="account" />
-        )}
+        <BottomNavigationAction label={t('settingsUser')} icon={<PersonIcon />} value="account" />
       </BottomNavigation>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
         <MenuItem onClick={handleAccount}>
-          <Typography color="textPrimary">{t('settingsUser')}</Typography>
+          <Typography color="textPrimary">{t('accountTitle')}</Typography>
         </MenuItem>
         <MenuItem onClick={handleLogout}>
           <Typography color="error">{t('loginLogout')}</Typography>

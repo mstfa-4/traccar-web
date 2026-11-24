@@ -1,7 +1,12 @@
 // Modern light-theme palettes. Each palette provides primary/secondary colors
 // plus shared semantic colors. The default palette is teal.
+// Palette and theme mode are stored per user in user attributes (requirement #3)
+// with a localStorage fallback, and drive every surface of the UI
+// (background, text, icons, buttons, sidebars) through the MUI theme
+// (requirement #4).
 
 export const paletteChangeEvent = 'traccar-palette-change';
+export const themeChangeEvent = 'traccar-theme-change';
 
 export const PALETTES = {
   teal: {
@@ -50,6 +55,8 @@ export const defaultPaletteKey = 'teal';
 
 export const paletteKeys = Object.keys(PALETTES);
 
+export const themeModes = ['light', 'dark'];
+
 const validatedColor = (color) => (/^#([0-9A-Fa-f]{3}){1,2}$/.test(color) ? color : null);
 
 export const resolvePaletteKey = (server, paletteKey) => {
@@ -58,4 +65,93 @@ export const resolvePaletteKey = (server, paletteKey) => {
     return 'server';
   }
   return PALETTES[key] ? key : defaultPaletteKey;
+};
+
+/* ------------------------------------------------------------------ */
+/* Small color helpers shared with the palette builder                  */
+/* ------------------------------------------------------------------ */
+
+export const hexToRgb = (hex) => {
+  let value = hex.replace('#', '');
+  if (value.length === 3) {
+    value = value
+      .split('')
+      .map((c) => c + c)
+      .join('');
+  }
+  const number = parseInt(value, 16);
+  return {
+    r: (number >> 16) & 255,
+    g: (number >> 8) & 255,
+    b: number & 255,
+  };
+};
+
+export const mixColors = (base, blend, ratio) => {
+  const a = hexToRgb(base);
+  const b = hexToRgb(blend);
+  const channel = (x, y) => Math.round(x + (y - x) * ratio);
+  const toHex = (v) => v.toString(16).padStart(2, '0');
+  return `#${toHex(channel(a.r, b.r))}${toHex(channel(a.g, b.g))}${toHex(channel(a.b, b.b))}`;
+};
+
+export const alphaColor = (hex, alpha) => {
+  const { r, g, b } = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
+/* ------------------------------------------------------------------ */
+/* Per-user preference persistence (user meta)                          */
+/* ------------------------------------------------------------------ */
+
+export const getStoredThemeMode = () => {
+  const stored = localStorage.getItem('themeMode');
+  return stored === 'dark' ? 'dark' : 'light';
+};
+
+export const storePaletteLocally = (key) => {
+  localStorage.setItem('palette', key);
+  window.dispatchEvent(new Event(paletteChangeEvent));
+};
+
+export const storeThemeModeLocally = (mode) => {
+  localStorage.setItem('themeMode', mode === 'dark' ? 'dark' : 'light');
+  window.dispatchEvent(new Event(themeChangeEvent));
+};
+
+/* ------------------------------------------------------------------ */
+/* Page background derived from the selected palette and theme mode     */
+/* (applied to <body> so the whole page follows the user's theme)       */
+/* ------------------------------------------------------------------ */
+
+export const bodyBackground = (resolvedKey, mode) => {
+  const colors =
+    resolvedKey === 'server'
+      ? PALETTES[defaultPaletteKey]
+      : PALETTES[resolvedKey] || PALETTES[defaultPaletteKey];
+  const { primary, secondary } = colors;
+  if (mode === 'dark') {
+    const base = mixColors('#0B1220', primary.dark, 0.24);
+    const baseEnd = mixColors('#0D1526', primary.dark, 0.16);
+    return {
+      color: base,
+      image: [
+        `radial-gradient(1100px 720px at 88% -10%, ${alphaColor(secondary.main, 0.2)}, transparent 62%)`,
+        `radial-gradient(900px 640px at -12% 24%, ${alphaColor(primary.light, 0.14)}, transparent 64%)`,
+        `radial-gradient(980px 700px at 52% 118%, ${alphaColor(primary.main, 0.2)}, transparent 64%)`,
+        `linear-gradient(180deg, ${mixColors(base, secondary.dark, 0.06)} 0%, ${baseEnd} 100%)`,
+      ].join(', '),
+    };
+  }
+  const base = mixColors('#EEF2F8', primary.light, 0.12);
+  const baseEnd = mixColors('#E6EDF7', primary.light, 0.16);
+  return {
+    color: base,
+    image: [
+      `radial-gradient(1100px 720px at 88% -10%, ${alphaColor(secondary.light, 0.22)}, transparent 62%)`,
+      `radial-gradient(900px 640px at -12% 24%, ${alphaColor(primary.light, 0.16)}, transparent 64%)`,
+      `radial-gradient(980px 700px at 52% 118%, ${alphaColor(primary.main, 0.18)}, transparent 64%)`,
+      `linear-gradient(180deg, ${mixColors('#F7F9FD', primary.light, 0.1)} 0%, ${baseEnd} 100%)`,
+    ].join(', '),
+  };
 };

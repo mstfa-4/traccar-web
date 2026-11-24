@@ -44,6 +44,7 @@ const CommandPage = lazy(() => import('./settings/CommandPage'));
 const DeviceStatisticsPage = lazy(() => import('./reports/DeviceStatisticsPage'));
 const StatisticsPage = lazy(() => import('./reports/StatisticsPage'));
 const LoginPage = lazy(() => import('./login/LoginPage'));
+const AccountPage = lazy(() => import('./settings/AccountPage'));
 const RegisterPage = lazy(() => import('./login/RegisterPage'));
 const ResetPasswordPage = lazy(() => import('./login/ResetPasswordPage'));
 const GeofencesPage = lazy(() => import('./other/GeofencesPage'));
@@ -149,6 +150,7 @@ const Navigation = () => {
           <Route path="stream" element={<StreamPage />} />
 
           <Route path="settings">
+            <Route path="account" element={<AccountPage />} />
             <Route path=":type/:id/share" element={<SharePage />} />
             <Route path="accumulators/:deviceId" element={<AccumulatorsPage />} />
             <Route path="announcement" element={<AnnouncementPage />} />

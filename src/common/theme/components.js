@@ -1,17 +1,18 @@
 import { alpha } from '@mui/material/styles';
 
-// iOS-style frosted glass recipes. These are applied at the theme level so the
-// whole UI (papers, bars, drawers, dialogs, menus, inputs...) shares one look.
-const glass = {
-  panel: (blur = 18, opacity = 0.55) => ({
-    backgroundColor: alpha('#FFFFFF', opacity),
-    backdropFilter: `blur(${blur}px) saturate(180%)`,
-    WebkitBackdropFilter: `blur(${blur}px) saturate(180%)`,
-  }),
-  hairline: alpha('#FFFFFF', 0.65),
-  shadow: '0 8px 32px rgba(15, 23, 42, 0.08)',
-  shadowLarge: '0 24px 60px rgba(15, 23, 42, 0.16)',
-};
+/*
+ * iOS-style frosted glass recipes. These are applied at the theme level so the
+ * whole UI (papers, bars, drawers, dialogs, menus, inputs...) shares one look.
+ * All colors derive from theme.palette.glass which is built from the user's
+ * selected palette and light/dark mode, so panels, sidebars, text, icons and
+ * buttons all follow the per-user theme (requirement #4).
+ */
+
+const panel = (theme, blur = 18, opacity = 0.55) => ({
+  backgroundColor: alpha(theme.palette.glass.base, opacity),
+  backdropFilter: `blur(${blur}px) saturate(180%)`,
+  WebkitBackdropFilter: `blur(${blur}px) saturate(180%)`,
+});
 
 export default {
   MuiUseMediaQuery: {
@@ -24,12 +25,12 @@ export default {
       elevation: 0,
     },
     styleOverrides: {
-      root: {
+      root: ({ theme }) => ({
         backgroundImage: 'none',
-        ...glass.panel(18, 0.55),
-        border: `1px solid ${glass.hairline}`,
-        boxShadow: glass.shadow,
-      },
+        ...panel(theme, 18, 0.55),
+        border: `1px solid ${theme.palette.glass.hairline}`,
+        boxShadow: theme.palette.glass.shadow,
+      }),
     },
   },
   MuiAppBar: {
@@ -39,67 +40,70 @@ export default {
     },
     styleOverrides: {
       root: ({ theme }) => ({
-        ...glass.panel(20, 0.5),
+        ...panel(theme, 20, 0.5),
         color: theme.palette.text.primary,
-        borderBottom: `1px solid ${alpha('#FFFFFF', 0.6)}`,
+        borderBottom: `1px solid ${theme.palette.glass.hairline}`,
         boxShadow: '0 1px 0 rgba(15, 23, 42, 0.04)',
       }),
     },
   },
   MuiDrawer: {
     styleOverrides: {
-      paper: {
-        borderInlineEnd: `1px solid ${alpha('#FFFFFF', 0.55)}`,
+      paper: ({ theme }) => ({
+        borderInlineEnd: `1px solid ${theme.palette.glass.hairline}`,
         backgroundImage: 'none',
-        ...glass.panel(22, 0.6),
+        ...panel(theme, 22, 0.6),
         boxShadow: '0 0 40px rgba(15, 23, 42, 0.10)',
-      },
+      }),
     },
   },
   MuiBackdrop: {
     styleOverrides: {
-      root: {
-        backgroundColor: alpha('#0F172A', 0.3),
+      root: ({ theme }) => ({
+        backgroundColor: alpha(
+          theme.palette.alwaysDark.main,
+          theme.palette.mode === 'dark' ? 0.6 : 0.3,
+        ),
         backdropFilter: 'blur(4px)',
         WebkitBackdropFilter: 'blur(4px)',
-      },
+      }),
     },
   },
   MuiDialog: {
     styleOverrides: {
-      paper: {
+      paper: ({ theme }) => ({
         borderRadius: 20,
         backgroundImage: 'none',
-        ...glass.panel(24, 0.72),
-        border: `1px solid ${alpha('#FFFFFF', 0.7)}`,
-        boxShadow: glass.shadowLarge,
-      },
+        ...panel(theme, 24, 0.72),
+        border: `1px solid ${theme.palette.glass.hairline}`,
+        boxShadow: theme.palette.glass.shadowLarge,
+      }),
     },
   },
   MuiMenu: {
     styleOverrides: {
-      paper: {
+      paper: ({ theme }) => ({
         borderRadius: 14,
-        ...glass.panel(22, 0.72),
-        border: `1px solid ${alpha('#FFFFFF', 0.7)}`,
+        ...panel(theme, 22, 0.72),
+        border: `1px solid ${theme.palette.glass.hairline}`,
         boxShadow: '0 16px 44px rgba(15, 23, 42, 0.16)',
-      },
+      }),
     },
   },
   MuiPopover: {
     styleOverrides: {
-      paper: {
+      paper: ({ theme }) => ({
         borderRadius: 14,
-        ...glass.panel(22, 0.72),
-        border: `1px solid ${alpha('#FFFFFF', 0.7)}`,
+        ...panel(theme, 22, 0.72),
+        border: `1px solid ${theme.palette.glass.hairline}`,
         boxShadow: '0 16px 44px rgba(15, 23, 42, 0.16)',
-      },
+      }),
     },
   },
   MuiOutlinedInput: {
     styleOverrides: {
       root: ({ theme }) => ({
-        backgroundColor: alpha('#FFFFFF', 0.45),
+        backgroundColor: alpha(theme.palette.glass.base, 0.45),
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
         borderRadius: 12,
@@ -108,16 +112,16 @@ export default {
         }),
         boxShadow: 'inset 0 1px 2px rgba(15, 23, 42, 0.04)',
         '& .MuiOutlinedInput-notchedOutline': {
-          borderColor: alpha('#94A3B8', 0.35),
+          borderColor: alpha(theme.palette.text.disabled, 0.4),
         },
         '&:hover': {
-          backgroundColor: alpha('#FFFFFF', 0.55),
+          backgroundColor: alpha(theme.palette.glass.base, 0.55),
         },
         '&:hover .MuiOutlinedInput-notchedOutline': {
-          borderColor: alpha('#94A3B8', 0.5),
+          borderColor: alpha(theme.palette.text.disabled, 0.6),
         },
         '&.Mui-focused': {
-          backgroundColor: alpha('#FFFFFF', 0.72),
+          backgroundColor: alpha(theme.palette.glass.base, 0.72),
           boxShadow: `0 0 0 3px ${alpha(theme.palette.primary.main, 0.14)}`,
         },
         '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
@@ -151,12 +155,12 @@ export default {
           )}`,
         },
       }),
-      outlined: () => ({
-        backgroundColor: alpha('#FFFFFF', 0.42),
+      outlined: ({ theme }) => ({
+        backgroundColor: alpha(theme.palette.glass.base, 0.42),
         backdropFilter: 'blur(8px)',
         WebkitBackdropFilter: 'blur(8px)',
         '&:hover': {
-          backgroundColor: alpha('#FFFFFF', 0.68),
+          backgroundColor: alpha(theme.palette.glass.base, 0.68),
         },
       }),
       sizeMedium: {
@@ -172,7 +176,7 @@ export default {
           duration: theme.transitions.duration.shortest,
         }),
         '&:hover': {
-          backgroundColor: alpha('#FFFFFF', 0.5),
+          backgroundColor: alpha(theme.palette.glass.base, 0.5),
         },
         '&:active': {
           transform: 'scale(0.92)',
@@ -206,25 +210,25 @@ export default {
       elevation: 0,
     },
     styleOverrides: {
-      root: {
+      root: ({ theme }) => ({
         borderRadius: 16,
-        border: `1px solid ${alpha('#FFFFFF', 0.6)}`,
+        border: `1px solid ${theme.palette.glass.hairline}`,
         boxShadow: '0 4px 18px rgba(15, 23, 42, 0.06)',
         overflow: 'hidden',
-        ...glass.panel(16, 0.5),
+        ...panel(theme, 16, 0.5),
         '&::before': {
           display: 'none',
         },
         '&.Mui-expanded': {
           margin: 0,
         },
-      },
+      }),
     },
   },
   MuiTableCell: {
     styleOverrides: {
       head: ({ theme }) => ({
-        backgroundColor: alpha('#FFFFFF', 0.55),
+        backgroundColor: alpha(theme.palette.glass.base, 0.72),
         color: theme.palette.text.secondary,
         fontWeight: 600,
         whiteSpace: 'nowrap',
@@ -252,28 +256,28 @@ export default {
       enterNextDelay: 500,
     },
     styleOverrides: {
-      tooltip: {
+      tooltip: ({ theme }) => ({
         borderRadius: 10,
         fontSize: '0.75rem',
-        backgroundColor: alpha('#0F172A', 0.78),
+        backgroundColor: alpha(theme.palette.alwaysDark.main, 0.78),
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
         boxShadow: '0 8px 24px rgba(15, 23, 42, 0.2)',
-      },
-      arrow: {
-        color: alpha('#0F172A', 0.78),
-      },
+      }),
+      arrow: ({ theme }) => ({
+        color: alpha(theme.palette.alwaysDark.main, 0.78),
+      }),
     },
   },
   MuiSnackbarContent: {
     styleOverrides: {
-      root: {
+      root: ({ theme }) => ({
         borderRadius: 14,
-        backgroundColor: alpha('#0F172A', 0.82),
+        backgroundColor: alpha(theme.palette.alwaysDark.main, 0.82),
         backdropFilter: 'blur(14px) saturate(160%)',
         WebkitBackdropFilter: 'blur(14px) saturate(160%)',
         boxShadow: '0 12px 32px rgba(15, 23, 42, 0.24)',
-      },
+      }),
     },
   },
   MuiAlert: {
@@ -285,19 +289,19 @@ export default {
       },
       standardSuccess: ({ theme }) => ({
         backgroundColor: alpha(theme.palette.success.main, 0.55),
-        border: `1px solid ${alpha('#FFFFFF', 0.6)}`,
+        border: `1px solid ${theme.palette.glass.hairline}`,
       }),
       standardError: ({ theme }) => ({
         backgroundColor: alpha(theme.palette.error.main, 0.55),
-        border: `1px solid ${alpha('#FFFFFF', 0.6)}`,
+        border: `1px solid ${theme.palette.glass.hairline}`,
       }),
       standardWarning: ({ theme }) => ({
         backgroundColor: alpha(theme.palette.warning.main, 0.55),
-        border: `1px solid ${alpha('#FFFFFF', 0.6)}`,
+        border: `1px solid ${theme.palette.glass.hairline}`,
       }),
       standardInfo: ({ theme }) => ({
         backgroundColor: alpha(theme.palette.info.main, 0.55),
-        border: `1px solid ${alpha('#FFFFFF', 0.6)}`,
+        border: `1px solid ${theme.palette.glass.hairline}`,
       }),
     },
   },

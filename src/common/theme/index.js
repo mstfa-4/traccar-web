@@ -6,7 +6,7 @@ import components from './components';
 
 const fontFamily = 'Vazirmatn, Roboto, Segoe UI, Helvetica Neue, Arial, sans-serif';
 
-export default (server, paletteKey, direction) =>
+export default (server, paletteKey, direction, mode = 'light') =>
   useMemo(
     () =>
       createTheme({
@@ -25,10 +25,10 @@ export default (server, paletteKey, direction) =>
         shape: {
           borderRadius: 14,
         },
-        palette: palette(server, paletteKey),
+        palette: palette(server, paletteKey, mode),
         direction,
         dimensions,
         components,
       }),
-    [server, paletteKey, direction],
+    [server, paletteKey, direction, mode],
   );

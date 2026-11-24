@@ -4,7 +4,7 @@ import { makeStyles } from 'tss-react/mui';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useDispatch, useSelector } from 'react-redux';
-import DeviceList from './DeviceList';
+import DeviceTable from './DeviceTable';
 import BottomMenu from '../common/components/BottomMenu';
 import StatusCard from '../common/components/StatusCard';
 import { devicesActions } from '../store';
@@ -30,7 +30,7 @@ const useStyles = makeStyles()((theme) => ({
       left: 0,
       top: 0,
       height: `calc(100% - ${theme.spacing(3)})`,
-      width: theme.dimensions.drawerWidthDesktop,
+      width: theme.dimensions.devicePanelWidthDesktop,
       margin: theme.spacing(1.5),
       zIndex: 3,
     },
@@ -162,7 +162,7 @@ const MainPage = () => {
               className={classes.contentList}
               style={devicesOpen ? {} : { visibility: 'hidden' }}
             >
-              <DeviceList devices={filteredDevices} />
+              <DeviceTable devices={filteredDevices} />
             </Paper>
           )}
         </div>
@@ -178,7 +178,7 @@ const MainPage = () => {
           deviceId={selectedDeviceId}
           position={selectedPosition}
           onClose={() => dispatch(devicesActions.selectId(null))}
-          desktopPadding={features.disableDeviceList ? 0 : theme.dimensions.drawerWidthDesktop}
+          desktopPadding={features.disableDeviceList ? 0 : theme.dimensions.devicePanelWidthDesktop}
         />
       )}
     </div>
