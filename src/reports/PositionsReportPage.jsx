@@ -26,6 +26,12 @@ import { useRestriction } from '../common/util/permissions';
 import CollectionActions from '../settings/components/CollectionActions';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import SelectField from '../common/components/SelectField';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const PositionsReportPage = () => {
   const navigate = useNavigate();
@@ -46,6 +52,8 @@ const PositionsReportPage = () => {
     : null;
   const [loading, setLoading] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
+
+  const pagination = useTablePagination(items);
 
   const selectedRef = useRef();
 
@@ -176,6 +184,7 @@ const PositionsReportPage = () => {
           <Table>
             <TableHead>
               <TableRow>
+                <RowNumberHeaderCell />
                 <TableCell className={classes.columnAction} />
                 {columns.map((key) => (
                   <TableCell key={key}>{positionAttributes[key]?.name || key}</TableCell>
@@ -185,8 +194,9 @@ const PositionsReportPage = () => {
             </TableHead>
             <TableBody>
               {!loading ? (
-                items.slice(0, 4000).map((item) => (
+                pagination.pageItems.map((item, index) => (
                   <TableRow key={item.id}>
+                    <RowNumberCell value={pagination.rowNumber(index)} />
                     <TableCell className={classes.columnAction} padding="none">
                       {selectedItem === item ? (
                         <IconButton
@@ -224,9 +234,19 @@ const PositionsReportPage = () => {
                   </TableRow>
                 ))
               ) : (
-                <TableShimmer columns={columns.length + 1} startAction />
+                <TableShimmer columns={columns.length + 2} startAction />
               )}
             </TableBody>
+            <TablePaginationBar
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              colSpan={columns.length + 2}
+              disabled={loading}
+            />
           </Table>
         </div>
       </div>

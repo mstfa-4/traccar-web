@@ -22,10 +22,60 @@ export default defineConfig(() => ({
     react(),
     VitePWA({
       injectRegister: false,
-      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
+      includeAssets: [
+        'favicon.ico',
+        'apple-touch-icon-180x180.png',
+        '**/*.{png,gif,jpg,jpeg,webp,svg}',
+      ],
       workbox: {
         navigateFallbackDenylist: [/\/api(\/|$)/],
-        globPatterns: ['**/*.{js,css,html,woff,woff2,mp3}'],
+        // Every shipped asset, including all raster images and animations, is
+        // precached at install time so repeat visits never re-download them
+        // (requirement #4).
+        globPatterns: [
+          '**/*.{js,css,html,woff,woff2,mp3}',
+          '**/*.{png,gif,jpg,jpeg,webp,svg,ico}',
+        ],
+        // Large images (GIF animations, backgrounds) are excluded from the
+        // precache manifest size guard and served Cache-First from the
+        // service worker cache afterwards.
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            // Cache-First for every image request: once fetched, the browser
+            // keeps serving the local copy without hitting the network again.
+            urlPattern: ({ request, url }) =>
+              (request.destination === 'image' ||
+                /\.(?:gif|png|jpe?g|webp|svg|ico)$/i.test(url.pathname)) &&
+              !url.pathname.startsWith('/api/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'traccar-images',
+              expiration: {
+                maxEntries: 120,
+                maxAgeSeconds: 60 * 60 * 24 * 180, // 180 days
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            // Google Fonts / map tile fonts stay offline-available as well.
+            urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts',
+              expiration: {
+                maxEntries: 30,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
       },
       manifest: {
         short_name: '${title}',

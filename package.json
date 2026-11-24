@@ -47,7 +47,8 @@
     "build": "vite build",
     "generate-pwa-assets": "pwa-assets-generator --preset minimal public/logo.png",
     "lint": "eslint --max-warnings 0 .",
-    "lint:fix": "eslint --fix --max-warnings 0 ."
+    "lint:fix": "eslint --fix --max-warnings 0 .",
+    "optimize-images": "python3 scripts/optimize_images.py"
   },
   "browserslist": {
     "production": [

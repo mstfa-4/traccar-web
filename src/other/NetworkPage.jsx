@@ -19,6 +19,12 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAsyncTask } from '../reactHelper';
 import BackIcon from '../common/components/BackIcon';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const useStyles = makeStyles()((theme) => ({
   root: {
@@ -43,6 +49,12 @@ const NetworkPage = () => {
   const { positionId } = useParams();
 
   const [item, setItem] = useState({});
+
+  const cellTowers = item.network?.cellTowers || [];
+  const wifiAccessPoints = item.network?.wifiAccessPoints || [];
+
+  const cellPagination = useTablePagination(cellTowers);
+  const wifiPagination = useTablePagination(wifiAccessPoints);
 
   useAsyncTask(
     async ({ signal }) => {
@@ -83,6 +95,7 @@ const NetworkPage = () => {
             <Table>
               <TableHead>
                 <TableRow>
+                  <RowNumberHeaderCell />
                   <TableCell>MCC</TableCell>
                   <TableCell>MNC</TableCell>
                   <TableCell>LAC</TableCell>
@@ -90,8 +103,9 @@ const NetworkPage = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {(item.network?.cellTowers || []).map((cell) => (
+                {cellPagination.pageItems.map((cell, index) => (
                   <TableRow key={cell.cellId}>
+                    <RowNumberCell value={cellPagination.rowNumber(index)} />
                     <TableCell>{cell.mobileCountryCode}</TableCell>
                     <TableCell>{cell.mobileNetworkCode}</TableCell>
                     <TableCell>{cell.locationAreaCode}</TableCell>
@@ -99,6 +113,15 @@ const NetworkPage = () => {
                   </TableRow>
                 ))}
               </TableBody>
+              <TablePaginationBar
+                page={cellPagination.page}
+                totalPages={cellPagination.totalPages}
+                pageSize={cellPagination.pageSize}
+                total={cellPagination.total}
+                onPageChange={cellPagination.setPage}
+                onPageSizeChange={cellPagination.setPageSize}
+                colSpan={5}
+              />
             </Table>
           </Paper>
         </Container>
@@ -107,18 +130,29 @@ const NetworkPage = () => {
             <Table>
               <TableHead>
                 <TableRow>
+                  <RowNumberHeaderCell />
                   <TableCell>MAC</TableCell>
                   <TableCell>RSSI</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {(item.network?.wifiAccessPoints || []).map((wifi) => (
+                {wifiPagination.pageItems.map((wifi, index) => (
                   <TableRow key={wifi.macAddress}>
+                    <RowNumberCell value={wifiPagination.rowNumber(index)} />
                     <TableCell>{wifi.macAddress}</TableCell>
                     <TableCell>{wifi.signalStrength}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
+              <TablePaginationBar
+                page={wifiPagination.page}
+                totalPages={wifiPagination.totalPages}
+                pageSize={wifiPagination.pageSize}
+                total={wifiPagination.total}
+                onPageChange={wifiPagination.setPage}
+                onPageSizeChange={wifiPagination.setPageSize}
+                colSpan={3}
+              />
             </Table>
           </Paper>
         </Container>

@@ -17,6 +17,12 @@ import fetchOrThrow from '../common/util/fetchOrThrow';
 import SelectField from '../common/components/SelectField';
 import exportExcel from '../common/util/exportExcel';
 import { deviceEquality } from '../common/util/deviceEquality';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const columnsArray = [
   ['geofenceId', 'sharedGeofence'],
@@ -44,6 +50,8 @@ const GeofenceReportPage = () => {
   ]);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  const pagination = useTablePagination(items);
 
   const onShow = useCatchCallback(
     async ({ deviceIds, groupIds, from, to }) => {
@@ -124,6 +132,7 @@ const GeofenceReportPage = () => {
       <Table>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('sharedDevice')}</TableCell>
             {columns.map((key) => (
               <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
@@ -132,10 +141,11 @@ const GeofenceReportPage = () => {
         </TableHead>
         <TableBody>
           {!loading ? (
-            items.map((item) => (
+            pagination.pageItems.map((item, index) => (
               <TableRow
                 key={`${item.deviceId}_${item.geofenceId}_${item.startTime}_${item.endTime}`}
               >
+                <RowNumberCell value={pagination.rowNumber(index)} />
                 <TableCell>{devices[item.deviceId]?.name || item.deviceId}</TableCell>
                 {columns.map((key) => (
                   <TableCell key={key}>{formatValue(item, key)}</TableCell>
@@ -143,9 +153,19 @@ const GeofenceReportPage = () => {
               </TableRow>
             ))
           ) : (
-            <TableShimmer columns={columns.length + 1} />
+            <TableShimmer columns={columns.length + 2} />
           )}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={columns.length + 2}
+          disabled={loading}
+        />
       </Table>
     </PageLayout>
   );

@@ -27,6 +27,12 @@ import formatEventData from './common/formatEventData';
 import { eventIconKey } from '../map/core/preloadImages';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { deviceEquality } from '../common/util/deviceEquality';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const columnsArray = [
   ['eventTime', 'positionFixTime'],
@@ -56,6 +62,12 @@ const CombinedReportPage = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(null);
+
+  const allEvents = useMemo(
+    () => items.flatMap((item) => item.events.map((event) => ({ item, event }))),
+    [items],
+  );
+  const pagination = useTablePagination(allEvents);
 
   const itemsCoordinates = useMemo(() => items.flatMap((item) => item.route), [items]);
 
@@ -157,6 +169,7 @@ const CombinedReportPage = () => {
           <Table>
             <TableHead>
               <TableRow>
+                <RowNumberHeaderCell />
                 <TableCell className={classes.columnAction} />
                 <TableCell>{t('sharedDevice')}</TableCell>
                 {columns.map((key) => (
@@ -166,33 +179,42 @@ const CombinedReportPage = () => {
             </TableHead>
             <TableBody>
               {!loading ? (
-                items.flatMap((item) =>
-                  item.events.map((event, index) => (
-                    <TableRow key={event.id}>
-                      <TableCell className={classes.columnAction} padding="none">
-                        {(event.positionId &&
-                          (selected?.event === event ? (
-                            <IconButton size="small" onClick={() => setSelected(null)}>
-                              <GpsFixedIcon fontSize="small" />
-                            </IconButton>
-                          ) : (
-                            <IconButton size="small" onClick={() => setSelected({ item, event })}>
-                              <LocationSearchingIcon fontSize="small" />
-                            </IconButton>
-                          ))) ||
-                          ''}
-                      </TableCell>
-                      <TableCell>{index ? '' : devices[item.deviceId].name}</TableCell>
-                      {columns.map((key) => (
-                        <TableCell key={key}>{formatValue(item, event, key)}</TableCell>
-                      ))}
-                    </TableRow>
-                  )),
-                )
+                pagination.pageItems.map(({ item, event }, index) => (
+                  <TableRow key={event.id}>
+                    <RowNumberCell value={pagination.rowNumber(index)} />
+                    <TableCell className={classes.columnAction} padding="none">
+                      {(event.positionId &&
+                        (selected?.event === event ? (
+                          <IconButton size="small" onClick={() => setSelected(null)}>
+                            <GpsFixedIcon fontSize="small" />
+                          </IconButton>
+                        ) : (
+                          <IconButton size="small" onClick={() => setSelected({ item, event })}>
+                            <LocationSearchingIcon fontSize="small" />
+                          </IconButton>
+                        ))) ||
+                        ''}
+                    </TableCell>
+                    <TableCell>{devices[item.deviceId]?.name ?? item.deviceId}</TableCell>
+                    {columns.map((key) => (
+                      <TableCell key={key}>{formatValue(item, event, key)}</TableCell>
+                    ))}
+                  </TableRow>
+                ))
               ) : (
-                <TableShimmer columns={columns.length + 2} />
+                <TableShimmer columns={columns.length + 3} />
               )}
             </TableBody>
+            <TablePaginationBar
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              colSpan={columns.length + 3}
+              disabled={loading}
+            />
           </Table>
         </div>
       </div>

@@ -11,6 +11,12 @@ import { useAsyncTask, useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const columnsArray = [
   ['actionTime', 'positionServerTime'],
@@ -35,6 +41,8 @@ const AuditPage = () => {
   const [items, setItems] = useState([]);
   const [users, setUsers] = useState(() => new Map());
   const [loading, setLoading] = useState(false);
+
+  const pagination = useTablePagination(items);
 
   useAsyncTask(async ({ signal }) => {
     const response = await fetchOrThrow('api/users', { signal });
@@ -73,6 +81,7 @@ const AuditPage = () => {
       <Table>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             {columns.map((key) => (
               <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
             ))}
@@ -80,17 +89,28 @@ const AuditPage = () => {
         </TableHead>
         <TableBody>
           {!loading ? (
-            items.map((item) => (
+            pagination.pageItems.map((item, index) => (
               <TableRow key={item.id}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
                 {columns.map((key) => (
                   <TableCell key={key}>{formatValue(item, key)}</TableCell>
                 ))}
               </TableRow>
             ))
           ) : (
-            <TableShimmer columns={columns.length} />
+            <TableShimmer columns={columns.length + 1} />
           )}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={columns.length + 1}
+          disabled={loading}
+        />
       </Table>
     </PageLayout>
   );

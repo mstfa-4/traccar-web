@@ -34,6 +34,12 @@ import MapScale from '../map/MapScale';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
 import { deviceEquality } from '../common/util/deviceEquality';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const columnsArray = [
   ['startTime', 'reportStartTime'],
@@ -67,6 +73,8 @@ const StopReportPage = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
+
+  const pagination = useTablePagination(items);
 
   const onShow = useCatchCallback(async ({ deviceIds, groupIds, from, to }) => {
     const query = new URLSearchParams({ from, to });
@@ -178,6 +186,7 @@ const StopReportPage = () => {
           <Table>
             <TableHead>
               <TableRow>
+                <RowNumberHeaderCell />
                 <TableCell className={classes.columnAction} />
                 <TableCell>{t('sharedDevice')}</TableCell>
                 {columns.map((key) => (
@@ -187,8 +196,9 @@ const StopReportPage = () => {
             </TableHead>
             <TableBody>
               {!loading ? (
-                items.map((item) => (
+                pagination.pageItems.map((item, index) => (
                   <TableRow key={item.positionId}>
+                    <RowNumberCell value={pagination.rowNumber(index)} />
                     <TableCell className={classes.columnAction} padding="none">
                       {selectedItem === item ? (
                         <IconButton size="small" onClick={() => setSelectedItem(null)}>
@@ -207,9 +217,19 @@ const StopReportPage = () => {
                   </TableRow>
                 ))
               ) : (
-                <TableShimmer columns={columns.length + 2} startAction />
+                <TableShimmer columns={columns.length + 3} startAction />
               )}
             </TableBody>
+            <TablePaginationBar
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              colSpan={columns.length + 3}
+              disabled={loading}
+            />
           </Table>
         </div>
       </div>

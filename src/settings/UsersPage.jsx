@@ -16,7 +16,7 @@ import LoginIcon from '@mui/icons-material/Login';
 import LinkIcon from '@mui/icons-material/Link';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
-import { useCatch, useAsyncTask, useScrollToLoad, pageSize } from '../reactHelper';
+import { useCatch, useAsyncTask } from '../reactHelper';
 import { formatBoolean, formatTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
@@ -24,6 +24,12 @@ import SettingsMenu from './components/SettingsMenu';
 import AddFab from './components/AddFab';
 import CollectionActions from './components/CollectionActions';
 import TableShimmer from '../common/components/TableShimmer';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  PaginationFooterRow,
+} from '../common/components/TablePagination';
 import { useAdministrator, useManager } from '../common/util/permissions';
 import SearchHeader from './components/SearchHeader';
 import useSettingsStyles from './common/useSettingsStyles';
@@ -40,8 +46,8 @@ const UsersPage = () => {
 
   const [reloadKey, reload] = useReducer((k) => k + 1, 0);
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [hasMore, setHasMore] = useState(true);
   const [temporary, setTemporary] = useState(false);
 
   const handleLogin = useCatch(async (userId) => {
@@ -68,30 +74,27 @@ const UsersPage = () => {
     handler: (userId) => navigate(`/settings/user/${userId}/connections`),
   };
 
-  const loadItems = useCallback(
-    async (offset, signal) => {
-      const query = new URLSearchParams({ excludeAttributes: true, limit: pageSize, offset });
-      if (searchKeyword) {
-        query.append('keyword', searchKeyword);
-      }
-      const response = await fetchOrThrow(`api/users?${query.toString()}`, { signal });
-      const data = await response.json();
-      setItems((previous) => (offset ? [...previous, ...data] : data));
-      setHasMore(data.length >= pageSize);
-    },
-    [searchKeyword],
-  );
-
-  const sentinelRef = useScrollToLoad(() => loadItems(items.length));
+  const loadItems = useCallback(async (signal) => {
+    const query = new URLSearchParams({ excludeAttributes: true });
+    const response = await fetchOrThrow(`api/users?${query.toString()}`, { signal });
+    setItems(await response.json());
+  }, []);
 
   useAsyncTask(
     async ({ signal }) => {
       void reloadKey;
-      setItems([]);
-      await loadItems(0, signal);
+      setLoading(true);
+      try {
+        await loadItems(signal);
+      } finally {
+        setLoading(false);
+      }
     },
     [reloadKey, loadItems],
   );
+
+  const filteredItems = items.filter((u) => temporary || !u.temporary);
+  const pagination = useTablePagination(filteredItems);
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'settingsUsers']}>
@@ -99,6 +102,7 @@ const UsersPage = () => {
       <Table className={classes.table}>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('sharedName')}</TableCell>
             <TableCell>{t('userEmail')}</TableCell>
             <TableCell>{t('userAdmin')}</TableCell>
@@ -109,10 +113,12 @@ const UsersPage = () => {
           </TableRow>
         </TableHead>
         <TableBody>
-          {items
-            .filter((u) => temporary || !u.temporary)
-            .map((item) => (
+          {loading ? (
+            <TableShimmer columns={8} endAction />
+          ) : (
+            pagination.pageItems.map((item, index) => (
               <TableRow key={item.id}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
                 <TableCell>
                   {item.name}
                   {!!item.blocked && (
@@ -149,14 +155,22 @@ const UsersPage = () => {
                   />
                 </TableCell>
               </TableRow>
-            ))}
-          {hasMore && (
-            <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={7} endAction />
+            ))
           )}
         </TableBody>
         <TableFooter>
+          <PaginationFooterRow
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={8}
+            disabled={loading}
+          />
           <TableRow>
-            <TableCell colSpan={7} align="right">
+            <TableCell colSpan={8} align="right">
               <FormControlLabel
                 control={
                   <Switch

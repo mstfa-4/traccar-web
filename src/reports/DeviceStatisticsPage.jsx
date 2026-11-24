@@ -11,6 +11,12 @@ import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
 import SelectField from '../common/components/SelectField';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const deviceColumns = [
   ['deviceName', 'sharedDevice'],
@@ -24,6 +30,8 @@ const DeviceStatisticsPage = () => {
   const [userId, setUserId] = useState(currentUserId);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  const pagination = useTablePagination(items);
 
   const onShow = useCatchCallback(
     async ({ from, to }) => {
@@ -59,6 +67,7 @@ const DeviceStatisticsPage = () => {
       <Table>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             {deviceColumns.map(([key, label]) => (
               <TableCell key={key}>{t(label)}</TableCell>
             ))}
@@ -66,17 +75,28 @@ const DeviceStatisticsPage = () => {
         </TableHead>
         <TableBody>
           {!loading ? (
-            items.map((item) => (
+            pagination.pageItems.map((item, index) => (
               <TableRow key={item.deviceId}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
                 {deviceColumns.map(([key]) => (
                   <TableCell key={key}>{item[key]}</TableCell>
                 ))}
               </TableRow>
             ))
           ) : (
-            <TableShimmer columns={deviceColumns.length} />
+            <TableShimmer columns={deviceColumns.length + 1} />
           )}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={deviceColumns.length + 1}
+          disabled={loading}
+        />
       </Table>
     </PageLayout>
   );

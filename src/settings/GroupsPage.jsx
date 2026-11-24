@@ -5,7 +5,7 @@ import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material'
 import LinkIcon from '@mui/icons-material/Link';
 import PublishIcon from '@mui/icons-material/Publish';
 import ShareIcon from '@mui/icons-material/Share';
-import { useAsyncTask, useScrollToLoad, pageSize } from '../reactHelper';
+import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
@@ -13,6 +13,12 @@ import AddFab from './components/AddFab';
 import CollectionActions from './components/CollectionActions';
 import TableShimmer from '../common/components/TableShimmer';
 import SearchHeader from './components/SearchHeader';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 import { useRestriction } from '../common/util/permissions';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
@@ -28,30 +34,32 @@ const GroupsPage = () => {
 
   const [reloadKey, reload] = useReducer((k) => k + 1, 0);
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [hasMore, setHasMore] = useState(true);
+
+  const pagination = useTablePagination(items);
 
   const loadItems = useCallback(
-    async (offset, signal) => {
-      const query = new URLSearchParams({ limit: pageSize, offset });
+    async (signal) => {
+      const query = new URLSearchParams();
       if (searchKeyword) {
         query.append('keyword', searchKeyword);
       }
       const response = await fetchOrThrow(`api/groups?${query.toString()}`, { signal });
-      const data = await response.json();
-      setItems((previous) => (offset ? [...previous, ...data] : data));
-      setHasMore(data.length >= pageSize);
+      setItems(await response.json());
     },
     [searchKeyword],
   );
 
-  const sentinelRef = useScrollToLoad(() => loadItems(items.length));
-
   useAsyncTask(
     async ({ signal }) => {
       void reloadKey;
-      setItems([]);
-      await loadItems(0, signal);
+      setLoading(true);
+      try {
+        await loadItems(signal);
+      } finally {
+        setLoading(false);
+      }
     },
     [reloadKey, loadItems],
   );
@@ -83,33 +91,46 @@ const GroupsPage = () => {
       <Table className={classes.table}>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('sharedName')}</TableCell>
             <TableCell className={classes.columnAction} />
           </TableRow>
         </TableHead>
         <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>{item.name}</TableCell>
-              <TableCell className={classes.columnAction} padding="none">
-                <CollectionActions
-                  itemId={item.id}
-                  editPath="/settings/group"
-                  endpoint="groups"
-                  onReload={reload}
-                  customActions={[
-                    actionConnections,
-                    ...(!limitCommands ? [actionCommand] : []),
-                    ...(!shareDisabled && !user.temporary ? [actionShare] : []),
-                  ]}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-          {hasMore && (
-            <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={2} endAction />
+          {loading ? (
+            <TableShimmer columns={3} endAction />
+          ) : (
+            pagination.pageItems.map((item, index) => (
+              <TableRow key={item.id}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
+                <TableCell>{item.name}</TableCell>
+                <TableCell className={classes.columnAction} padding="none">
+                  <CollectionActions
+                    itemId={item.id}
+                    editPath="/settings/group"
+                    endpoint="groups"
+                    onReload={reload}
+                    customActions={[
+                      actionConnections,
+                      ...(!limitCommands ? [actionCommand] : []),
+                      ...(!shareDisabled && !user.temporary ? [actionShare] : []),
+                    ]}
+                  />
+                </TableCell>
+              </TableRow>
+            ))
           )}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={3}
+          disabled={loading}
+        />
       </Table>
       <AddFab editPath="/settings/group" />
     </PageLayout>

@@ -1,6 +1,6 @@
 import { useCallback, useReducer, useState } from 'react';
 import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
-import { useAsyncTask, useScrollToLoad, pageSize } from '../reactHelper';
+import { useAsyncTask } from '../reactHelper';
 import { prefixString } from '../common/util/stringUtils';
 import { formatBoolean } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
@@ -10,6 +10,12 @@ import AddFab from './components/AddFab';
 import CollectionActions from './components/CollectionActions';
 import TableShimmer from '../common/components/TableShimmer';
 import SearchHeader from './components/SearchHeader';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 
@@ -19,30 +25,32 @@ const NotificationsPage = () => {
 
   const [reloadKey, reload] = useReducer((k) => k + 1, 0);
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [hasMore, setHasMore] = useState(true);
+
+  const pagination = useTablePagination(items);
 
   const loadItems = useCallback(
-    async (offset, signal) => {
-      const query = new URLSearchParams({ limit: pageSize, offset });
+    async (signal) => {
+      const query = new URLSearchParams();
       if (searchKeyword) {
         query.append('keyword', searchKeyword);
       }
       const response = await fetchOrThrow(`api/notifications?${query.toString()}`, { signal });
-      const data = await response.json();
-      setItems((previous) => (offset ? [...previous, ...data] : data));
-      setHasMore(data.length >= pageSize);
+      setItems(await response.json());
     },
     [searchKeyword],
   );
 
-  const sentinelRef = useScrollToLoad(() => loadItems(items.length));
-
   useAsyncTask(
     async ({ signal }) => {
       void reloadKey;
-      setItems([]);
-      await loadItems(0, signal);
+      setLoading(true);
+      try {
+        await loadItems(signal);
+      } finally {
+        setLoading(false);
+      }
     },
     [reloadKey, loadItems],
   );
@@ -64,6 +72,7 @@ const NotificationsPage = () => {
       <Table className={classes.table}>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('sharedDescription')}</TableCell>
             <TableCell>{t('notificationType')}</TableCell>
             <TableCell>{t('notificationAlways')}</TableCell>
@@ -73,27 +82,39 @@ const NotificationsPage = () => {
           </TableRow>
         </TableHead>
         <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>{item.description}</TableCell>
-              <TableCell>{t(prefixString('event', item.type))}</TableCell>
-              <TableCell>{formatBoolean(item.always, t)}</TableCell>
-              <TableCell>{formatList('alarm', item.attributes.alarms)}</TableCell>
-              <TableCell>{formatList('notificator', item.notificators)}</TableCell>
-              <TableCell className={classes.columnAction} padding="none">
-                <CollectionActions
-                  itemId={item.id}
-                  editPath="/settings/notification"
-                  endpoint="notifications"
-                  onReload={reload}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-          {hasMore && (
-            <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={5} endAction />
+          {loading ? (
+            <TableShimmer columns={7} endAction />
+          ) : (
+            pagination.pageItems.map((item, index) => (
+              <TableRow key={item.id}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
+                <TableCell>{item.description}</TableCell>
+                <TableCell>{t(prefixString('event', item.type))}</TableCell>
+                <TableCell>{formatBoolean(item.always, t)}</TableCell>
+                <TableCell>{formatList('alarm', item.attributes.alarms)}</TableCell>
+                <TableCell>{formatList('notificator', item.notificators)}</TableCell>
+                <TableCell className={classes.columnAction} padding="none">
+                  <CollectionActions
+                    itemId={item.id}
+                    editPath="/settings/notification"
+                    endpoint="notifications"
+                    onReload={reload}
+                  />
+                </TableCell>
+              </TableRow>
+            ))
           )}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={7}
+          disabled={loading}
+        />
       </Table>
       <AddFab editPath="/settings/notification" />
     </PageLayout>

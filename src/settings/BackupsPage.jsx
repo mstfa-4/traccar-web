@@ -16,6 +16,12 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
 import TableShimmer from '../common/components/TableShimmer';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 
@@ -44,6 +50,8 @@ const BackupsPage = () => {
     setItems(data);
   }, []);
 
+  const pagination = useTablePagination(items ?? []);
+
   const handleDownload = (name) => {
     window.location.assign(`api/backups/${encodeURIComponent(name)}`);
   };
@@ -53,6 +61,7 @@ const BackupsPage = () => {
       <Table className={classes.table}>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('backupName')}</TableCell>
             <TableCell>{t('backupSize')}</TableCell>
             <TableCell>{t('backupDate')}</TableCell>
@@ -60,10 +69,10 @@ const BackupsPage = () => {
           </TableRow>
         </TableHead>
         <TableBody>
-          {!items && <TableShimmer columns={4} />}
+          {!items && <TableShimmer columns={5} endAction />}
           {items && items.length === 0 && (
             <TableRow>
-              <TableCell colSpan={4}>
+              <TableCell colSpan={5}>
                 <Typography variant="body2" color="textSecondary">
                   {t('backupEmpty')}
                 </Typography>
@@ -71,8 +80,9 @@ const BackupsPage = () => {
             </TableRow>
           )}
           {items &&
-            items.map((item) => (
+            pagination.pageItems.map((item, index) => (
               <TableRow key={item.name}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
                 <TableCell>{item.name}</TableCell>
                 <TableCell>{formatSize(item.size)}</TableCell>
                 <TableCell>{formatTime(item.date)}</TableCell>
@@ -86,6 +96,16 @@ const BackupsPage = () => {
               </TableRow>
             ))}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={5}
+          disabled={!items}
+        />
       </Table>
     </PageLayout>
   );

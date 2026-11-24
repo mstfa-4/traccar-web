@@ -9,6 +9,7 @@ import { devicesActions } from './store';
 import { generateLoginToken } from './common/components/NativeInterface';
 import { useLocalization } from './common/components/LocalizationProvider';
 import fetchOrThrow from './common/util/fetchOrThrow';
+import UpdateController from './UpdateController';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
 const PositionsReportPage = lazy(() => import('./reports/PositionsReportPage'));
@@ -124,6 +125,13 @@ const Navigation = () => {
   }
   return (
     <Suspense fallback={<Loader />}>
+      {/*
+       * Register the service worker at the root, before authentication, so
+       * the login page images (loading animations and backgrounds) are
+       * precached and served from cache from the very first visit
+       * (requirement #4). UpdateController renders null itself.
+       */}
+      <UpdateController />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

@@ -37,6 +37,12 @@ import MapScale from '../map/MapScale';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
 import { deviceEquality } from '../common/util/deviceEquality';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const columnsArray = [
   ['startTime', 'reportStartTime'],
@@ -83,6 +89,8 @@ const TripReportPage = () => {
   const filteredItems = items.filter(
     (item) => !tripType || item.business === (tripType === 'business'),
   );
+
+  const pagination = useTablePagination(filteredItems);
 
   const markers = selectedItem && [
     {
@@ -276,6 +284,7 @@ const TripReportPage = () => {
           <Table>
             <TableHead>
               <TableRow>
+                <RowNumberHeaderCell />
                 <TableCell className={classes.columnAction} />
                 <TableCell>{t('sharedDevice')}</TableCell>
                 {columns.map((key) => (
@@ -285,8 +294,9 @@ const TripReportPage = () => {
             </TableHead>
             <TableBody>
               {!loading ? (
-                filteredItems.map((item) => (
+                pagination.pageItems.map((item, index) => (
                   <TableRow key={item.startPositionId}>
+                    <RowNumberCell value={pagination.rowNumber(index)} />
                     <TableCell className={classes.columnAction} padding="none">
                       <div className={classes.columnActionContainer}>
                         {selectedItem === item ? (
@@ -310,9 +320,19 @@ const TripReportPage = () => {
                   </TableRow>
                 ))
               ) : (
-                <TableShimmer columns={columns.length + 2} startAction />
+                <TableShimmer columns={columns.length + 3} startAction />
               )}
             </TableBody>
+            <TablePaginationBar
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              colSpan={columns.length + 3}
+              disabled={loading}
+            />
           </Table>
         </div>
       </div>

@@ -19,6 +19,12 @@ import PageLayout from '../common/components/PageLayout';
 import BaseFab from '../common/components/BaseFab';
 import ReportsMenu from './components/ReportsMenu';
 import { sessionActions } from '../store';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const useStyles = makeStyles()((theme) => ({
   columnAction: {
@@ -42,6 +48,8 @@ const LogsPage = () => {
 
   const items = useSelector((state) => state.session.logs);
 
+  const pagination = useTablePagination(items);
+
   useEffect(() => {
     if (autoScroll) {
       bottomRef.current?.scrollIntoView({ block: 'end', inline: 'nearest' });
@@ -58,6 +66,7 @@ const LogsPage = () => {
       <Table>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell className={classes.columnAction} />
             <TableCell>{t('deviceIdentifier')}</TableCell>
             <TableCell>{t('positionProtocol')}</TableCell>
@@ -65,8 +74,9 @@ const LogsPage = () => {
           </TableRow>
         </TableHead>
         <TableBody>
-          {items.map((item, index) => (
-            <TableRow key={index}>
+          {pagination.pageItems.map((item, index) => (
+            <TableRow key={(pagination.page - 1) * pagination.pageSize + index}>
+              <RowNumberCell value={pagination.rowNumber(index)} />
               <TableCell className={classes.columnAction} padding="none">
                 {item.deviceId ? (
                   <IconButton color="success" size="small" disabled>
@@ -90,6 +100,15 @@ const LogsPage = () => {
             </TableRow>
           ))}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={5}
+        />
       </Table>
       <div ref={bottomRef} />
       <BaseFab

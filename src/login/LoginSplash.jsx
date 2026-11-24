@@ -11,14 +11,27 @@ const useStyles = makeStyles()((theme) => ({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
+    backgroundColor: '#0b1220',
+    overflow: 'hidden',
+  },
+  // The platform-specific loading animation is rendered full screen
+  // (requirement #3): it covers the entire viewport with no margins.
+  animation: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    objectPosition: 'center',
+    display: 'block',
+  },
+  fallback: {
+    position: 'fixed',
+    inset: 0,
     backgroundSize: 'cover',
     backgroundPosition: 'center',
     backgroundRepeat: 'no-repeat',
-  },
-  animation: {
-    width: 'min(320px, 60vw)',
-    height: 'auto',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 }));
 
@@ -35,14 +48,16 @@ const LoginSplash = () => {
   const animation = findImage(platform === 'mobile' ? 'loading-mobile.gif' : 'loading-windows.gif');
 
   return (
-    <Box
-      className={classes.root}
-      style={background ? { backgroundImage: `url(${background})` } : undefined}
-    >
+    <Box className={classes.root}>
       {animation ? (
         <img className={classes.animation} src={animation} alt="" />
       ) : (
-        <CircularProgress size={48} />
+        <Box
+          className={classes.fallback}
+          style={background ? { backgroundImage: `url(${background})` } : undefined}
+        >
+          <CircularProgress size={64} />
+        </Box>
       )}
     </Box>
   );

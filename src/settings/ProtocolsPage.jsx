@@ -17,6 +17,12 @@ import {
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import { useAsyncTask, useCatch } from '../reactHelper';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useAdministrator } from '../common/util/permissions';
 import PageLayout from '../common/components/PageLayout';
@@ -52,6 +58,11 @@ const ProtocolsPage = () => {
     }
   }, []);
 
+  const filteredItems = items.filter(
+    (item) => item.protocol.includes(keyword.toLowerCase()) || String(item.port).includes(keyword),
+  );
+  const pagination = useTablePagination(filteredItems);
+
   const handleSave = useCatch(async () => {
     setSaving(true);
     try {
@@ -74,6 +85,7 @@ const ProtocolsPage = () => {
       <Table className={classes.table}>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('positionProtocol')}</TableCell>
             <TableCell>{t('commandPort')}</TableCell>
             <TableCell>{t('settingsTransport')}</TableCell>
@@ -81,34 +93,39 @@ const ProtocolsPage = () => {
           </TableRow>
         </TableHead>
         <TableBody>
-          {items
-            .filter(
-              (item) =>
-                item.protocol.includes(keyword.toLowerCase()) ||
-                String(item.port).includes(keyword),
-            )
-            .map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>{item.protocol}</TableCell>
-                <TableCell>{item.port}</TableCell>
-                <TableCell>{transports[item.transport]}</TableCell>
-                {admin && (
-                  <TableCell className={classes.columnAction} padding="none">
-                    <Tooltip title={t('sharedEdit')}>
-                      <IconButton
-                        size="small"
-                        aria-label={t('sharedEdit')}
-                        onClick={() => setEditing(item)}
-                      >
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
-          {loading && <TableShimmer columns={admin ? 4 : 3} endAction={admin} />}
+          {pagination.pageItems.map((item, index) => (
+            <TableRow key={item.id}>
+              <RowNumberCell value={pagination.rowNumber(index)} />
+              <TableCell>{item.protocol}</TableCell>
+              <TableCell>{item.port}</TableCell>
+              <TableCell>{transports[item.transport]}</TableCell>
+              {admin && (
+                <TableCell className={classes.columnAction} padding="none">
+                  <Tooltip title={t('sharedEdit')}>
+                    <IconButton
+                      size="small"
+                      aria-label={t('sharedEdit')}
+                      onClick={() => setEditing(item)}
+                    >
+                      <EditIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+          {loading && <TableShimmer columns={admin ? 5 : 4} endAction={admin} />}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={admin ? 5 : 4}
+          disabled={loading}
+        />
       </Table>
       {admin && editing && (
         <Dialog open onClose={() => !saving && setEditing(null)} fullWidth maxWidth="xs">

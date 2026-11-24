@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
 import { useTheme } from '@mui/material/styles';
-import { useAsyncTask, useScrollToLoad, pageSize } from '../reactHelper';
+import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
@@ -22,6 +22,12 @@ import AddFab from './components/AddFab';
 import CollectionActions from './components/CollectionActions';
 import TableShimmer from '../common/components/TableShimmer';
 import SearchHeader from './components/SearchHeader';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  PaginationFooterRow,
+} from '../common/components/TablePagination';
 import { formatAddress, formatStatus, formatTime } from '../common/util/formatter';
 import { useDeviceReadonly, useManager } from '../common/util/permissions';
 import { usePreference } from '../common/util/preferences';
@@ -48,31 +54,35 @@ const DevicesPage = () => {
 
   const [reloadKey, reload] = useReducer((k) => k + 1, 0);
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [showAll, setShowAll] = usePersistedState('showAllDevices', false);
-  const [hasMore, setHasMore] = useState(true);
+
+  // All matching records are loaded once and paginated on the client
+  // (requirement #2: numbered pages + per-page selector, default 10).
+  const pagination = useTablePagination(items);
 
   const loadItems = useCallback(
-    async (offset, signal) => {
-      const query = new URLSearchParams({ all: showAll, limit: pageSize, offset });
+    async (signal) => {
+      const query = new URLSearchParams({ all: showAll });
       if (searchKeyword) {
         query.append('keyword', searchKeyword);
       }
       const response = await fetchOrThrow(`api/devices?${query.toString()}`, { signal });
-      const data = await response.json();
-      setItems((previous) => (offset ? [...previous, ...data] : data));
-      setHasMore(data.length >= pageSize);
+      setItems(await response.json());
     },
     [searchKeyword, showAll],
   );
 
-  const sentinelRef = useScrollToLoad(() => loadItems(items.length));
-
   useAsyncTask(
     async ({ signal }) => {
       void reloadKey;
-      setItems([]);
-      await loadItems(0, signal);
+      setLoading(true);
+      try {
+        await loadItems(signal);
+      } finally {
+        setLoading(false);
+      }
     },
     [reloadKey, loadItems],
   );
@@ -104,12 +114,15 @@ const DevicesPage = () => {
     handler: (deviceId) => navigate(`/settings/device/${deviceId}/connections`),
   };
 
+  const columnCount = manager ? 10 : 9;
+
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'deviceTitle']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
       <Table className={classes.table}>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('sharedName')}</TableCell>
             <TableCell>{t('deviceIdentifier')}</TableCell>
             <TableCell>{t('groupParent')}</TableCell>
@@ -123,57 +136,65 @@ const DevicesPage = () => {
           </TableRow>
         </TableHead>
         <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>{item.name}</TableCell>
-              <TableCell>{item.uniqueId}</TableCell>
-              <TableCell>{item.groupId ? groups[item.groupId]?.name : null}</TableCell>
-              <TableCell>{item.phone}</TableCell>
-              <TableCell>{item.model}</TableCell>
-              <TableCell>{item.contact}</TableCell>
-              <TableCell>{formatTime(item.expirationTime, 'date')}</TableCell>
-              <TableCell>
-                {positions[item.id] && (
-                  <AddressValue
-                    latitude={positions[item.id].latitude}
-                    longitude={positions[item.id].longitude}
-                    originalAddress={positions[item.id]?.address}
-                  />
-                )}
-              </TableCell>
-              {manager && (
+          {loading ? (
+            <TableShimmer columns={columnCount} endAction />
+          ) : (
+            pagination.pageItems.map((item, index) => (
+              <TableRow key={item.id}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
+                <TableCell>{item.name}</TableCell>
+                <TableCell>{item.uniqueId}</TableCell>
+                <TableCell>{item.groupId ? groups[item.groupId]?.name : null}</TableCell>
+                <TableCell>{item.phone}</TableCell>
+                <TableCell>{item.model}</TableCell>
+                <TableCell>{item.contact}</TableCell>
+                <TableCell>{formatTime(item.expirationTime, 'date')}</TableCell>
                 <TableCell>
-                  <DeviceUsersValue deviceId={item.id} />
+                  {positions[item.id] && (
+                    <AddressValue
+                      latitude={positions[item.id].latitude}
+                      longitude={positions[item.id].longitude}
+                      originalAddress={positions[item.id]?.address}
+                    />
+                  )}
                 </TableCell>
-              )}
-              <TableCell className={classes.columnAction} padding="none">
-                <CollectionActions
-                  itemId={item.id}
-                  editPath="/settings/device"
-                  endpoint="devices"
-                  onReload={reload}
-                  customActions={[actionConnections]}
-                  readonly={deviceReadonly}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-          {hasMore && (
-            <TableShimmer
-              ref={items.length > 0 ? sentinelRef : null}
-              columns={manager ? 9 : 8}
-              endAction
-            />
+                {manager && (
+                  <TableCell>
+                    <DeviceUsersValue deviceId={item.id} />
+                  </TableCell>
+                )}
+                <TableCell className={classes.columnAction} padding="none">
+                  <CollectionActions
+                    itemId={item.id}
+                    editPath="/settings/device"
+                    endpoint="devices"
+                    onReload={reload}
+                    customActions={[actionConnections]}
+                    readonly={deviceReadonly}
+                  />
+                </TableCell>
+              </TableRow>
+            ))
           )}
         </TableBody>
         <TableFooter>
+          <PaginationFooterRow
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={columnCount}
+            disabled={loading}
+          />
           <TableRow>
             <TableCell>
               <Button onClick={handleExport} variant="text" disabled={!items.length}>
                 {t('reportExport')}
               </Button>
             </TableCell>
-            <TableCell colSpan={manager ? 9 : 8} align="right">
+            <TableCell colSpan={columnCount - 1} align="right">
               <FormControlLabel
                 control={
                   <Switch

@@ -12,4 +12,28 @@ const imagesByName = new Map(
   Object.entries(images).map(([path, url]) => [path.split('/').pop().toLowerCase(), url]),
 );
 
-export const findImage = (fileName) => imagesByName.get(String(fileName).toLowerCase()) ?? null;
+const EXTENSIONS = ['.png', '.gif', '.jpg', '.jpeg', '.webp'];
+
+// Lookup keeps working after the optimization pipeline converts an image to a
+// smaller format (e.g. login-bg-mobile.png -> login-bg-mobile.webp): the
+// requested name is tried first, then the same base name in every supported
+// extension.
+export const findImage = (fileName) => {
+  const name = String(fileName).toLowerCase();
+  const exact = imagesByName.get(name);
+  if (exact) {
+    return exact;
+  }
+  const dot = name.lastIndexOf('.');
+  if (dot === -1) {
+    return null;
+  }
+  const base = name.slice(0, dot);
+  for (const ext of EXTENSIONS) {
+    const candidate = imagesByName.get(`${base}${ext}`);
+    if (candidate) {
+      return candidate;
+    }
+  }
+  return null;
+};

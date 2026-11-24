@@ -34,6 +34,12 @@ import scheduleReport from './common/scheduleReport';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
 import { deviceEquality } from '../common/util/deviceEquality';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const columnsArray = [
   ['startTime', 'reportStartDate'],
@@ -71,6 +77,8 @@ const SummaryReportPage = () => {
   const daily = searchParams.get('daily') === 'true';
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  const pagination = useTablePagination(items);
 
   const onShow = useCatchCallback(
     async ({ deviceIds, groupIds, from, to }) => {
@@ -176,6 +184,7 @@ const SummaryReportPage = () => {
       <Table>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('sharedDevice')}</TableCell>
             {columns.map((key) => (
               <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
@@ -184,8 +193,9 @@ const SummaryReportPage = () => {
         </TableHead>
         <TableBody>
           {!loading ? (
-            items.map((item) => (
+            pagination.pageItems.map((item, index) => (
               <TableRow key={`${item.deviceId}_${Date.parse(item.startTime)}`}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
                 <TableCell>{devices[item.deviceId].name}</TableCell>
                 {columns.map((key) => (
                   <TableCell key={key}>{formatValue(item, key)}</TableCell>
@@ -193,9 +203,19 @@ const SummaryReportPage = () => {
               </TableRow>
             ))
           ) : (
-            <TableShimmer columns={columns.length + 1} />
+            <TableShimmer columns={columns.length + 2} />
           )}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={columns.length + 2}
+          disabled={loading}
+        />
       </Table>
     </PageLayout>
   );

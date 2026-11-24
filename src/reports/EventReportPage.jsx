@@ -28,6 +28,12 @@ import SelectField from '../common/components/SelectField';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
 import AddressValue from '../common/components/AddressValue';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 import formatEventData from './common/formatEventData';
 import { eventIconKey } from '../map/core/preloadImages';
 import { deviceEquality } from '../common/util/deviceEquality';
@@ -80,6 +86,8 @@ const EventReportPage = () => {
   const [loading, setLoading] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [position, setPosition] = useState(null);
+
+  const pagination = useTablePagination(items);
 
   useEffect(() => {
     if (!eventTypes.length) {
@@ -298,6 +306,7 @@ const EventReportPage = () => {
           <Table>
             <TableHead>
               <TableRow>
+                <RowNumberHeaderCell />
                 <TableCell className={classes.columnAction} />
                 <TableCell>{t('sharedDevice')}</TableCell>
                 {columns.map((key) => (
@@ -307,8 +316,9 @@ const EventReportPage = () => {
             </TableHead>
             <TableBody>
               {!loading ? (
-                items.map((item) => (
+                pagination.pageItems.map((item, index) => (
                   <TableRow key={item.id}>
+                    <RowNumberCell value={pagination.rowNumber(index)} />
                     <TableCell className={classes.columnAction} padding="none">
                       {(item.positionId &&
                         (selectedItem === item ? (
@@ -329,9 +339,19 @@ const EventReportPage = () => {
                   </TableRow>
                 ))
               ) : (
-                <TableShimmer columns={columns.length + 2} />
+                <TableShimmer columns={columns.length + 3} />
               )}
             </TableBody>
+            <TablePaginationBar
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              colSpan={columns.length + 3}
+              disabled={loading}
+            />
           </Table>
         </div>
       </div>

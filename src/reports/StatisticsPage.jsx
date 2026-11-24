@@ -20,6 +20,12 @@ import { useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const columnsArray = [
   ['captureTime', 'statisticsCaptureTime'],
@@ -70,6 +76,8 @@ const StatisticsPage = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const pagination = useTablePagination(items);
+
   const onShow = useCatchCallback(async ({ from, to }) => {
     setLoading(true);
     try {
@@ -92,6 +100,7 @@ const StatisticsPage = () => {
       <Table>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             {columns.map((key) => (
               <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
             ))}
@@ -99,8 +108,9 @@ const StatisticsPage = () => {
         </TableHead>
         <TableBody>
           {!loading ? (
-            items.map((item) => (
+            pagination.pageItems.map((item, index) => (
               <TableRow key={item.id}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
                 {columns.map((key) => (
                   <TableCell key={key}>
                     {key === 'captureTime' ? formatTime(item[key], 'date') : item[key]}
@@ -109,9 +119,19 @@ const StatisticsPage = () => {
               </TableRow>
             ))
           ) : (
-            <TableShimmer columns={columns.length} />
+            <TableShimmer columns={columns.length + 1} />
           )}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={columns.length + 1}
+          disabled={loading}
+        />
       </Table>
     </PageLayout>
   );

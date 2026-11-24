@@ -10,6 +10,12 @@ import ReportsMenu from './components/ReportsMenu';
 import TableShimmer from '../common/components/TableShimmer';
 import RemoveDialog from '../common/components/RemoveDialog';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const useStyles = makeStyles()((theme) => ({
   columnAction: {
@@ -28,6 +34,8 @@ const ScheduledPage = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [removingId, setRemovingId] = useState();
+
+  const pagination = useTablePagination(items);
 
   useAsyncTask(
     async ({ signal }) => {
@@ -65,6 +73,7 @@ const ScheduledPage = () => {
       <Table>
         <TableHead>
           <TableRow>
+            <RowNumberHeaderCell />
             <TableCell>{t('sharedType')}</TableCell>
             <TableCell>{t('sharedDescription')}</TableCell>
             <TableCell>{t('sharedCalendar')}</TableCell>
@@ -73,8 +82,9 @@ const ScheduledPage = () => {
         </TableHead>
         <TableBody>
           {!loading ? (
-            items.map((item) => (
+            pagination.pageItems.map((item, index) => (
               <TableRow key={item.id}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
                 <TableCell>{formatType(item.type)}</TableCell>
                 <TableCell>{item.description}</TableCell>
                 <TableCell>{calendars[item.calendarId].name}</TableCell>
@@ -86,9 +96,19 @@ const ScheduledPage = () => {
               </TableRow>
             ))
           ) : (
-            <TableShimmer columns={4} endAction />
+            <TableShimmer columns={5} endAction />
           )}
         </TableBody>
+        <TablePaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+          colSpan={5}
+          disabled={loading}
+        />
       </Table>
       <RemoveDialog
         style={{ transform: 'none' }}
