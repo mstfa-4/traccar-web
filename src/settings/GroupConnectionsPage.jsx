@@ -1,12 +1,6 @@
 import { useParams } from 'react-router-dom';
-import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Typography,
-  Container,
-} from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { Typography, Container } from '@mui/material';
+import SectionCard from './components/SectionCard';
 import LinkField from '../common/components/LinkField';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import SettingsMenu from './components/SettingsMenu';
@@ -29,73 +23,74 @@ const GroupConnectionsPage = () => {
       breadcrumbs={['settingsTitle', 'groupDialog', 'sharedConnections']}
     >
       <Container maxWidth="xs" className={classes.container}>
-        <Accordion defaultExpanded>
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="subtitle1">{t('sharedConnections')}</Typography>
-          </AccordionSummary>
-          <AccordionDetails className={classes.details}>
+        <SectionCard
+          title={
+            <>
+              <Typography variant="subtitle1">{t('sharedConnections')}</Typography>
+            </>
+          }
+        >
+          <LinkField
+            endpointAll="api/geofences"
+            endpointLinked={`api/geofences?groupId=${id}`}
+            baseId={id}
+            keyBase="groupId"
+            keyLink="geofenceId"
+            label={t('sharedGeofences')}
+          />
+          <LinkField
+            endpointAll="api/notifications"
+            endpointLinked={`api/notifications?groupId=${id}`}
+            baseId={id}
+            keyBase="groupId"
+            keyLink="notificationId"
+            titleGetter={(it) => formatNotificationTitle(t, it)}
+            label={t('sharedNotifications')}
+          />
+          {!features.disableDrivers && (
             <LinkField
-              endpointAll="api/geofences"
-              endpointLinked={`api/geofences?groupId=${id}`}
+              endpointAll="api/drivers"
+              endpointLinked={`api/drivers?groupId=${id}`}
               baseId={id}
               keyBase="groupId"
-              keyLink="geofenceId"
-              label={t('sharedGeofences')}
+              keyLink="driverId"
+              titleGetter={(it) => `${it.name} (${it.uniqueId})`}
+              label={t('sharedDrivers')}
             />
+          )}
+          {!features.disableComputedAttributes && (
             <LinkField
-              endpointAll="api/notifications"
-              endpointLinked={`api/notifications?groupId=${id}`}
+              endpointAll="api/attributes/computed"
+              endpointLinked={`api/attributes/computed?groupId=${id}`}
               baseId={id}
               keyBase="groupId"
-              keyLink="notificationId"
-              titleGetter={(it) => formatNotificationTitle(t, it)}
-              label={t('sharedNotifications')}
+              keyLink="attributeId"
+              titleGetter={(it) => it.description}
+              label={t('sharedComputedAttributes')}
             />
-            {!features.disableDrivers && (
-              <LinkField
-                endpointAll="api/drivers"
-                endpointLinked={`api/drivers?groupId=${id}`}
-                baseId={id}
-                keyBase="groupId"
-                keyLink="driverId"
-                titleGetter={(it) => `${it.name} (${it.uniqueId})`}
-                label={t('sharedDrivers')}
-              />
-            )}
-            {!features.disableComputedAttributes && (
-              <LinkField
-                endpointAll="api/attributes/computed"
-                endpointLinked={`api/attributes/computed?groupId=${id}`}
-                baseId={id}
-                keyBase="groupId"
-                keyLink="attributeId"
-                titleGetter={(it) => it.description}
-                label={t('sharedComputedAttributes')}
-              />
-            )}
-            {!features.disableSavedCommands && (
-              <LinkField
-                endpointAll="api/commands"
-                endpointLinked={`api/commands?groupId=${id}`}
-                baseId={id}
-                keyBase="groupId"
-                keyLink="commandId"
-                titleGetter={(it) => it.description}
-                label={t('sharedSavedCommands')}
-              />
-            )}
-            {!features.disableMaintenance && (
-              <LinkField
-                endpointAll="api/maintenance"
-                endpointLinked={`api/maintenance?groupId=${id}`}
-                baseId={id}
-                keyBase="groupId"
-                keyLink="maintenanceId"
-                label={t('sharedMaintenance')}
-              />
-            )}
-          </AccordionDetails>
-        </Accordion>
+          )}
+          {!features.disableSavedCommands && (
+            <LinkField
+              endpointAll="api/commands"
+              endpointLinked={`api/commands?groupId=${id}`}
+              baseId={id}
+              keyBase="groupId"
+              keyLink="commandId"
+              titleGetter={(it) => it.description}
+              label={t('sharedSavedCommands')}
+            />
+          )}
+          {!features.disableMaintenance && (
+            <LinkField
+              endpointAll="api/maintenance"
+              endpointLinked={`api/maintenance?groupId=${id}`}
+              baseId={id}
+              keyBase="groupId"
+              keyLink="maintenanceId"
+              label={t('sharedMaintenance')}
+            />
+          )}
+        </SectionCard>
       </Container>
     </PageLayout>
   );

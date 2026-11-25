@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Container,
-  Button,
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Skeleton,
-  Typography,
-  TextField,
-} from '@mui/material';
+import { Container, Button, Skeleton, Typography, TextField } from '@mui/material';
+import SectionCard from './SectionCard';
 import { useCatch, useAsyncTask } from '../../reactHelper';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import PageLayout from '../../common/components/PageLayout';
@@ -77,20 +69,21 @@ const EditItemView = ({
         {item ? (
           children
         ) : (
-          <Accordion defaultExpanded>
-            <AccordionSummary>
-              <Typography variant="subtitle1">
-                <Skeleton width="10em" />
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              {[...Array(3)].map((_, i) => (
-                <Skeleton key={-i} width="100%">
-                  <TextField />
-                </Skeleton>
-              ))}
-            </AccordionDetails>
-          </Accordion>
+          <SectionCard
+            title={
+              <>
+                <Typography variant="subtitle1">
+                  <Skeleton width="10em" />
+                </Typography>
+              </>
+            }
+          >
+            {[...Array(3)].map((_, i) => (
+              <Skeleton key={-i} width="100%">
+                <TextField />
+              </Skeleton>
+            ))}
+          </SectionCard>
         )}
         <div className={classes.buttons}>
           <Button color="primary" variant="outlined" onClick={() => navigate(-1)} disabled={!item}>

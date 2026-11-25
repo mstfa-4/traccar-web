@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState, useCallback, useEffect } from 'react';
-import { Paper } from '@mui/material';
+import { IconButton, Paper, Tooltip } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useDispatch, useSelector } from 'react-redux';
+import DnsIcon from '@mui/icons-material/Dns';
 import DeviceTable from './DeviceTable';
 import BottomMenu from '../common/components/BottomMenu';
 import StatusCard from '../common/components/StatusCard';
@@ -13,6 +14,7 @@ import EventsDrawer from './EventsDrawer';
 import useFilter from './useFilter';
 import MainToolbar from './MainToolbar';
 import { useAttributePreference } from '../common/util/preferences';
+import { useTranslation } from '../common/components/LocalizationProvider';
 import useFeatures from '../common/util/useFeatures';
 
 const MainMap = lazy(() => import('./MainMap'));
@@ -25,6 +27,10 @@ const useStyles = makeStyles()((theme) => ({
     pointerEvents: 'none',
     display: 'flex',
     flexDirection: 'column',
+    opacity: 1,
+    visibility: 'visible',
+    transform: 'scale(1)',
+    transition: 'opacity 300ms ease, transform 300ms ease, visibility 0s linear 0s',
     [theme.breakpoints.up('md')]: {
       position: 'fixed',
       left: 0,
@@ -38,6 +44,32 @@ const useStyles = makeStyles()((theme) => ({
       height: '100%',
       width: '100%',
     },
+  },
+  /*
+   * بسته‌شدن کامل سایدبار با محو شدن نرم (requirement #2): پس از پایان انیمیشن،
+   * visibility: hidden باعث می‌شود کل پنل شامل نوار ابزار، لیست دستگاه‌ها و منوی
+   * پایین غیرقابل تعامل و نامرئی شود. دکمه شناور بازگشت (sidebarReopen) جایگزین می‌شود.
+   */
+  sidebarClosed: {
+    opacity: 0,
+    visibility: 'hidden',
+    transform: 'scale(0.97)',
+    pointerEvents: 'none',
+    transition: 'opacity 300ms ease, transform 300ms ease, visibility 0s linear 300ms',
+  },
+  sidebarReopen: {
+    pointerEvents: 'auto',
+    position: 'fixed',
+    top: theme.spacing(2),
+    insetInlineStart: theme.spacing(2),
+    zIndex: 6,
+    backgroundColor: theme.palette.glass.base,
+    backgroundImage: 'none',
+    border: `1px solid ${theme.palette.glass.hairline}`,
+    boxShadow: theme.palette.glass.shadow,
+    backdropFilter: 'blur(14px) saturate(180%)',
+    WebkitBackdropFilter: 'blur(14px) saturate(180%)',
+    opacity: 1,
   },
   header: {
     pointerEvents: 'auto',
@@ -62,13 +94,23 @@ const useStyles = makeStyles()((theme) => ({
     zIndex: 4,
     display: 'flex',
     minHeight: 0,
+    opacity: 1,
+    visibility: 'visible',
+    transition: 'opacity 300ms ease, visibility 0s linear 0s',
+  },
+  /* در حالت موبایل فقط لیست دستگاه‌ها محو می‌شود و نقشه زیر آن نمایان می‌ماند */
+  contentListClosed: {
+    opacity: 0,
+    visibility: 'hidden',
+    transition: 'opacity 300ms ease, visibility 0s linear 300ms',
   },
 }));
 
 const MainPage = () => {
-  const { classes } = useStyles();
+  const { classes, cx } = useStyles();
   const dispatch = useDispatch();
   const theme = useTheme();
+  const t = useTranslation();
 
   const features = useFeatures();
 
@@ -126,7 +168,12 @@ const MainPage = () => {
           />
         </Suspense>
       )}
-      <div className={classes.sidebar}>
+      {/*
+       * در دسکتاپ با کلیک روی دکمه ابتدای نوار ابزار، کل سایدبار با انیمیشن محو
+       * بسته می‌شود؛ در موبایل نقشه باید نمایان بماند، بنابراین فقط لیست دستگاه‌ها
+       * محو می‌شود (requirement #2).
+       */}
+      <div className={cx(classes.sidebar, desktop && !devicesOpen && classes.sidebarClosed)}>
         {!features.disableDeviceList && (
           <Paper square elevation={3} className={classes.header}>
             <MainToolbar
@@ -159,8 +206,10 @@ const MainPage = () => {
           {!features.disableDeviceList && (
             <Paper
               square
-              className={classes.contentList}
-              style={devicesOpen ? {} : { visibility: 'hidden' }}
+              className={cx(
+                classes.contentList,
+                !desktop && !devicesOpen && classes.contentListClosed,
+              )}
             >
               <DeviceTable devices={filteredDevices} />
             </Paper>
@@ -172,13 +221,29 @@ const MainPage = () => {
           </div>
         )}
       </div>
+      {/* دکمه شناور بازگشایی سایدبار پس از بسته شدن کامل آن در دسکتاپ */}
+      {desktop && !features.disableDeviceList && !devicesOpen && (
+        <Tooltip title={t('deviceListShow')} placement="left">
+          <IconButton
+            className={classes.sidebarReopen}
+            onClick={() => setDevicesOpen(true)}
+            size="medium"
+          >
+            <DnsIcon />
+          </IconButton>
+        </Tooltip>
+      )}
       <EventsDrawer open={eventsOpen} onClose={() => setEventsOpen(false)} />
       {selectedDeviceId && !features.disableStatusCard && (
         <StatusCard
           deviceId={selectedDeviceId}
           position={selectedPosition}
           onClose={() => dispatch(devicesActions.selectId(null))}
-          desktopPadding={features.disableDeviceList ? 0 : theme.dimensions.devicePanelWidthDesktop}
+          desktopPadding={
+            features.disableDeviceList || !devicesOpen
+              ? 0
+              : theme.dimensions.devicePanelWidthDesktop
+          }
         />
       )}
     </div>

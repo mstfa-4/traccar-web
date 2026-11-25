@@ -64,6 +64,27 @@ export const formatTime = (value, format) => {
 
 export const formatStatus = (value, t) => t(prefixString('deviceStatus', value));
 
+/*
+ * وضعیت یکپارچه دستگاه (requirement #3): کلیدهای moving / idle / off / offline
+ * که از resolveDeviceStatus در src/main/deviceCategories.js دریافت می‌شود.
+ */
+export const formatDeviceStatus = (status, t) => t(prefixString('deviceStatus', status));
+
+export const getDeviceStatusColor = (status) => {
+  switch (status) {
+    case 'moving':
+      return 'success';
+    case 'idle':
+      return 'info';
+    case 'off':
+      return 'neutral';
+    case 'offline':
+      return 'error';
+    default:
+      return 'neutral';
+  }
+};
+
 export const formatAlarm = (value, t) => {
   if (value) {
     return value

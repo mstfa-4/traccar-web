@@ -1,15 +1,8 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Typography,
-  Container,
-  Button,
-} from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { Typography, Container, Button } from '@mui/material';
+import SectionCard from './components/SectionCard';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import BaseCommandView from './components/BaseCommandView';
 import PageLayout from '../common/components/PageLayout';
@@ -60,21 +53,22 @@ const CommandDevicePage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'deviceCommand']}>
       <Container maxWidth="xs" className={classes.container}>
-        <Accordion defaultExpanded>
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
-          </AccordionSummary>
-          <AccordionDetails className={classes.details}>
-            <BaseCommandView
-              deviceId={id}
-              item={item}
-              setItem={setItem}
-              includeSaved
-              savedId={savedId}
-              setSavedId={setSavedId}
-            />
-          </AccordionDetails>
-        </Accordion>
+        <SectionCard
+          title={
+            <>
+              <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
+            </>
+          }
+        >
+          <BaseCommandView
+            deviceId={id}
+            item={item}
+            setItem={setItem}
+            includeSaved
+            savedId={savedId}
+            setSavedId={setSavedId}
+          />
+        </SectionCard>
         <div className={classes.buttons}>
           <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
             {t('sharedCancel')}

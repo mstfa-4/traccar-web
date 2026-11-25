@@ -27,6 +27,8 @@ import AddIcon from '@mui/icons-material/Add';
 import TuneIcon from '@mui/icons-material/Tune';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
+import { formatDeviceStatus } from '../common/util/formatter';
+import { deviceStatusKeys, resolveDeviceStatus } from './deviceCategories';
 import DeviceRow from './DeviceRow';
 
 const useStyles = makeStyles()((theme) => ({
@@ -67,14 +69,16 @@ const MainToolbar = ({
   const devices = useSelector((state) => state.devices.items);
   const devicesLoaded = useSelector((state) => state.devices.loaded);
   const geofences = useSelector((state) => state.geofences.items);
+  const positions = useSelector((state) => state.session.positions);
 
   const toolbarRef = useRef();
   const inputRef = useRef();
   const [filterAnchorEl, setFilterAnchorEl] = useState(null);
   const [devicesAnchorEl, setDevicesAnchorEl] = useState(null);
 
+  // شمارش دستگاه‌ها بر اساس وضعیت یکپارچه (requirement #3)
   const deviceStatusCount = (status) =>
-    Object.values(devices).filter((d) => d.status === status).length;
+    Object.values(devices).filter((d) => resolveDeviceStatus(d, positions[d.id]) === status).length;
 
   return (
     <Toolbar ref={toolbarRef} className={classes.toolbar}>
@@ -151,9 +155,11 @@ const MainToolbar = ({
               onChange={(e) => setFilter({ ...filter, statuses: e.target.value })}
               multiple
             >
-              <MenuItem value="online">{`${t('deviceStatusOnline')} (${deviceStatusCount('online')})`}</MenuItem>
-              <MenuItem value="offline">{`${t('deviceStatusOffline')} (${deviceStatusCount('offline')})`}</MenuItem>
-              <MenuItem value="unknown">{`${t('deviceStatusUnknown')} (${deviceStatusCount('unknown')})`}</MenuItem>
+              {deviceStatusKeys.map((key) => (
+                <MenuItem key={key} value={key}>
+                  {`${formatDeviceStatus(key, t)} (${deviceStatusCount(key)})`}
+                </MenuItem>
+              ))}
             </Select>
           </FormControl>
           <FormControl>

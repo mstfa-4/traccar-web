@@ -15,9 +15,33 @@ import { reportsActions } from '../../store';
 const getPeriodRange = (period) => {
   const now = dayjs();
   if (period === 'custom') {
-    return [now.subtract(1, 'hour').toISOString(), now.toISOString()];
+    /*
+     * بازه پیش‌فرض «از/تا» (requirement #4): کل روز امروز؛ زمان در «از» ۰۰:۰۰
+     * و در «تا» ۲۳:۵۹ قرار می‌گیرد و بخش انتخاب «زمان ساعت» نمایش داده نمی‌شود.
+     */
+    return [
+      now.startOf('day').toISOString(),
+      now.hour(23).minute(59).second(0).millisecond(0).toISOString(),
+    ];
   }
   return [now.startOf(period).toISOString(), now.endOf(period).toISOString()];
+};
+
+/*
+ * نرمال‌سازی مقادیر «از/تا» با زمان ثابت: در «از» ساعت 00:00 و در «تا» ساعت 23:59
+ * اعمال می‌شود تا همیشه یک بازه کامل روز گزارش گرفته شود (requirement #4).
+ */
+export const normalizeFixedRange = (fromValue, toValue) => {
+  const from = dayjs(fromValue);
+  const to = dayjs(toValue);
+  return [
+    from.isValid()
+      ? from.hour(0).minute(0).second(0).millisecond(0).toISOString()
+      : getPeriodRange()[0],
+    to.isValid()
+      ? to.hour(23).minute(59).second(0).millisecond(0).toISOString()
+      : getPeriodRange()[1],
+  ];
 };
 
 export const updateReportParams = (searchParams, setSearchParams, key, values) => {
@@ -64,7 +88,9 @@ const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, load
    * are always visible and the period dropdown stays hidden.
    */
   const period = 'custom';
-  const [range, setRange] = useState(() => (from && to ? [from, to] : getPeriodRange('custom')));
+  const [range, setRange] = useState(() =>
+    from && to ? normalizeFixedRange(from, to) : getPeriodRange(period),
+  );
   const [selectedOption, setSelectedOption] = useState('json');
 
   const [description, setDescription] = useState();
@@ -109,7 +135,13 @@ const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, load
 
   useEffect(() => {
     if (from && to) {
-      onShow({ deviceIds: deviceIds.filter((it) => it !== 'all'), groupIds, from, to });
+      const [normalizedFrom, normalizedTo] = normalizeFixedRange(from, to);
+      onShow({
+        deviceIds: deviceIds.filter((it) => it !== 'all'),
+        groupIds,
+        from: normalizedFrom,
+        to: normalizedTo,
+      });
     }
   }, [deviceIds, groupIds, from, to, onShow]);
   const showReport = () => {
@@ -209,6 +241,8 @@ const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, load
             <JalaliDateTimeField
               label={t('reportFrom')}
               type="datetime"
+              hideTime
+              fixedTime="00:00"
               value={range[0]}
               onChange={(value) => setRange([value || '', range[1]])}
               fullWidth
@@ -218,6 +252,8 @@ const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, load
             <JalaliDateTimeField
               label={t('reportTo')}
               type="datetime"
+              hideTime
+              fixedTime="23:59"
               value={range[1]}
               onChange={(value) => setRange([range[0], value || ''])}
               fullWidth

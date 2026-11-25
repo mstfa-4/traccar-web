@@ -21,9 +21,8 @@ import {
   formatAlarm,
   formatBoolean,
   formatPercentage,
-  formatRelativeTime,
-  formatStatus,
-  getStatusColor,
+  formatDeviceStatus,
+  getDeviceStatusColor,
 } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { mapIconKey, mapIcons } from '../map/core/preloadImages';
@@ -33,6 +32,7 @@ import { useAttributePreference } from '../common/util/preferences';
 import GeofencesValue from '../common/components/GeofencesValue';
 import DriverValue from '../common/components/DriverValue';
 import MotionBar from './components/MotionBar';
+import { resolveDeviceStatus } from './deviceCategories';
 import mediaUrl from '../common/util/mediaUrl';
 
 const useStyles = makeStyles()((theme) => ({
@@ -60,6 +60,9 @@ const useStyles = makeStyles()((theme) => ({
   },
   neutral: {
     color: theme.palette.neutral.main,
+  },
+  info: {
+    color: theme.palette.info.main,
   },
   selected: {
     backgroundColor: theme.palette.action.selected,
@@ -100,25 +103,21 @@ const DeviceRow = ({ devices, index, style }) => {
   const primaryValue = resolveFieldValue(devicePrimary);
   const secondaryValue = resolveFieldValue(deviceSecondary);
 
-  const secondaryText = () => {
-    let status;
-    if (item.status === 'online' || !item.lastUpdate) {
-      status = formatStatus(item.status, t);
-    } else {
-      status = formatRelativeTime(item.lastUpdate);
-    }
-    return (
-      <>
-        {secondaryValue && (
-          <>
-            {secondaryValue}
-            {' • '}
-          </>
-        )}
-        <span className={classes[getStatusColor(item.status)]}>{status}</span>
-      </>
-    );
-  };
+  const deviceStatus = resolveDeviceStatus(item, position);
+
+  const secondaryText = () => (
+    <>
+      {secondaryValue && (
+        <>
+          {secondaryValue}
+          {' • '}
+        </>
+      )}
+      <span className={classes[getDeviceStatusColor(deviceStatus)]}>
+        {formatDeviceStatus(deviceStatus, t)}
+      </span>
+    </>
+  );
 
   return (
     <div style={style}>

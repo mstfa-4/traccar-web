@@ -124,11 +124,28 @@ const digitsToDate = (digits, withTime, base) => {
   return selected.isValid() ? selected : null;
 };
 
+/*
+ * اعمال زمان ثابت روی مقدار انتخاب‌شده (requirement #4): وقتی hideTime فعال باشد
+ * بخش انتخاب «زمان ساعت» از رابط کاربری حذف می‌شود و زمان به‌صورت خودکار برابر
+ * fixedTime (مثلاً 00:00 برای «از» و 23:59 برای «تا») قرار می‌گیرد.
+ */
+const applyFixedTimeOfDay = (value, fixedTime) => {
+  if (!value || !value.isValid()) {
+    return value;
+  }
+  const [hh, mm] = String(fixedTime)
+    .split(':')
+    .map((part) => Math.min(Number(part) || 0, 59));
+  return value.hour(Math.min(hh, 23)).minute(mm).second(0).millisecond(0);
+};
+
 const JalaliDateTimeField = ({
   label,
   value,
   onChange,
   type = 'date',
+  hideTime = false,
+  fixedTime = '00:00',
   disabled = false,
   error = false,
   helperText,
@@ -138,8 +155,10 @@ const JalaliDateTimeField = ({
 }) => {
   const t = useTranslation();
   const withTime = type === 'datetime';
+  // با hideTime فقط تاریخ نمایش داده و انتخاب می‌شود؛ زمان به‌صورت خودکار ثابت می‌ماند
+  const withTimeUI = withTime && !hideTime;
 
-  const [text, setText] = useState(() => valueToText(value, withTime));
+  const [text, setText] = useState(() => valueToText(value, withTimeUI));
   const [invalid, setInvalid] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
@@ -149,10 +168,10 @@ const JalaliDateTimeField = ({
 
   useEffect(() => {
     if (!pickerOpen) {
-      setText(valueToText(value, withTime));
+      setText(valueToText(value, withTimeUI));
       setInvalid(false);
     }
-  }, [value, withTime, pickerOpen]);
+  }, [value, withTimeUI, pickerOpen]);
 
   const handleTextChange = (event) => {
     const current = event.target.value;
@@ -163,8 +182,8 @@ const JalaliDateTimeField = ({
     if (current.length < previous.length && digits.length === normalizeDigits(previous).length) {
       digits = digits.slice(0, -1);
     }
-    digits = digits.slice(0, withTime ? 12 : 8);
-    setText(maskDigits(digits, withTime));
+    digits = digits.slice(0, withTimeUI ? 12 : 8);
+    setText(maskDigits(digits, withTimeUI));
     setInvalid(false);
     if (digits.length === 0) {
       onChange(null);
@@ -172,9 +191,9 @@ const JalaliDateTimeField = ({
     }
     if (digits.length >= 8) {
       const base = value && dayjs(value).isValid() ? dayjs(value) : dayjs();
-      const selected = digitsToDate(digits, withTime, base);
+      const selected = digitsToDate(digits, withTimeUI, base);
       if (selected) {
-        onChange(selected.toISOString());
+        onChange(applyFixedTimeOfDay(selected, fixedTime).toISOString());
       } else {
         setInvalid(true);
       }
@@ -190,7 +209,7 @@ const JalaliDateTimeField = ({
       return;
     }
     if (digits.length < 8 || invalid) {
-      setText(valueToText(value, withTime));
+      setText(valueToText(value, withTimeUI));
       setInvalid(false);
     }
   };
@@ -199,7 +218,7 @@ const JalaliDateTimeField = ({
     const base = value && dayjs(value).isValid() ? dayjs(value).toDate() : new Date();
     const j = toJalaali(base);
     setView({ jy: j.jy, jm: j.jm });
-    setPickerTime(withTime ? `${pad(base.getHours())}:${pad(base.getMinutes())}` : '');
+    setPickerTime(withTimeUI ? `${pad(base.getHours())}:${pad(base.getMinutes())}` : '');
     setAnchorEl(event.currentTarget);
     setPickerOpen(true);
   };
@@ -215,12 +234,21 @@ const JalaliDateTimeField = ({
     let hh = base.hour();
     let mm = base.minute();
     if (withTime) {
-      const timeDigits = normalizeDigits(pickerTime);
-      if (timeDigits.length >= 4) {
-        hh = Math.min(Number(timeDigits.slice(0, 2)), 23);
-        mm = Math.min(Number(timeDigits.slice(2, 4)), 59);
+      if (!withTimeUI) {
+        // زمان ثابت بر اساس ویژگی fixedTime (requirement #4)
+        const [fixedHh, fixedMm] = String(fixedTime)
+          .split(':')
+          .map((part) => Math.min(Number(part) || 0, 59));
+        hh = Math.min(fixedHh, 23);
+        mm = fixedMm;
       } else {
-        return null;
+        const timeDigits = normalizeDigits(pickerTime);
+        if (timeDigits.length >= 4) {
+          hh = Math.min(Number(timeDigits.slice(0, 2)), 23);
+          mm = Math.min(Number(timeDigits.slice(2, 4)), 59);
+        } else {
+          return null;
+        }
       }
     }
     const selected = dayjs(new Date(g.gy, g.gm - 1, g.gd, hh, mm, 0));
@@ -233,8 +261,8 @@ const JalaliDateTimeField = ({
       return;
     }
     onChange(selected.toISOString());
-    setText(valueToText(selected.toISOString(), withTime));
-    previousTextRef.current = valueToText(selected.toISOString(), withTime);
+    setText(valueToText(selected.toISOString(), withTimeUI));
+    previousTextRef.current = valueToText(selected.toISOString(), withTimeUI);
     closePicker();
   };
 
@@ -242,24 +270,30 @@ const JalaliDateTimeField = ({
     const now = new Date();
     const j = toJalaali(now);
     setView({ jy: j.jy, jm: j.jm });
-    if (withTime) {
+    if (withTimeUI) {
       setPickerTime(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
     }
     const g = toGregorian(j.jy, j.jm, j.jd);
     const base = value && dayjs(value).isValid() ? dayjs(value) : dayjs();
-    const selected = dayjs(
-      new Date(
-        g.gy,
-        g.gm - 1,
-        g.gd,
-        withTime ? now.getHours() : base.hour(),
-        withTime ? now.getMinutes() : base.minute(),
-        0,
+    const selected = applyFixedTimeOfDay(
+      dayjs(
+        new Date(
+          g.gy,
+          g.gm - 1,
+          g.gd,
+          withTime ? now.getHours() : base.hour(),
+          withTime ? now.getMinutes() : base.minute(),
+          0,
+        ),
       ),
+      fixedTime,
     );
+    if (!selected || !selected.isValid()) {
+      return;
+    }
     onChange(selected.toISOString());
-    setText(valueToText(selected.toISOString(), withTime));
-    previousTextRef.current = valueToText(selected.toISOString(), withTime);
+    setText(valueToText(selected.toISOString(), withTimeUI));
+    previousTextRef.current = valueToText(selected.toISOString(), withTimeUI);
     closePicker();
   };
 
@@ -269,8 +303,8 @@ const JalaliDateTimeField = ({
       return;
     }
     onChange(selected.toISOString());
-    setText(valueToText(selected.toISOString(), withTime));
-    previousTextRef.current = valueToText(selected.toISOString(), withTime);
+    setText(valueToText(selected.toISOString(), withTimeUI));
+    previousTextRef.current = valueToText(selected.toISOString(), withTimeUI);
     closePicker();
   };
 
@@ -378,7 +412,7 @@ const JalaliDateTimeField = ({
             ),
           )}
         </Box>
-        {withTime && (
+        {withTimeUI && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
             <TextField
               size="small"
@@ -418,7 +452,7 @@ const JalaliDateTimeField = ({
         autoFocus={autoFocus}
         onChange={handleTextChange}
         onBlur={handleBlur}
-        placeholder={withTime ? '1404/01/01 00:00' : '1404/01/01'}
+        placeholder={withTimeUI ? '1404/01/01 00:00' : '1404/01/01'}
         sx={{
           ...(rest.sx || {}),
           '& input': { direction: 'ltr' },

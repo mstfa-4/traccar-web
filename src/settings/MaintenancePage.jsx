@@ -1,19 +1,9 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Typography,
-  TextField,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-} from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { Typography, TextField, FormControl, InputLabel, MenuItem, Select } from '@mui/material';
+import SectionCard from './components/SectionCard';
 import EditItemView from './components/EditItemView';
-import EditAttributesAccordion from './components/EditAttributesAccordion';
+import EditAttributesCard from './components/EditAttributesCard';
 import useAttributeUnits from '../common/util/useAttributeUnits';
 import {
   attributeFromRaw,
@@ -23,10 +13,8 @@ import {
 import { useTranslation } from '../common/components/LocalizationProvider';
 import usePositionAttributes from '../common/attributes/usePositionAttributes';
 import SettingsMenu from './components/SettingsMenu';
-import useSettingsStyles from './common/useSettingsStyles';
 
 const MaintenancePage = () => {
-  const { classes } = useSettingsStyles();
   const t = useTranslation();
 
   const positionAttributes = usePositionAttributes(t);
@@ -85,53 +73,52 @@ const MaintenancePage = () => {
     >
       {item && (
         <>
-          <Accordion defaultExpanded>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
-            </AccordionSummary>
-            <AccordionDetails className={classes.details}>
-              <TextField
-                value={item.name || ''}
-                onChange={(e) => setItem({ ...item, name: e.target.value })}
-                label={t('sharedName')}
-              />
-              <FormControl>
-                <InputLabel>{t('sharedType')}</InputLabel>
-                <Select
-                  label={t('sharedType')}
-                  value={item.type || ''}
-                  onChange={(e) => setItem({ ...item, type: e.target.value, start: 0, period: 0 })}
-                >
-                  {convertToList(positionAttributes).map(({ key, name }) => (
-                    <MenuItem key={key} value={key}>
-                      {name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <TextField
-                type={item.type?.endsWith('Time') ? 'date' : 'number'}
-                value={rawToValue(true, item.start) || ''}
-                onChange={(e) => setItem({ ...item, start: valueToRaw(true, e.target.value) })}
-                label={
-                  labels.start
-                    ? `${t('maintenanceStart')} (${labels.start})`
-                    : t('maintenanceStart')
-                }
-              />
-              <TextField
-                type="number"
-                value={rawToValue(false, item.period) || ''}
-                onChange={(e) => setItem({ ...item, period: valueToRaw(false, e.target.value) })}
-                label={
-                  labels.period
-                    ? `${t('maintenancePeriod')} (${labels.period})`
-                    : t('maintenancePeriod')
-                }
-              />
-            </AccordionDetails>
-          </Accordion>
-          <EditAttributesAccordion
+          <SectionCard
+            title={
+              <>
+                <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
+              </>
+            }
+          >
+            <TextField
+              value={item.name || ''}
+              onChange={(e) => setItem({ ...item, name: e.target.value })}
+              label={t('sharedName')}
+            />
+            <FormControl>
+              <InputLabel>{t('sharedType')}</InputLabel>
+              <Select
+                label={t('sharedType')}
+                value={item.type || ''}
+                onChange={(e) => setItem({ ...item, type: e.target.value, start: 0, period: 0 })}
+              >
+                {convertToList(positionAttributes).map(({ key, name }) => (
+                  <MenuItem key={key} value={key}>
+                    {name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <TextField
+              type={item.type?.endsWith('Time') ? 'date' : 'number'}
+              value={rawToValue(true, item.start) || ''}
+              onChange={(e) => setItem({ ...item, start: valueToRaw(true, e.target.value) })}
+              label={
+                labels.start ? `${t('maintenanceStart')} (${labels.start})` : t('maintenanceStart')
+              }
+            />
+            <TextField
+              type="number"
+              value={rawToValue(false, item.period) || ''}
+              onChange={(e) => setItem({ ...item, period: valueToRaw(false, e.target.value) })}
+              label={
+                labels.period
+                  ? `${t('maintenancePeriod')} (${labels.period})`
+                  : t('maintenancePeriod')
+              }
+            />
+          </SectionCard>
+          <EditAttributesCard
             attributes={item.attributes}
             setAttributes={(attributes) => setItem({ ...item, attributes })}
             definitions={{}}

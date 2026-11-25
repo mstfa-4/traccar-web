@@ -71,3 +71,33 @@ export const deviceCategoryCounts = (devices, positions, nowMs = Date.now()) => 
 
 export const categoryMatches = (device, position, category, nowMs = Date.now()) =>
   category === 'all' || classifyDevice(device, position, nowMs) === category;
+
+/*
+ * وضعیت یکپارچه دستگاه برای «ستون وضعیت» لیست ردیاب‌ها (requirement #3).
+ * وضعیت‌ها به چهار حالت زیر محدود می‌شوند:
+ *  moving  — روشن (درحال حرکت): دستگاه آنلاین است و در حال حرکت است
+ *  idle    — روشن (درجا): دستگاه آنلاین است ولی حرکت نمی‌کند
+ *  off     — خاموش: سوییچ/موتور بسته است یا دستگاه در ۴۸ ساعت اخیر ارتباط داشته
+ *            ولی اکنون داده‌ای ارسال نمی‌کند
+ *  offline — آفلاین: ارتباط دستگاه به‌کلی پیش از ۴۸ ساعت قطع شده است (یا هرگز
+ *            ارتباطی برقرار نشده است)
+ */
+export const deviceStatusKeys = ['moving', 'idle', 'off', 'offline'];
+
+export const resolveDeviceStatus = (device, position, nowMs = Date.now()) => {
+  const lastUpdate = device.lastUpdate ? dayjs(device.lastUpdate).valueOf() : null;
+  if (lastUpdate == null || nowMs - lastUpdate > THRESHOLD_MS) {
+    return 'offline';
+  }
+  if (device.status === 'online') {
+    if (position?.attributes?.motion === true) {
+      return 'moving';
+    }
+    if (position?.attributes?.ignition === false) {
+      return 'off';
+    }
+    return 'idle';
+  }
+  // ارتباط در ۴۸ ساعت اخیر بوده ولی اکنون دستگاه داده‌ای نمی‌فرستد
+  return 'off';
+};

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import dayjs from 'dayjs';
+import { resolveDeviceStatus } from './deviceCategories';
 
 export default (
   keyword,
@@ -25,8 +26,14 @@ export default (
       return groupIds;
     };
 
+    const nowMs = Date.now();
     const filtered = Object.values(devices)
-      .filter((device) => !filter.statuses.length || filter.statuses.includes(device.status))
+      // فیلتر وضعیت بر اساس وضعیت یکپارچه دستگاه (requirement #3)
+      .filter(
+        (device) =>
+          !filter.statuses.length ||
+          filter.statuses.includes(resolveDeviceStatus(device, positions[device.id], nowMs)),
+      )
       .filter(
         (device) =>
           !filter.groups.length || deviceGroups(device).some((id) => filter.groups.includes(id)),

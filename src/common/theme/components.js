@@ -205,26 +205,6 @@ export default {
       }),
     },
   },
-  MuiAccordion: {
-    defaultProps: {
-      elevation: 0,
-    },
-    styleOverrides: {
-      root: ({ theme }) => ({
-        borderRadius: 16,
-        border: `1px solid ${theme.palette.glass.hairline}`,
-        boxShadow: '0 4px 18px rgba(15, 23, 42, 0.06)',
-        overflow: 'hidden',
-        ...panel(theme, 16, 0.5),
-        '&::before': {
-          display: 'none',
-        },
-        '&.Mui-expanded': {
-          margin: 0,
-        },
-      }),
-    },
-  },
   MuiTableCell: {
     styleOverrides: {
       head: ({ theme }) => ({

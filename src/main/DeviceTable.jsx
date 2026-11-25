@@ -24,12 +24,18 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 import { devicesActions, sessionActions } from '../store';
 import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
-import { formatStatus, getStatusColor } from '../common/util/formatter';
+import { formatDeviceStatus, getDeviceStatusColor } from '../common/util/formatter';
 import { useAdministrator } from '../common/util/permissions';
 import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
 import usePersistedState from '../common/util/usePersistedState';
 import fetchOrThrow from '../common/util/fetchOrThrow';
-import { deviceCategoryKeys, deviceCategoryCounts, categoryMatches } from './deviceCategories';
+import {
+  deviceCategoryKeys,
+  deviceCategoryCounts,
+  categoryMatches,
+  deviceStatusKeys,
+  resolveDeviceStatus,
+} from './deviceCategories';
 
 const CATEGORY_TRANSLATIONS = {
   all: 'deviceCategoryAll',
@@ -300,7 +306,11 @@ const DeviceTable = ({ devices }) => {
     return devices
       .filter((device) => categoryMatches(device, positions[device.id], category, nowMs))
       .filter((device) => {
-        if (query.status && device.status !== query.status) {
+        // فیلتر ستون وضعیت بر اساس وضعیت یکپارچه دستگاه (requirement #3)
+        if (
+          query.status &&
+          resolveDeviceStatus(device, positions[device.id], nowMs) !== query.status
+        ) {
           return false;
         }
         return SEARCHABLE_COLUMNS.every(({ field }) => {
@@ -312,7 +322,8 @@ const DeviceTable = ({ devices }) => {
           return haystack.toLowerCase().includes(needle);
         });
       });
-  }, [devices, positions, category, columnSearch, groupName]);
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
+  }, [devices, positions, category, columnSearch, groupName, tick]);
 
   const pagination = useTablePagination(filteredDevices, {
     defaultPageSize: 10,
@@ -413,21 +424,26 @@ const DeviceTable = ({ devices }) => {
                     size="small"
                     fullWidth
                     displayEmpty
-                    renderValue={(value) => (value ? formatStatus(value, t) : t('deviceStatus'))}
+                    renderValue={(value) =>
+                      value ? formatDeviceStatus(value, t) : t('deviceStatus')
+                    }
                   >
                     <MenuItem value="">
                       <em>{t('deviceCategoryAll')}</em>
                     </MenuItem>
-                    <MenuItem value="online">{formatStatus('online', t)}</MenuItem>
-                    <MenuItem value="offline">{formatStatus('offline', t)}</MenuItem>
-                    <MenuItem value="unknown">{formatStatus('unknown', t)}</MenuItem>
+                    {deviceStatusKeys.map((key) => (
+                      <MenuItem key={key} value={key}>
+                        {formatDeviceStatus(key, t)}
+                      </MenuItem>
+                    ))}
                   </Select>
                 </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {pagination.pageItems.map((device, index) => {
-                const statusColor = getStatusColor(device.status);
+                const deviceStatus = resolveDeviceStatus(device, positions[device.id]);
+                const statusColor = getDeviceStatusColor(deviceStatus);
                 const disabled = !admin && device.disabled;
                 return (
                   <TableRow
@@ -459,7 +475,7 @@ const DeviceTable = ({ devices }) => {
                           className={classes.statusDot}
                           style={{ backgroundColor: theme.palette[statusColor].main }}
                         />
-                        {formatStatus(device.status, t)}
+                        {formatDeviceStatus(deviceStatus, t)}
                       </span>
                     </TableCell>
                   </TableRow>

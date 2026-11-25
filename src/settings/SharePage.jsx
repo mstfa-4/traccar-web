@@ -2,16 +2,8 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
-import {
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Typography,
-  Container,
-  TextField,
-  Button,
-} from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { Typography, Container, TextField, Button } from '@mui/material';
+import SectionCard from './components/SectionCard';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import RemoveDialog from '../common/components/RemoveDialog';
@@ -65,41 +57,42 @@ const SharePage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['sharedShare']}>
       <Container maxWidth="xs" className={classes.container}>
-        <Accordion defaultExpanded>
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
-          </AccordionSummary>
-          <AccordionDetails className={classes.details}>
-            <TextField
-              value={item?.name || ''}
-              label={t(type === 'group' ? 'groupDialog' : 'sharedDevice')}
-              disabled
-            />
-            <JalaliDateTimeField
-              label={t('userExpirationTime')}
-              type="datetime"
-              value={share ? share.expiration : expiration}
-              onChange={(value) => {
-                setExpiration(value || dayjs().add(1, 'week').format('YYYY-MM-DDTHH:mm'));
-              }}
-              disabled={loading || !!share}
-            />
-            {share ? (
-              <Button variant="outlined" color="error" onClick={() => setRemoving(true)}>
-                {t('sharedRemove')}
-              </Button>
-            ) : (
-              <Button variant="outlined" color="primary" onClick={handleShare} disabled={loading}>
-                {t('reportShow')}
-              </Button>
-            )}
-            <TextField
-              value={link}
-              label={t('sharedLink')}
-              slotProps={{ input: { readOnly: true } }}
-            />
-          </AccordionDetails>
-        </Accordion>
+        <SectionCard
+          title={
+            <>
+              <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
+            </>
+          }
+        >
+          <TextField
+            value={item?.name || ''}
+            label={t(type === 'group' ? 'groupDialog' : 'sharedDevice')}
+            disabled
+          />
+          <JalaliDateTimeField
+            label={t('userExpirationTime')}
+            type="datetime"
+            value={share ? share.expiration : expiration}
+            onChange={(value) => {
+              setExpiration(value || dayjs().add(1, 'week').format('YYYY-MM-DDTHH:mm'));
+            }}
+            disabled={loading || !!share}
+          />
+          {share ? (
+            <Button variant="outlined" color="error" onClick={() => setRemoving(true)}>
+              {t('sharedRemove')}
+            </Button>
+          ) : (
+            <Button variant="outlined" color="primary" onClick={handleShare} disabled={loading}>
+              {t('reportShow')}
+            </Button>
+          )}
+          <TextField
+            value={link}
+            label={t('sharedLink')}
+            slotProps={{ input: { readOnly: true } }}
+          />
+        </SectionCard>
         <div className={classes.buttons}>
           <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
             {t('sharedCancel')}
