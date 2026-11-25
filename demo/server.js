@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createFleet } from './fleet.js';
 import { eventTypes, geofences, report, sampleEvent } from './reports.js';
@@ -8,7 +10,11 @@ export const demoServer = (server) => {
   const settings = {
     id: 1,
     readonly: true,
-    attributes: {},
+    attributes: {
+      // نمونه تنظیمات «صفحه بارگذاری ورود» (requirement #4 و #5)
+      'loading.windows.file': 'loading-demo.gif',
+      'loading.windows.duration': 3,
+    },
   };
   const user = {
     id: 1,
@@ -18,6 +24,23 @@ export const demoServer = (server) => {
   server.middlewares.use((request, response, next) => {
     const url = new URL(request.url, 'http://localhost');
     if (!url.pathname.startsWith('/api/')) return next();
+    // سرویس عمومی فایل‌های صفحه بارگذاری (requirement #4 و #5)
+    if (request.method === 'GET' && url.pathname.startsWith('/api/server/loading/')) {
+      const name = decodeURIComponent(url.pathname.split('/').pop() || '');
+      if (name === settings.attributes['loading.windows.file']) {
+        const animationPath = fileURLToPath(
+          new URL('../src/resources/images/loading-windows.gif', import.meta.url),
+        );
+        readFile(animationPath)
+          .then((data) => {
+            response.writeHead(200, { 'Content-Type': 'image/gif' }).end(data);
+          })
+          .catch(() => response.writeHead(404).end());
+        return;
+      }
+      response.writeHead(404).end();
+      return;
+    }
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('Content-Type', 'text/plain; charset=utf-8');
     if (request.method !== 'GET') {

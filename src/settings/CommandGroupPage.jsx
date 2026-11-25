@@ -52,7 +52,7 @@ const CommandDevicePage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'deviceCommand']}>
-      <Container maxWidth="xs" className={classes.container}>
+      <Container maxWidth="lg" className={classes.container}>
         <SectionCard
           title={
             <>

@@ -12,6 +12,7 @@ import LoginLayout from './LoginLayout';
 import LoginSplash from './LoginSplash';
 import { findImage } from './loginImages';
 import { getPlatformSuffix } from '../common/util/platform';
+import { resolveLoadingMedia } from '../common/util/loadingMedia';
 import usePersistedState from '../common/util/usePersistedState';
 import {
   generateLoginToken,
@@ -24,11 +25,31 @@ import { useCatch } from '../reactHelper';
 import ServerQrCodeDialog from '../common/components/ServerQrCodeDialog';
 import PasswordField from '../common/components/PasswordField';
 
-// The login form stays hidden behind the full-screen splash until the
-// platform loading animation has finished (requirement #3): the splash is
-// displayed for exactly 4.5 seconds on both mobile and desktop ("windows")
-// versions and the login content is not rendered before it completes.
-const SPLASH_DURATION = 4500;
+/*
+ * صفحه بارگذاری ورود (requirement #4 و #5):
+ * مدت زمان پیش‌فرض پخش انیمیشن ۴.۵ ثانیه است و در صورت تنظیم مدیر در
+ * تنظیمات/سرور (ویژگی‌های loading.windows.duration و loading.mobile.duration)
+ * مقدار مدیر استفاده می‌شود. تا پایان این مدت، فرم ورود رندر نمی‌شود.
+ */
+const DEFAULT_SPLASH_DURATION = 4.5;
+
+const LOADING_FILE_KEYS = {
+  windows: 'loading.windows.file',
+  mobile: 'loading.mobile.file',
+};
+
+const LOADING_DURATION_KEYS = {
+  windows: 'loading.windows.duration',
+  mobile: 'loading.mobile.duration',
+};
+
+const parseSplashDuration = (value) => {
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0.5 && seconds <= 120) {
+    return seconds * 1000;
+  }
+  return DEFAULT_SPLASH_DURATION * 1000;
+};
 
 const useStyles = makeStyles()((theme) => ({
   options: {
@@ -93,34 +114,69 @@ const LoginPage = () => {
 
   const smallScreen = useMediaQuery(theme.breakpoints.down('lg'));
 
+  /*
+   * فایل و مدت زمان صفحه بارگذاری بر اساس پلتفرم جاری (ویندوز یا موبایل) از
+   * ویژگی‌های سرور خوانده می‌شود؛ فایل انتخابی مدیر در کش مرورگر نگه داشته
+   * می‌شود تا در دفعات بعد بلافاصله نمایش داده شود.
+   */
+  const platform = getPlatformSuffix();
+  const loadingFileName = useSelector(
+    (state) => state.session.server.attributes?.[LOADING_FILE_KEYS[platform]],
+  );
+  const loadingDuration = useSelector((state) =>
+    parseSplashDuration(state.session.server.attributes?.[LOADING_DURATION_KEYS[platform]]),
+  );
+
   const [splashVisible, setSplashVisible] = useState(true);
+  const [splashSource, setSplashSource] = useState(null);
+  const [splashPending, setSplashPending] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     let splashTimeout;
-    // Preload the platform animation in parallel so it is shown instantly and
-    // gets cached by the browser/service worker for the next visits.
-    const animation = findImage(
-      getPlatformSuffix() === 'mobile' ? 'loading-mobile.gif' : 'loading-windows.gif',
-    );
-    if (animation) {
-      const image = new Image();
-      image.onload = () => {};
-      image.onerror = () => {};
-      image.src = animation;
+    if (loadingFileName) {
+      if (!loadingFileName.startsWith('data:')) {
+        // تا آماده شدن فایل سفارشی، فقط اسپینر نمایش داده می‌شود
+        setSplashPending(true);
+      }
+      resolveLoadingMedia(loadingFileName)
+        .then((media) => {
+          if (!cancelled) {
+            setSplashSource(media);
+            setSplashPending(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setSplashSource(null);
+            setSplashPending(false);
+          }
+        });
+    } else {
+      // Preload the bundled platform animation so it is shown instantly and
+      // stays in the browser cache for the next visits.
+      const animation = findImage(
+        platform === 'mobile' ? 'loading-mobile.gif' : 'loading-windows.gif',
+      );
+      if (animation) {
+        const image = new Image();
+        image.onload = () => {};
+        image.onerror = () => {};
+        image.src = animation;
+      }
     }
-    // The splash always runs for the full duration and the login page content
-    // is only rendered after it completes.
+    // اسپلش همیشه تا پایان مدت زمان تنظیمی نمایش داده می‌شود و محتوای ورود
+    // تنها پس از آن رندر می‌گردد.
     splashTimeout = setTimeout(() => {
       if (!cancelled) {
         setSplashVisible(false);
       }
-    }, SPLASH_DURATION);
+    }, loadingDuration);
     return () => {
       cancelled = true;
       clearTimeout(splashTimeout);
     };
-  }, []);
+  }, [loadingFileName, loadingDuration, platform]);
 
   const handlePasswordLogin = useCatch(async (event) => {
     event.preventDefault();
@@ -193,7 +249,7 @@ const LoginPage = () => {
   }, []);
 
   if (splashVisible) {
-    return <LoginSplash />;
+    return <LoginSplash source={splashSource} pending={splashPending} />;
   }
 
   return (

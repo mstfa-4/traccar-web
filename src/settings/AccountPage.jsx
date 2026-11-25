@@ -160,7 +160,7 @@ const AccountPage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'accountTitle']}>
-      <Container maxWidth="sm" className={settingsClasses.container}>
+      <Container maxWidth="lg" className={settingsClasses.container}>
         <SectionCard
           title={
             <>

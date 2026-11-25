@@ -67,6 +67,14 @@ export const createFleet = (now = Date.now()) => {
     devices.forEach((device, index) => {
       device.positionId = positions[index].id;
       device.lastUpdate = positions[index].fixTime;
+      // نمایش هر چهار وضعیت یکپارچه در دمو (requirement #3):
+      // درحال حرکت سبز، روشن (درجا) آبی، خاموش خاکستری و آفلاین قرمز
+      if (index === 2 && !positions[index].attributes.motion) {
+        positions[index].attributes.ignition = true; // روشن (درجا)
+      }
+      if (index === 4) {
+        device.lastUpdate = new Date(Date.now() - 72 * 3600 * 1000).toISOString(); // آفلاین
+      }
     });
   };
   advance(now);

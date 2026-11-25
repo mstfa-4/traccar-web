@@ -56,7 +56,7 @@ const SharePage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['sharedShare']}>
-      <Container maxWidth="xs" className={classes.container}>
+      <Container maxWidth="lg" className={classes.container}>
         <SectionCard
           title={
             <>

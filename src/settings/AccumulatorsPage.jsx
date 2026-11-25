@@ -46,7 +46,7 @@ const AccumulatorsPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['sharedDeviceAccumulators']}>
       {item && (
-        <Container maxWidth="xs" className={classes.container}>
+        <Container maxWidth="lg" className={classes.container}>
           <SectionCard
             title={
               <>

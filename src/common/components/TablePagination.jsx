@@ -24,7 +24,7 @@ const PAGE_SIZE_KEY = 'tablePageSize';
 
 const useStyles = makeStyles()((theme) => ({
   footerCell: {
-    padding: theme.spacing(1, 2),
+    padding: theme.spacing(0.75, 1.25),
   },
   footerContent: {
     display: 'flex',
@@ -40,25 +40,47 @@ const useStyles = makeStyles()((theme) => ({
   pageSizeControl: {
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(1),
+    gap: theme.spacing(0.75),
     whiteSpace: 'nowrap',
-  },
-  footerColumn: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    width: '100%',
-  },
-  pageSizeBelow: {
-    justifyContent: 'center',
   },
   pageSizeSelect: {
     '& .MuiSelect-select': {
-      paddingTop: theme.spacing(0.5),
-      paddingBottom: theme.spacing(0.5),
-      minWidth: 72,
+      paddingTop: theme.spacing(0.4),
+      paddingBottom: theme.spacing(0.4),
+      minWidth: 64,
     },
+  },
+  /*
+   * ردیف یکپارچه صفحه‌بندی سایدبار (requirement #1.1): صفحه‌بندی سمت راست،
+   * انتخابگر تعداد در هر صفحه سمت چپ و خلاصه رکوردها در میان آن‌ها؛ همیشه
+   * در یک ردیف می‌ماند و در فضای باریک، متن خلاصه کوتاه می‌شود.
+   */
+  footerInline: {
+    flexWrap: 'nowrap',
+    fontSize: '0.72rem',
+    '& .MuiTypography-root': {
+      fontSize: '0.72rem',
+    },
+    '& .MuiPagination-root': {
+      flexShrink: 0,
+    },
+    '& .MuiPagination-ul': {
+      '& .MuiPaginationItem-root': {
+        fontSize: '0.72rem',
+        minWidth: 26,
+        height: 24,
+        '&.MuiPaginationItem-ellipsis': {
+          height: 24,
+        },
+      },
+    },
+  },
+  inlineSummary: {
+    flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    textAlign: 'center',
   },
   columnRowNumber: {
     width: '1%',
@@ -138,7 +160,7 @@ export const PaginationFooterRow = ({
   onPageSizeChange,
   colSpan = 1,
   disabled = false,
-  selectorBelow = false,
+  inlinePagination = false,
 }) => {
   const { classes } = useStyles();
   const t = useTranslation();
@@ -189,21 +211,21 @@ export const PaginationFooterRow = ({
   );
 
   /*
-   * حالت selectorBelow: انتخابگر «نمایش در هر صفحه» مطابق درخواست در
-   * ردیفی جداگانه و در زیر شماره صفحه‌بندی قرار می‌گیرد (requirement #1).
+   * حالت inlinePagination (سایدبار صفحه اصلی — requirement #1.1): صفحه‌بندی و
+   * انتخابگر «تعداد در هر صفحه» در یک ردیف و کنار هم قرار می‌گیرند؛ به دلیل
+   * چیدمان راست‌به‌چپ، صفحه‌بندی در سمت راست و انتخابگر تعداد در سمت چپ
+   * همان ردیف نمایش داده می‌شود.
    */
-  if (selectorBelow) {
+  if (inlinePagination) {
     return (
       <TableRow>
         <TableCell className={classes.footerCell} colSpan={colSpan}>
-          <Box className={classes.footerColumn}>
-            <Box className={classes.footerContent}>
-              {summary}
-              {pager}
-            </Box>
-            <Box className={`${classes.footerContent} ${classes.pageSizeBelow}`}>
-              {pageSizeControl}
-            </Box>
+          <Box className={`${classes.footerContent} ${classes.footerInline}`}>
+            {pager}
+            <Typography variant="body2" className={`${classes.summary} ${classes.inlineSummary}`}>
+              {`${t('paginationShowing')} ${from} ${t('paginationTo')} ${to} ${t('paginationOf')} ${total} ${t('paginationRecords')}`}
+            </Typography>
+            {pageSizeControl}
           </Box>
         </TableCell>
       </TableRow>

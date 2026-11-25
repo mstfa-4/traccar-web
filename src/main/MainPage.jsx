@@ -127,7 +127,6 @@ const MainPage = () => {
 
   const [filteredDevices, setFilteredDevices] = useState([]);
 
-  const [keyword, setKeyword] = useState('');
   const [filter, setFilter] = usePersistedState('deviceFilter', {
     statuses: [],
     groups: [],
@@ -147,8 +146,12 @@ const MainPage = () => {
     }
   }, [desktop, mapOnSelect, selectedDeviceId]);
 
+  /*
+   * جستجوی سراسری دستگاه‌ها حذف شده است (requirement #1.2)؛ فیلترها از طریق
+   * ستون‌های جدول، دسته‌بندی‌های سایدبار و فیلتر پیشرفته اعمال می‌شوند.
+   */
   useFilter(
-    keyword,
+    '',
     filter,
     filterSort,
     filterMap && !features.disableDeviceList,
@@ -177,11 +180,8 @@ const MainPage = () => {
         {!features.disableDeviceList && (
           <Paper square elevation={3} className={classes.header}>
             <MainToolbar
-              filteredDevices={filteredDevices}
               devicesOpen={devicesOpen}
               setDevicesOpen={setDevicesOpen}
-              keyword={keyword}
-              setKeyword={setKeyword}
               filter={filter}
               setFilter={setFilter}
               filterSort={filterSort}

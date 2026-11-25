@@ -22,7 +22,7 @@ const DeviceConnectionsPage = () => {
       menu={<SettingsMenu />}
       breadcrumbs={['settingsTitle', 'sharedDevice', 'sharedConnections']}
     >
-      <Container maxWidth="xs" className={classes.container}>
+      <Container maxWidth="lg" className={classes.container}>
         <SectionCard
           title={
             <>
