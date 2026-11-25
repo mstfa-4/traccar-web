@@ -10,8 +10,7 @@ export default {
   eventsDrawerWidth: '320px',
   bottomBarHeight: 56,
   popupMapOffset: 300,
-  // عرض کارت وضعیت روی نقشه (requirement #2): عریض‌تر برای چیدمان دو ستونه فیلدها
-  popupMaxWidth: 380,
+  popupMaxWidth: 288,
   popupImageHeight: 144,
   cardContentMaxHeight: '40vh',
   qrCodeSize: 192,

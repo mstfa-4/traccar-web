@@ -19,7 +19,7 @@ const UserConnectionsPage = () => {
       menu={<SettingsMenu />}
       breadcrumbs={['settingsTitle', 'settingsUser', 'sharedConnections']}
     >
-      <Container maxWidth="lg" className={classes.container}>
+      <Container maxWidth="xs" className={classes.container}>
         <SectionCard
           title={
             <>

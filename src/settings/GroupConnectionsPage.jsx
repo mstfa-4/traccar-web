@@ -22,7 +22,7 @@ const GroupConnectionsPage = () => {
       menu={<SettingsMenu />}
       breadcrumbs={['settingsTitle', 'groupDialog', 'sharedConnections']}
     >
-      <Container maxWidth="lg" className={classes.container}>
+      <Container maxWidth="xs" className={classes.container}>
         <SectionCard
           title={
             <>

@@ -1,4 +1,5 @@
-import palette from '../../common/theme/palette';
+import { grey } from '@mui/material/colors';
+import { createTheme } from '@mui/material';
 import { loadImage, prepareIcon } from './mapUtil';
 
 import directionSvg from '../../resources/images/direction.svg';
@@ -111,12 +112,11 @@ export const eventIconKey = (type) => (eventIcons.hasOwnProperty(type) ? type : 
 
 export const mapImages = {};
 
-/*
- * رنگ نشانگرهای نقشه از پالت برنامه ساخته می‌شود تا دقیقاً با رنگ‌های ستون
- * وضعیت سایدبار یکی باشد (requirement #3): سبز = درحال حرکت، آبی = درجا،
- * خاکستری = خاموش و قرمز = آفلاین.
- */
-const themePalette = palette(null, undefined, 'light');
+const theme = createTheme({
+  palette: {
+    neutral: { main: grey[500] },
+  },
+});
 
 export default async () => {
   const background = await loadImage(backgroundSvg);
@@ -128,7 +128,7 @@ export default async () => {
       ['info', 'success', 'error', 'neutral'].forEach((color) => {
         results.push(
           loadImage(mapIcons[key]).then((icon) => {
-            mapImages[`${key}-${color}`] = prepareIcon(background, icon, themePalette[color].main);
+            mapImages[`${key}-${color}`] = prepareIcon(background, icon, theme.palette[color].main);
           }),
         );
       });
@@ -138,7 +138,7 @@ export default async () => {
   await Promise.all(
     Object.keys(eventIcons).map((key) =>
       loadImage(eventIcons[key]).then((icon) => {
-        mapImages[key] = prepareIcon(background, icon, themePalette.neutral.main);
+        mapImages[key] = prepareIcon(background, icon, theme.palette.neutral.main);
       }),
     ),
   );

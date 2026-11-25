@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useState, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
   Toolbar,
   IconButton,
+  OutlinedInput,
+  InputAdornment,
   Popover,
   FormControl,
   InputLabel,
@@ -13,9 +15,12 @@ import {
   FormControlLabel,
   Checkbox,
   Badge,
+  ListItemButton,
+  ListItemText,
   Tooltip,
 } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
+import { useTheme } from '@mui/material/styles';
 import MapIcon from '@mui/icons-material/Map';
 import DnsIcon from '@mui/icons-material/Dns';
 import AddIcon from '@mui/icons-material/Add';
@@ -24,16 +29,12 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
 import { formatDeviceStatus } from '../common/util/formatter';
 import { deviceStatusKeys, resolveDeviceStatus } from './deviceCategories';
+import DeviceRow from './DeviceRow';
 
 const useStyles = makeStyles()((theme) => ({
   toolbar: {
-    // ارتفاع و فاصله استاندارد و فشرده برای سایدبار (requirement #1.3)
-    minHeight: 52,
-    gap: theme.spacing(0.5),
-    paddingInline: theme.spacing(1),
-  },
-  spacer: {
-    flex: 1,
+    display: 'flex',
+    gap: theme.spacing(1),
   },
   filterPanel: {
     display: 'flex',
@@ -44,15 +45,12 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-/*
- * نوار ابزار سایدبار (requirement #1.2): با اضافه شدن فیلترهای دسته‌بندی،
- * جستجوی هر ستون و انتخابگر وضعیت، فیلد جستجوی سراسری دستگاه‌ها حذف شده است.
- * دسترسی به فیلترهای پیشرفته (وضعیت، گروه‌ها، ژئوفنس‌ها و مرتب‌سازی) از طریق
- * دکمه تنظیمات حفظ شده است.
- */
 const MainToolbar = ({
+  filteredDevices,
   devicesOpen,
   setDevicesOpen,
+  keyword,
+  setKeyword,
   filter,
   setFilter,
   filterSort,
@@ -61,6 +59,7 @@ const MainToolbar = ({
   setFilterMap,
 }) => {
   const { classes } = useStyles();
+  const theme = useTheme();
   const navigate = useNavigate();
   const t = useTranslation();
 
@@ -72,31 +71,72 @@ const MainToolbar = ({
   const geofences = useSelector((state) => state.geofences.items);
   const positions = useSelector((state) => state.session.positions);
 
-  const filterButtonRef = useRef();
+  const toolbarRef = useRef();
+  const inputRef = useRef();
   const [filterAnchorEl, setFilterAnchorEl] = useState(null);
+  const [devicesAnchorEl, setDevicesAnchorEl] = useState(null);
 
   // شمارش دستگاه‌ها بر اساس وضعیت یکپارچه (requirement #3)
   const deviceStatusCount = (status) =>
     Object.values(devices).filter((d) => resolveDeviceStatus(d, positions[d.id]) === status).length;
 
   return (
-    <Toolbar className={classes.toolbar}>
+    <Toolbar ref={toolbarRef} className={classes.toolbar}>
       <IconButton edge="start" onClick={() => setDevicesOpen(!devicesOpen)}>
         {devicesOpen ? <MapIcon /> : <DnsIcon />}
       </IconButton>
-      <IconButton
-        ref={filterButtonRef}
-        edge="start"
-        onClick={() => setFilterAnchorEl(filterButtonRef.current)}
+      <OutlinedInput
+        ref={inputRef}
+        placeholder={t('sharedSearchDevices')}
+        value={keyword}
+        onChange={(e) => setKeyword(e.target.value)}
+        onFocus={() => setDevicesAnchorEl(toolbarRef.current)}
+        onBlur={() => setDevicesAnchorEl(null)}
+        endAdornment={
+          <InputAdornment position="end">
+            <IconButton size="small" edge="end" onClick={() => setFilterAnchorEl(inputRef.current)}>
+              <Badge
+                color="info"
+                variant="dot"
+                invisible={
+                  !filter.statuses.length && !filter.groups.length && !filter.geofences.length
+                }
+              >
+                <TuneIcon fontSize="small" />
+              </Badge>
+            </IconButton>
+          </InputAdornment>
+        }
+        size="small"
+        fullWidth
+      />
+      <Popover
+        open={!!devicesAnchorEl && !devicesOpen}
+        anchorEl={devicesAnchorEl}
+        onClose={() => setDevicesAnchorEl(null)}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: Number(theme.spacing(2).slice(0, -2)),
+        }}
+        marginThreshold={0}
+        slotProps={{
+          paper: {
+            style: { width: `calc(${toolbarRef.current?.clientWidth}px - ${theme.spacing(4)})` },
+          },
+        }}
+        elevation={1}
+        disableAutoFocus
+        disableEnforceFocus
       >
-        <Badge
-          color="info"
-          variant="dot"
-          invisible={!filter.statuses.length && !filter.groups.length && !filter.geofences.length}
-        >
-          <TuneIcon fontSize="small" />
-        </Badge>
-      </IconButton>
+        {filteredDevices.slice(0, 3).map((_, index) => (
+          <DeviceRow key={filteredDevices[index].id} devices={filteredDevices} index={index} />
+        ))}
+        {filteredDevices.length > 3 && (
+          <ListItemButton alignItems="center" onClick={() => setDevicesOpen(true)}>
+            <ListItemText primary={t('notificationAlways')} style={{ textAlign: 'center' }} />
+          </ListItemButton>
+        )}
+      </Popover>
       <Popover
         open={!!filterAnchorEl}
         anchorEl={filterAnchorEl}
@@ -178,7 +218,6 @@ const MainToolbar = ({
           </FormGroup>
         </div>
       </Popover>
-      <div className={classes.spacer} />
       <IconButton edge="end" onClick={() => navigate('/settings/device')} disabled={deviceReadonly}>
         <Tooltip
           open={!deviceReadonly && devicesLoaded && Object.keys(devices).length === 0}

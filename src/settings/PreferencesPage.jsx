@@ -114,7 +114,7 @@ const PreferencesPage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'sharedPreferences']}>
-      <Container maxWidth="lg" className={classes.container}>
+      <Container maxWidth="xs" className={classes.container}>
         {!readonly && (
           <>
             <SectionCard

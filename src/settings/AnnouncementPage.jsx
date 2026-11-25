@@ -33,7 +33,7 @@ const AnnouncementPage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['serverAnnouncement']}>
-      <Container maxWidth="lg" className={classes.container}>
+      <Container maxWidth="xs" className={classes.container}>
         <SectionCard
           title={
             <>

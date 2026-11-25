@@ -40,13 +40,8 @@ const useStyles = makeStyles()((theme) => ({
     minWidth: 0,
   },
   content: {
-    /*
-     * فیلدهای هر کارت در شبکه‌ای واکنش‌گرا قرار می‌گیرند (requirement #2):
-     * در دسکتاپ چند فیلد کنار هم و در موبایل تک‌ستونه نمایش داده می‌شوند تا
-     * عرض کامل کانتینر به‌صورت حرفه‌ای استفاده شود.
-     */
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
+    display: 'flex',
+    flexDirection: 'column',
     gap: theme.spacing(2),
     padding: theme.spacing(2.5),
     '&:last-child': {

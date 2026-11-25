@@ -8,15 +8,18 @@ import {
   Typography,
   CardActions,
   IconButton,
-  Box,
+  Table,
+  TableBody,
+  TableRow,
+  TableCell,
   Menu,
   MenuItem,
   CardMedia,
+  TableFooter,
   Link,
   Tooltip,
 } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
-import { alpha } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import RouteIcon from '@mui/icons-material/Route';
 import SendIcon from '@mui/icons-material/Send';
@@ -39,7 +42,6 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
   card: {
     pointerEvents: 'auto',
     width: theme.dimensions.popupMaxWidth,
-    maxWidth: 'calc(100vw - 24px)',
   },
   header: {
     display: 'flex',
@@ -61,53 +63,22 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     maxHeight: theme.dimensions.cardContentMaxHeight,
     overflow: 'auto',
   },
-  /*
-   * چیدمان مدرن فیلدهای کارت وضعیت (requirement #2): فیلدها به‌جای یک ستون
-   * باریک، در شبکه‌ای واکنش‌گرا و دو ستونه در دسکتاپ نمایش داده می‌شوند و
-   * هر فیلد در یک جعبه با گوشه گرد قرار می‌گیرد.
-   */
-  fieldsGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
-    gap: theme.spacing(1),
-    width: '100%',
-  },
-  fieldBox: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: theme.spacing(0.25),
-    padding: theme.spacing(0.75, 1),
-    borderRadius: 12,
-    backgroundColor: alpha(theme.palette.glass.base, 0.5),
-    border: `1px solid ${theme.palette.glass.hairline}`,
-    minWidth: 0,
-  },
-  fieldLabel: {
-    fontSize: '0.68rem',
-    color: theme.palette.text.secondary,
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-  fieldValue: {
-    fontSize: '0.78rem',
-    fontWeight: 600,
-    minWidth: 0,
-    overflowWrap: 'anywhere',
-    '& a': {
-      fontWeight: 600,
-    },
-  },
-  footerLink: {
-    display: 'flex',
-    justifyContent: 'center',
-    paddingTop: theme.spacing(1),
-    borderTop: `1px solid ${theme.palette.glass.hairline}`,
-  },
   icon: {
     width: '25px',
     height: '25px',
     filter: 'brightness(0) invert(1)',
+  },
+  table: {
+    '& .MuiTableCell-sizeSmall': {
+      paddingLeft: 0,
+      paddingRight: 0,
+    },
+    '& .MuiTableCell-sizeSmall:first-of-type': {
+      paddingRight: theme.spacing(1),
+    },
+  },
+  cell: {
+    borderBottom: 'none',
   },
   actions: {
     justifyContent: 'space-between',
@@ -129,22 +100,20 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
   },
 }));
 
-/*
- * نمایش یک فیلد داخل کارت وضعیت: برچسب در بالا و مقدار در پایین، هماهنگ با
- * ساختار فرم‌های مدرن وب (requirement #2).
- */
-const StatusField = ({ name, content }) => {
+const StatusRow = ({ name, content }) => {
   const { classes } = useStyles({ desktopPadding: 0 });
 
   return (
-    <Box className={classes.fieldBox}>
-      <Typography variant="caption" className={classes.fieldLabel}>
-        {name}
-      </Typography>
-      <Typography variant="body2" className={classes.fieldValue} color="textPrimary">
-        {content}
-      </Typography>
-    </Box>
+    <TableRow>
+      <TableCell className={classes.cell}>
+        <Typography variant="body2">{name}</Typography>
+      </TableCell>
+      <TableCell className={classes.cell}>
+        <Typography variant="body2" color="textSecondary">
+          {content}
+        </Typography>
+      </TableCell>
+    </TableRow>
   );
 };
 
@@ -229,34 +198,40 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
               </CardMedia>
               {position && (
                 <CardContent className={classes.content}>
-                  <Box className={classes.fieldsGrid}>
-                    {positionItems
-                      .split(',')
-                      .filter(
-                        (key) =>
-                          position.hasOwnProperty(key) || position.attributes.hasOwnProperty(key),
-                      )
-                      .map((key) => (
-                        <StatusField
-                          key={key}
-                          name={positionAttributes[key]?.name || key}
-                          content={
-                            <PositionValue
-                              position={position}
-                              property={position.hasOwnProperty(key) ? key : null}
-                              attribute={position.hasOwnProperty(key) ? null : key}
-                            />
-                          }
-                        />
-                      ))}
-                  </Box>
-                  <Box className={classes.footerLink}>
-                    <Typography variant="body2">
-                      <Link component={RouterLink} to={`/position/${position.id}`}>
-                        {t('sharedShowDetails')}
-                      </Link>
-                    </Typography>
-                  </Box>
+                  <Table size="small" className={classes.table}>
+                    <TableBody>
+                      {positionItems
+                        .split(',')
+                        .filter(
+                          (key) =>
+                            position.hasOwnProperty(key) || position.attributes.hasOwnProperty(key),
+                        )
+                        .map((key) => (
+                          <StatusRow
+                            key={key}
+                            name={positionAttributes[key]?.name || key}
+                            content={
+                              <PositionValue
+                                position={position}
+                                property={position.hasOwnProperty(key) ? key : null}
+                                attribute={position.hasOwnProperty(key) ? null : key}
+                              />
+                            }
+                          />
+                        ))}
+                    </TableBody>
+                    <TableFooter>
+                      <TableRow>
+                        <TableCell colSpan={2} className={classes.cell}>
+                          <Typography variant="body2">
+                            <Link component={RouterLink} to={`/position/${position.id}`}>
+                              {t('sharedShowDetails')}
+                            </Link>
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
+                    </TableFooter>
+                  </Table>
                 </CardContent>
               )}
               <CardActions className={classes.actions} disableSpacing>
