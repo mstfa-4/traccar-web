@@ -10,12 +10,7 @@ import { sessionActions } from '../store';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import LoginLayout from './LoginLayout';
 import LoginSplash from './LoginSplash';
-import {
-  fetchLoadingInfo,
-  getLoadingAnimation,
-  getLoadingDuration,
-  preloadLoadingAnimation,
-} from './loadingScreen';
+import { findImage } from './loginImages';
 import { getPlatformSuffix } from '../common/util/platform';
 import usePersistedState from '../common/util/usePersistedState';
 import {
@@ -31,10 +26,9 @@ import PasswordField from '../common/components/PasswordField';
 
 // The login form stays hidden behind the full-screen splash until the
 // platform loading animation has finished (requirement #3): the splash is
-// displayed for the duration configured by the admin on the server (default
-// 4.5 seconds) on both mobile and desktop ("windows") versions and the login
-// content is not rendered before it completes.
-const FALLBACK_SPLASH_DURATION = 4500;
+// displayed for exactly 4.5 seconds on both mobile and desktop ("windows")
+// versions and the login content is not rendered before it completes.
+const SPLASH_DURATION = 4500;
 
 const useStyles = makeStyles()((theme) => ({
   options: {
@@ -100,36 +94,28 @@ const LoginPage = () => {
   const smallScreen = useMediaQuery(theme.breakpoints.down('lg'));
 
   const [splashVisible, setSplashVisible] = useState(true);
-  const [splashAnimation, setSplashAnimation] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     let splashTimeout;
-    // Load the platform animation configured by the admin on the server
-    // (loading-windows / loading-mobile, gif or mp4). The backend serves it
-    // with long-lived cache headers, so repeat visits come from the browser
-    // cache and the animation appears instantly.
-    const run = async () => {
-      const info = await fetchLoadingInfo();
-      if (cancelled) {
-        return;
+    // Preload the platform animation in parallel so it is shown instantly and
+    // gets cached by the browser/service worker for the next visits.
+    const animation = findImage(
+      getPlatformSuffix() === 'mobile' ? 'loading-mobile.gif' : 'loading-windows.gif',
+    );
+    if (animation) {
+      const image = new Image();
+      image.onload = () => {};
+      image.onerror = () => {};
+      image.src = animation;
+    }
+    // The splash always runs for the full duration and the login page content
+    // is only rendered after it completes.
+    splashTimeout = setTimeout(() => {
+      if (!cancelled) {
+        setSplashVisible(false);
       }
-      const animation = getLoadingAnimation(info, getPlatformSuffix());
-      if (animation) {
-        // Preload in parallel so it is shown without any delay.
-        preloadLoadingAnimation(animation);
-        setSplashAnimation(animation);
-      }
-      const duration = info ? getLoadingDuration(info) : FALLBACK_SPLASH_DURATION;
-      // The splash always runs for the full duration and the login page
-      // content is only rendered after it completes.
-      splashTimeout = setTimeout(() => {
-        if (!cancelled) {
-          setSplashVisible(false);
-        }
-      }, duration);
-    };
-    run();
+    }, SPLASH_DURATION);
     return () => {
       cancelled = true;
       clearTimeout(splashTimeout);
@@ -207,7 +193,7 @@ const LoginPage = () => {
   }, []);
 
   if (splashVisible) {
-    return <LoginSplash animation={splashAnimation} />;
+    return <LoginSplash />;
   }
 
   return (

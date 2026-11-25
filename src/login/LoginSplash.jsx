@@ -35,25 +35,22 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-// Full-screen splash shown before the login form is revealed. Prefers the
-// animation uploaded by the admin (loading-windows / loading-mobile files,
-// gif or mp4) and falls back to the bundled image or a default spinner.
-const LoginSplash = ({ animation }) => {
+// Full-screen splash shown before the login form is revealed. Uses the
+// platform-specific loading animation (loading-windows.gif on desktop,
+// loading-mobile.gif on mobile) when available, otherwise a default spinner.
+const LoginSplash = () => {
   const { classes } = useStyles();
   const platform = getPlatformSuffix();
 
   const background = findImage(
     platform === 'mobile' ? 'login-bg-mobile.png' : 'login-bg-windows.png',
   );
+  const animation = findImage(platform === 'mobile' ? 'loading-mobile.gif' : 'loading-windows.gif');
 
   return (
     <Box className={classes.root}>
       {animation ? (
-        animation.video ? (
-          <video className={classes.animation} src={animation.url} autoPlay muted playsInline />
-        ) : (
-          <img className={classes.animation} src={animation.url} alt="" />
-        )
+        <img className={classes.animation} src={animation} alt="" />
       ) : (
         <Box
           className={classes.fallback}

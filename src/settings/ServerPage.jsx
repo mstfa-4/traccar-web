@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import TextField from '@mui/material/TextField';
 import {
-  Box,
   Typography,
   Button,
   FormControl,
@@ -37,33 +36,6 @@ import useMapStyles from '../map/core/useMapStyles';
 import { map } from '../map/core/MapView';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
-import { fetchLoadingInfo, getLoadingDuration, isVideoFile } from '../login/loadingScreen';
-
-const LOADING_PLATFORM_PREFIX = {
-  windows: 'loading-windows',
-  mobile: 'loading-mobile',
-};
-
-const LOADING_MEDIA_ACCEPT = '.gif,.mp4,.webm,.png,.webp,.jpg,.jpeg';
-
-// Maps the selected file to a canonical loading animation name: the platform
-// prefix plus an upload timestamp keeps every version cache-bustable and lets
-// the backend pick the newest file automatically.
-const getLoadingFileName = (platform, file) => {
-  const typeMap = {
-    'image/gif': 'gif',
-    'video/mp4': 'mp4',
-    'video/webm': 'webm',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'image/jpeg': 'jpg',
-  };
-  const dot = file.name.lastIndexOf('.');
-  const extension = (
-    dot >= 0 ? file.name.slice(dot + 1) : typeMap[file.type] || 'gif'
-  ).toLowerCase();
-  return `${LOADING_PLATFORM_PREFIX[platform]}-${Date.now()}.${extension}`;
-};
 
 const ServerPage = () => {
   const { classes } = useSettingsStyles();
@@ -81,19 +53,10 @@ const ServerPage = () => {
 
   const [files, setFiles] = useState([]);
   const [removedFile, setRemovedFile] = useState(null);
-  const [loadingInfo, setLoadingInfo] = useState(null);
 
   useAsyncTask(async ({ signal }) => {
     const response = await fetchOrThrow('api/server/file', { signal });
     setFiles(await response.json());
-  }, []);
-
-  useAsyncTask(async ({ signal }) => {
-    // Public endpoint, also used by the login splash.
-    const response = await fetch('api/server/loading', { signal, cache: 'no-cache' });
-    if (response.ok) {
-      setLoadingInfo(await response.json());
-    }
   }, []);
 
   const handleFileChange = useCatch(async (newFile) => {
@@ -105,43 +68,6 @@ const ServerPage = () => {
       setFiles((previous) => [...new Set([...previous, newFile.name])].sort());
     }
   });
-
-  // Uploads a platform loading animation (gif/mp4), then removes older files
-  // with the same prefix so the server always resolves the newest animation.
-  const uploadLoadingFile = async (platform, file) => {
-    const newName = getLoadingFileName(platform, file);
-    await fetchOrThrow(`api/server/file/${encodeURIComponent(newName)}`, {
-      method: 'POST',
-      body: file,
-    });
-    const prefix = LOADING_PLATFORM_PREFIX[platform];
-    const oldFiles = files.filter((name) => name.startsWith(prefix) && name !== newName);
-    await Promise.all(
-      oldFiles.map((name) =>
-        fetchOrThrow(`api/server/file/${encodeURIComponent(name)}`, { method: 'DELETE' }).catch(
-          () => {},
-        ),
-      ),
-    );
-    setFiles((previous) =>
-      [...new Set([...previous.filter((name) => !name.startsWith(prefix)), newName])].sort(),
-    );
-    setLoadingInfo(await fetchLoadingInfo(true));
-  };
-
-  const handleLoadingWindowsChange = useCatch((file) => uploadLoadingFile('windows', file));
-
-  const handleLoadingMobileChange = useCatch((file) => uploadLoadingFile('mobile', file));
-
-  // Duration of the loading animation in milliseconds is stored in the server
-  // attributes; the field is edited in seconds. Falls back to the value the
-  // server reports (or 4.5 s by default) when the attribute is not set yet.
-  const storedLoadingDuration = Number(item.attributes?.loadingDuration);
-  const loadingDurationMs =
-    Number.isFinite(storedLoadingDuration) && storedLoadingDuration > 0
-      ? storedLoadingDuration
-      : getLoadingDuration(loadingInfo);
-  const loadingDurationSeconds = loadingDurationMs / 1000;
 
   const handleSave = useCatch(async () => {
     const response = await fetchOrThrow('api/server', {
@@ -417,143 +343,6 @@ const ServerPage = () => {
                   label={t('userFixedEmail')}
                 />
               </FormGroup>
-            </SectionCard>
-            <SectionCard
-              title={
-                <>
-                  <Typography variant="subtitle1">{t('serverLoadingScreen')}</Typography>
-                </>
-              }
-            >
-              <Typography variant="caption" color="textSecondary">
-                {t('loadingScreenHint')}
-              </Typography>
-              <Box>
-                <Typography variant="body2">{t('loadingScreenWindows')}</Typography>
-                {loadingInfo?.windows && (
-                  <Box
-                    sx={{
-                      mt: 1,
-                      mb: 0.5,
-                      borderRadius: 2,
-                      overflow: 'hidden',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      maxHeight: 220,
-                    }}
-                  >
-                    {isVideoFile(loadingInfo.windows.name) ? (
-                      <video
-                        src={loadingInfo.windows.url}
-                        autoPlay
-                        muted
-                        loop
-                        playsInline
-                        style={{
-                          width: '100%',
-                          maxHeight: 220,
-                          objectFit: 'contain',
-                          display: 'block',
-                        }}
-                      />
-                    ) : (
-                      <img
-                        src={loadingInfo.windows.url}
-                        alt=""
-                        style={{
-                          width: '100%',
-                          maxHeight: 220,
-                          objectFit: 'contain',
-                          display: 'block',
-                        }}
-                      />
-                    )}
-                  </Box>
-                )}
-                <Typography variant="caption" color="textSecondary" component="div">
-                  {loadingInfo?.windows
-                    ? `${t('loadingScreenCurrent')}: ${loadingInfo.windows.name}`
-                    : t('loadingScreenNone')}
-                </Typography>
-                <FileInput
-                  placeholder={t('sharedSelectFile')}
-                  value={null}
-                  slotProps={{ htmlInput: { accept: LOADING_MEDIA_ACCEPT } }}
-                  onChange={handleLoadingWindowsChange}
-                />
-              </Box>
-              <Box>
-                <Typography variant="body2">{t('loadingScreenMobile')}</Typography>
-                {loadingInfo?.mobile && (
-                  <Box
-                    sx={{
-                      mt: 1,
-                      mb: 0.5,
-                      borderRadius: 2,
-                      overflow: 'hidden',
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      maxHeight: 220,
-                    }}
-                  >
-                    {isVideoFile(loadingInfo.mobile.name) ? (
-                      <video
-                        src={loadingInfo.mobile.url}
-                        autoPlay
-                        muted
-                        loop
-                        playsInline
-                        style={{
-                          width: '100%',
-                          maxHeight: 220,
-                          objectFit: 'contain',
-                          display: 'block',
-                        }}
-                      />
-                    ) : (
-                      <img
-                        src={loadingInfo.mobile.url}
-                        alt=""
-                        style={{
-                          width: '100%',
-                          maxHeight: 220,
-                          objectFit: 'contain',
-                          display: 'block',
-                        }}
-                      />
-                    )}
-                  </Box>
-                )}
-                <Typography variant="caption" color="textSecondary" component="div">
-                  {loadingInfo?.mobile
-                    ? `${t('loadingScreenCurrent')}: ${loadingInfo.mobile.name}`
-                    : t('loadingScreenNone')}
-                </Typography>
-                <FileInput
-                  placeholder={t('sharedSelectFile')}
-                  value={null}
-                  slotProps={{ htmlInput: { accept: LOADING_MEDIA_ACCEPT } }}
-                  onChange={handleLoadingMobileChange}
-                />
-              </Box>
-              <TextField
-                type="number"
-                label={t('loadingScreenDuration')}
-                value={loadingDurationSeconds}
-                slotProps={{ htmlInput: { step: 0.5, min: 0.5, max: 60 } }}
-                onChange={(event) => {
-                  const seconds = Number(event.target.value);
-                  setItem({
-                    ...item,
-                    attributes: {
-                      ...item.attributes,
-                      loadingDuration:
-                        Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 4500,
-                    },
-                  });
-                }}
-                helperText={t('loadingScreenDurationHint')}
-              />
             </SectionCard>
             <SectionCard
               title={
