@@ -2,7 +2,8 @@ import { useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { map } from './core/MapView';
 import MapMarkers from './MapMarkers';
-import { formatTime, getStatusColor } from '../common/util/formatter';
+import { formatTime, getDeviceStatusColor } from '../common/util/formatter';
+import { resolveDeviceStatus } from '../main/deviceCategories';
 import { mapIconKey } from './core/preloadImages';
 import { useAttributePreference } from '../common/util/preferences';
 import { fromMapCoordinates } from './core/mapUtil';
@@ -53,8 +54,15 @@ const MapPositionMarkers = ({
         showDirection = selectedPosition?.id === position.id && position.course > 0;
         break;
     }
+    /*
+     * رنگ نشانگر بر اساس وضعیت یکپارچه دستگاه (requirement #3) هماهنگ با ستون
+     * وضعیت سایدبار:
+     *   روشن (درحال حرکت) = سبز (success)، روشن (درجا) = آبی (info)،
+     *   خاموش = خاکستری (neutral)، آفلاین (قطع بیش از ۴۸ ساعت) = قرمز (error).
+     * اگر دستگاه رنگ اختصاصی در attribute داشته باشد، همان اولویت دارد.
+     */
     const color = showStatus
-      ? position.attributes.color || getStatusColor(device.status)
+      ? position.attributes.color || getDeviceStatusColor(resolveDeviceStatus(device, position))
       : 'neutral';
     const titles = { name: device.name, fixTime: formatTime(position.fixTime, 'seconds') };
     return {

@@ -12,6 +12,7 @@ import LoginLayout from './LoginLayout';
 import LoginSplash from './LoginSplash';
 import { findImage } from './loginImages';
 import { getPlatformSuffix } from '../common/util/platform';
+import { getLoadingDurationMs, getLoadingFileName } from './loadingScreen';
 import usePersistedState from '../common/util/usePersistedState';
 import {
   generateLoginToken,
@@ -24,11 +25,11 @@ import { useCatch } from '../reactHelper';
 import ServerQrCodeDialog from '../common/components/ServerQrCodeDialog';
 import PasswordField from '../common/components/PasswordField';
 
-// The login form stays hidden behind the full-screen splash until the
-// platform loading animation has finished (requirement #3): the splash is
-// displayed for exactly 4.5 seconds on both mobile and desktop ("windows")
-// versions and the login content is not rendered before it completes.
-const SPLASH_DURATION = 4500;
+/*
+ * فرم ورود تا پایان پخش splash فول‌اسکرین نمایش داده نمی‌شود
+ * (requirement #4 و #5). مدت پخش به‌صورت پیش‌فرض 4.5 ثانیه است و مدیر در
+ * تنظیمات/سرور برای هر پلتفرم می‌تواند آن را تغییر دهد.
+ */
 
 const useStyles = makeStyles()((theme) => ({
   options: {
@@ -95,32 +96,35 @@ const LoginPage = () => {
 
   const [splashVisible, setSplashVisible] = useState(true);
 
+  const platform = getPlatformSuffix();
+  const serverAttributes = useSelector((state) => state.session.server?.attributes);
+  const splashDuration = getLoadingDurationMs(serverAttributes, platform);
+  const loadingFileName = getLoadingFileName(serverAttributes, platform);
+
   useEffect(() => {
     let cancelled = false;
     let splashTimeout;
-    // Preload the platform animation in parallel so it is shown instantly and
-    // gets cached by the browser/service worker for the next visits.
-    const animation = findImage(
-      getPlatformSuffix() === 'mobile' ? 'loading-mobile.gif' : 'loading-windows.gif',
-    );
-    if (animation) {
+    // انیمیشن پلتفرم مربوطه موازی پیش‌بارگذاری می‌شود تا بدون تأخیر نمایش داده
+    // شود و کش شود (فایل سرور با هدرهای کش بلندمدت و نام timestampدار).
+    const bundled = findImage(`loading-${platform}.gif`);
+    if (!loadingFileName && bundled) {
       const image = new Image();
       image.onload = () => {};
       image.onerror = () => {};
-      image.src = animation;
+      image.src = bundled;
     }
-    // The splash always runs for the full duration and the login page content
-    // is only rendered after it completes.
+    // splash همیشه تا پایان مدت تنظیم‌شده پخش می‌شود و محتوای صفحه ورود تنها
+    // پس از آن رندر می‌شود.
     splashTimeout = setTimeout(() => {
       if (!cancelled) {
         setSplashVisible(false);
       }
-    }, SPLASH_DURATION);
+    }, splashDuration);
     return () => {
       cancelled = true;
       clearTimeout(splashTimeout);
     };
-  }, []);
+  }, [loadingFileName, platform, splashDuration]);
 
   const handlePasswordLogin = useCatch(async (event) => {
     event.preventDefault();

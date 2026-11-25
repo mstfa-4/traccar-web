@@ -24,8 +24,13 @@ const PAGE_SIZE_KEY = 'tablePageSize';
 
 const useStyles = makeStyles()((theme) => ({
   footerCell: {
-    padding: theme.spacing(1, 2),
+    padding: theme.spacing(0.75, 1.5),
   },
+  /*
+   * ردیف یکپارچه صفحه‌بندی (requirement #1): همه اجزا در یک ردیف قرار می‌گیرند؛
+   * در چیدمان راست‌به‌چپ «شماره صفحه‌ها» در سمت راست و «تعداد در هر صفحه» در
+   * سمت چپ ردیف نمایش داده می‌شود و خلاصه رکوردها بین آن دو می‌نشیند.
+   */
   footerContent: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -36,28 +41,25 @@ const useStyles = makeStyles()((theme) => ({
   summary: {
     color: theme.palette.text.secondary,
     whiteSpace: 'nowrap',
+    fontSize: '0.75rem',
   },
   pageSizeControl: {
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(1),
+    gap: theme.spacing(0.75),
     whiteSpace: 'nowrap',
+    marginInlineStart: 'auto',
   },
-  footerColumn: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    width: '100%',
-  },
-  pageSizeBelow: {
-    justifyContent: 'center',
+  pageSizeLabel: {
+    fontSize: '0.75rem',
+    color: theme.palette.text.secondary,
   },
   pageSizeSelect: {
     '& .MuiSelect-select': {
-      paddingTop: theme.spacing(0.5),
-      paddingBottom: theme.spacing(0.5),
-      minWidth: 72,
+      paddingTop: theme.spacing(0.25),
+      paddingBottom: theme.spacing(0.25),
+      minWidth: 64,
+      fontSize: '0.75rem',
     },
   },
   columnRowNumber: {
@@ -138,7 +140,6 @@ export const PaginationFooterRow = ({
   onPageSizeChange,
   colSpan = 1,
   disabled = false,
-  selectorBelow = false,
 }) => {
   const { classes } = useStyles();
   const t = useTranslation();
@@ -171,7 +172,9 @@ export const PaginationFooterRow = ({
 
   const pageSizeControl = (
     <Box className={classes.pageSizeControl}>
-      <Typography variant="body2">{t('displayPerPage')}</Typography>
+      <Typography variant="body2" className={classes.pageSizeLabel}>
+        {t('displayPerPage')}
+      </Typography>
       <Select
         className={classes.pageSizeSelect}
         value={pageSize}
@@ -189,33 +192,16 @@ export const PaginationFooterRow = ({
   );
 
   /*
-   * حالت selectorBelow: انتخابگر «نمایش در هر صفحه» مطابق درخواست در
-   * ردیفی جداگانه و در زیر شماره صفحه‌بندی قرار می‌گیرد (requirement #1).
+   * تک‌ردیفی (requirement #1): در چیدمان راست‌به‌چپ اولین فرزند در سمت راست
+   * ردیف می‌نشیند، بنابراین «صفحه‌بندی» راست و «تعداد در هر صفحه» با فاصله
+   * خودکار (margin-inline-start: auto) در سمت چپ ردیف قرار می‌گیرد.
    */
-  if (selectorBelow) {
-    return (
-      <TableRow>
-        <TableCell className={classes.footerCell} colSpan={colSpan}>
-          <Box className={classes.footerColumn}>
-            <Box className={classes.footerContent}>
-              {summary}
-              {pager}
-            </Box>
-            <Box className={`${classes.footerContent} ${classes.pageSizeBelow}`}>
-              {pageSizeControl}
-            </Box>
-          </Box>
-        </TableCell>
-      </TableRow>
-    );
-  }
-
   return (
     <TableRow>
       <TableCell className={classes.footerCell} colSpan={colSpan}>
         <Box className={classes.footerContent}>
-          {summary}
           {pager}
+          {summary}
           {pageSizeControl}
         </Box>
       </TableCell>

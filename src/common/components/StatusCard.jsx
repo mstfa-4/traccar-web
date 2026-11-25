@@ -8,14 +8,10 @@ import {
   Typography,
   CardActions,
   IconButton,
-  Table,
-  TableBody,
-  TableRow,
-  TableCell,
   Menu,
   MenuItem,
   CardMedia,
-  TableFooter,
+  Box,
   Link,
   Tooltip,
 } from '@mui/material';
@@ -41,7 +37,7 @@ import mediaUrl from '../util/mediaUrl';
 const useStyles = makeStyles()((theme, { desktopPadding }) => ({
   card: {
     pointerEvents: 'auto',
-    width: theme.dimensions.popupMaxWidth,
+    width: `min(${theme.dimensions.popupMaxWidth}px, calc(100vw - 24px))`,
   },
   header: {
     display: 'flex',
@@ -63,22 +59,32 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     maxHeight: theme.dimensions.cardContentMaxHeight,
     overflow: 'auto',
   },
+  /*
+   * فیلدهای کارت نقشه به‌جای ردیف‌های تک‌ستونه، در شبکه‌ای واکنش‌گرا و
+   * تمام‌عرض کارت نمایش داده می‌شوند (requirement #2).
+   */
+  attributesGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
+    gap: theme.spacing(1, 1.5),
+  },
+  attributeItem: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(0.25),
+    minWidth: 0,
+    overflow: 'hidden',
+    paddingBlock: theme.spacing(0.25),
+  },
+  detailsRow: {
+    marginTop: theme.spacing(1),
+    display: 'flex',
+    justifyContent: 'center',
+  },
   icon: {
     width: '25px',
     height: '25px',
     filter: 'brightness(0) invert(1)',
-  },
-  table: {
-    '& .MuiTableCell-sizeSmall': {
-      paddingLeft: 0,
-      paddingRight: 0,
-    },
-    '& .MuiTableCell-sizeSmall:first-of-type': {
-      paddingRight: theme.spacing(1),
-    },
-  },
-  cell: {
-    borderBottom: 'none',
   },
   actions: {
     justifyContent: 'space-between',
@@ -104,16 +110,14 @@ const StatusRow = ({ name, content }) => {
   const { classes } = useStyles({ desktopPadding: 0 });
 
   return (
-    <TableRow>
-      <TableCell className={classes.cell}>
-        <Typography variant="body2">{name}</Typography>
-      </TableCell>
-      <TableCell className={classes.cell}>
-        <Typography variant="body2" color="textSecondary">
-          {content}
-        </Typography>
-      </TableCell>
-    </TableRow>
+    <Box className={classes.attributeItem}>
+      <Typography variant="caption" color="textSecondary" noWrap>
+        {name}
+      </Typography>
+      <Typography variant="body2" color="textSecondary" sx={{ color: 'text.primary' }}>
+        {content}
+      </Typography>
+    </Box>
   );
 };
 
@@ -198,40 +202,38 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
               </CardMedia>
               {position && (
                 <CardContent className={classes.content}>
-                  <Table size="small" className={classes.table}>
-                    <TableBody>
-                      {positionItems
-                        .split(',')
-                        .filter(
-                          (key) =>
-                            position.hasOwnProperty(key) || position.attributes.hasOwnProperty(key),
-                        )
-                        .map((key) => (
-                          <StatusRow
-                            key={key}
-                            name={positionAttributes[key]?.name || key}
-                            content={
-                              <PositionValue
-                                position={position}
-                                property={position.hasOwnProperty(key) ? key : null}
-                                attribute={position.hasOwnProperty(key) ? null : key}
-                              />
-                            }
-                          />
-                        ))}
-                    </TableBody>
-                    <TableFooter>
-                      <TableRow>
-                        <TableCell colSpan={2} className={classes.cell}>
-                          <Typography variant="body2">
-                            <Link component={RouterLink} to={`/position/${position.id}`}>
-                              {t('sharedShowDetails')}
-                            </Link>
-                          </Typography>
-                        </TableCell>
-                      </TableRow>
-                    </TableFooter>
-                  </Table>
+                  {/*
+                    فیلدهای موقعیت در یک شبکه‌ی واکنش‌گرای تمام‌عرض نمایش داده
+                    می‌شوند تا کارت، حالت ستونی/لیستی نداشته باشد (requirement #2).
+                  */}
+                  <Box className={classes.attributesGrid}>
+                    {positionItems
+                      .split(',')
+                      .filter(
+                        (key) =>
+                          position.hasOwnProperty(key) || position.attributes.hasOwnProperty(key),
+                      )
+                      .map((key) => (
+                        <StatusRow
+                          key={key}
+                          name={positionAttributes[key]?.name || key}
+                          content={
+                            <PositionValue
+                              position={position}
+                              property={position.hasOwnProperty(key) ? key : null}
+                              attribute={position.hasOwnProperty(key) ? null : key}
+                            />
+                          }
+                        />
+                      ))}
+                  </Box>
+                  <Box className={classes.detailsRow}>
+                    <Typography variant="body2">
+                      <Link component={RouterLink} to={`/position/${position.id}`}>
+                        {t('sharedShowDetails')}
+                      </Link>
+                    </Typography>
+                  </Box>
                 </CardContent>
               )}
               <CardActions className={classes.actions} disableSpacing>

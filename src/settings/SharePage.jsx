@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { Typography, Container, TextField, Button } from '@mui/material';
 import SectionCard from './components/SectionCard';
+import CardsGrid from './components/CardsGrid';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import RemoveDialog from '../common/components/RemoveDialog';
@@ -56,66 +57,68 @@ const SharePage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['sharedShare']}>
-      <Container maxWidth="xs" className={classes.container}>
-        <SectionCard
-          title={
-            <>
-              <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
-            </>
-          }
-        >
-          <TextField
-            value={item?.name || ''}
-            label={t(type === 'group' ? 'groupDialog' : 'sharedDevice')}
-            disabled
-          />
-          <JalaliDateTimeField
-            label={t('userExpirationTime')}
-            type="datetime"
-            value={share ? share.expiration : expiration}
-            onChange={(value) => {
-              setExpiration(value || dayjs().add(1, 'week').format('YYYY-MM-DDTHH:mm'));
-            }}
-            disabled={loading || !!share}
-          />
-          {share ? (
-            <Button variant="outlined" color="error" onClick={() => setRemoving(true)}>
-              {t('sharedRemove')}
-            </Button>
-          ) : (
-            <Button variant="outlined" color="primary" onClick={handleShare} disabled={loading}>
-              {t('reportShow')}
-            </Button>
-          )}
-          <TextField
-            value={link}
-            label={t('sharedLink')}
-            slotProps={{ input: { readOnly: true } }}
-          />
-        </SectionCard>
-        <div className={classes.buttons}>
-          <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
-            {t('sharedCancel')}
-          </Button>
-          <Button
-            type="button"
-            color="primary"
-            variant="contained"
-            onClick={() => navigator.clipboard?.writeText(link)}
-            disabled={!link}
+      <Container maxWidth="lg" className={classes.container}>
+        <CardsGrid>
+          <SectionCard
+            title={
+              <>
+                <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
+              </>
+            }
           >
-            {t('sharedCopy')}
-          </Button>
-        </div>
-        <RemoveDialog
-          open={removing}
-          endpoint={`share/${type}`}
-          itemId={id}
-          onResult={(removed) => {
-            if (removed) setShare(null);
-            setRemoving(false);
-          }}
-        />
+            <TextField
+              value={item?.name || ''}
+              label={t(type === 'group' ? 'groupDialog' : 'sharedDevice')}
+              disabled
+            />
+            <JalaliDateTimeField
+              label={t('userExpirationTime')}
+              type="datetime"
+              value={share ? share.expiration : expiration}
+              onChange={(value) => {
+                setExpiration(value || dayjs().add(1, 'week').format('YYYY-MM-DDTHH:mm'));
+              }}
+              disabled={loading || !!share}
+            />
+            {share ? (
+              <Button variant="outlined" color="error" onClick={() => setRemoving(true)}>
+                {t('sharedRemove')}
+              </Button>
+            ) : (
+              <Button variant="outlined" color="primary" onClick={handleShare} disabled={loading}>
+                {t('reportShow')}
+              </Button>
+            )}
+            <TextField
+              value={link}
+              label={t('sharedLink')}
+              slotProps={{ input: { readOnly: true } }}
+            />
+          </SectionCard>
+          <div className={classes.buttons}>
+            <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
+              {t('sharedCancel')}
+            </Button>
+            <Button
+              type="button"
+              color="primary"
+              variant="contained"
+              onClick={() => navigator.clipboard?.writeText(link)}
+              disabled={!link}
+            >
+              {t('sharedCopy')}
+            </Button>
+          </div>
+          <RemoveDialog
+            open={removing}
+            endpoint={`share/${type}`}
+            itemId={id}
+            onResult={(removed) => {
+              if (removed) setShare(null);
+              setRemoving(false);
+            }}
+          />
+        </CardsGrid>
       </Container>
     </PageLayout>
   );

@@ -14,6 +14,7 @@ import {
   TextField,
 } from '@mui/material';
 import SectionCard from './components/SectionCard';
+import CardsGrid from './components/CardsGrid';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
@@ -52,53 +53,55 @@ const CommandDevicePage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'deviceCommand']}>
-      <Container maxWidth="xs" className={classes.container}>
-        <SectionCard
-          title={
-            <>
-              <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
-            </>
-          }
-        >
-          <FormControl fullWidth>
-            <InputLabel>{t('sharedType')}</InputLabel>
-            <Select label={t('sharedType')} value="custom" disabled>
-              <MenuItem value="custom">{t('commandCustom')}</MenuItem>
-            </Select>
-          </FormControl>
-          <TextField
-            value={item.attributes.data}
-            onChange={(e) =>
-              setItem({ ...item, attributes: { ...item.attributes, data: e.target.value } })
+      <Container maxWidth="lg" className={classes.container}>
+        <CardsGrid>
+          <SectionCard
+            title={
+              <>
+                <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
+              </>
             }
-            label={t('commandData')}
-          />
-          {textEnabled && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={item.textChannel}
-                  onChange={(event) => setItem({ ...item, textChannel: event.target.checked })}
-                />
-              }
-              label={t('commandSendSms')}
-            />
-          )}
-        </SectionCard>
-        <div className={classes.buttons}>
-          <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
-            {t('sharedCancel')}
-          </Button>
-          <Button
-            type="button"
-            color="primary"
-            variant="contained"
-            onClick={handleSend}
-            disabled={!item.attributes.data}
           >
-            {t('commandSend')}
-          </Button>
-        </div>
+            <FormControl fullWidth>
+              <InputLabel>{t('sharedType')}</InputLabel>
+              <Select label={t('sharedType')} value="custom" disabled>
+                <MenuItem value="custom">{t('commandCustom')}</MenuItem>
+              </Select>
+            </FormControl>
+            <TextField
+              value={item.attributes.data}
+              onChange={(e) =>
+                setItem({ ...item, attributes: { ...item.attributes, data: e.target.value } })
+              }
+              label={t('commandData')}
+            />
+            {textEnabled && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={item.textChannel}
+                    onChange={(event) => setItem({ ...item, textChannel: event.target.checked })}
+                  />
+                }
+                label={t('commandSendSms')}
+              />
+            )}
+          </SectionCard>
+          <div className={classes.buttons}>
+            <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
+              {t('sharedCancel')}
+            </Button>
+            <Button
+              type="button"
+              color="primary"
+              variant="contained"
+              onClick={handleSend}
+              disabled={!item.attributes.data}
+            >
+              {t('commandSend')}
+            </Button>
+          </div>
+        </CardsGrid>
       </Container>
     </PageLayout>
   );

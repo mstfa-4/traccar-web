@@ -3,8 +3,8 @@
  *
  * مدیر در تنظیمات/سرور برای هر پلتفرم (ویندوز / موبایل) یک فایل GIF یا MP4
  * انتخاب می‌کند. نام فایل در ویژگی‌های سرور ذخیره می‌شود و خود فایل از طریق
- * سرویس فایل سرور بارگذاری می‌شود:
- *   1) api/server/loading/{name} — سرویس اختصاصی جدید (خواندن عمومی pre-login)
+ * سرویس اختصاصی سرور (LoadingResource) با هدرهای کش بلندمدت بارگذاری می‌شود:
+ *   1) api/server/loading/{name} — سرویس اختصاصی (خواندن عمومی pre-login، کش immutable)
  *   2) api/server/file/{name}   — سرویس فایل موجود سرور (fallback)
  *
  * پاسخ دریافتی در Cache API مرورگر ذخیره می‌شود تا در دفعات بعدی صفحه ورود،
@@ -14,8 +14,8 @@
 const CACHE_NAME = 'traccar-loading-v1';
 
 export const loadingStorageUrls = (name) => [
-  `api/server/file/${encodeURIComponent(name)}`,
   `api/server/loading/${encodeURIComponent(name)}`,
+  `api/server/file/${encodeURIComponent(name)}`,
 ];
 
 export const isVideoFile = (name) => /\.mp4$/i.test(name) || /^data:video\//i.test(name);

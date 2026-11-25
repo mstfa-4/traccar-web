@@ -3,6 +3,7 @@ import { useDispatch } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Typography, Container, Button } from '@mui/material';
 import SectionCard from './components/SectionCard';
+import CardsGrid from './components/CardsGrid';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import BaseCommandView from './components/BaseCommandView';
 import PageLayout from '../common/components/PageLayout';
@@ -52,37 +53,39 @@ const CommandDevicePage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'deviceCommand']}>
-      <Container maxWidth="xs" className={classes.container}>
-        <SectionCard
-          title={
-            <>
-              <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
-            </>
-          }
-        >
-          <BaseCommandView
-            deviceId={id}
-            item={item}
-            setItem={setItem}
-            includeSaved
-            savedId={savedId}
-            setSavedId={setSavedId}
-          />
-        </SectionCard>
-        <div className={classes.buttons}>
-          <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
-            {t('sharedCancel')}
-          </Button>
-          <Button
-            type="button"
-            color="primary"
-            variant="contained"
-            onClick={handleSend}
-            disabled={!validate()}
+      <Container maxWidth="lg" className={classes.container}>
+        <CardsGrid>
+          <SectionCard
+            title={
+              <>
+                <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
+              </>
+            }
           >
-            {t('commandSend')}
-          </Button>
-        </div>
+            <BaseCommandView
+              deviceId={id}
+              item={item}
+              setItem={setItem}
+              includeSaved
+              savedId={savedId}
+              setSavedId={setSavedId}
+            />
+          </SectionCard>
+          <div className={classes.buttons}>
+            <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
+              {t('sharedCancel')}
+            </Button>
+            <Button
+              type="button"
+              color="primary"
+              variant="contained"
+              onClick={handleSend}
+              disabled={!validate()}
+            >
+              {t('commandSend')}
+            </Button>
+          </div>
+        </CardsGrid>
       </Container>
     </PageLayout>
   );

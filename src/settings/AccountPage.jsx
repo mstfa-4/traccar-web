@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/material';
 import SectionCard from './components/SectionCard';
+import CardsGrid from './components/CardsGrid';
 import { makeStyles } from 'tss-react/mui';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import PageLayout from '../common/components/PageLayout';
@@ -160,130 +161,132 @@ const AccountPage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'accountTitle']}>
-      <Container maxWidth="sm" className={settingsClasses.container}>
-        <SectionCard
-          title={
-            <>
-              <Typography variant="subtitle1">{t('accountProfile')}</Typography>
-            </>
-          }
-        >
-          <Box className={classes.profileRow}>
-            <Typography variant="body2" color="textSecondary">
-              {t('accountProfileHint')}
-            </Typography>
-            <Chip
-              size="small"
-              color={user?.administrator ? 'primary' : 'default'}
-              label={user?.administrator ? t('userAdmin') : t('accountRegularUser')}
-            />
-          </Box>
-          <TextField value={user?.name || ''} label={t('sharedName')} disabled />
-          <TextField value={user?.email || ''} label={t('userEmail')} disabled />
-          <TextField value={user?.phone || ''} label={t('sharedPhone')} disabled />
-          <JalaliDateTimeField
-            label={t('userExpirationTime')}
-            type="date"
-            value={user?.expirationTime || '2099-01-01'}
-            disabled
-          />
-        </SectionCard>
-        <SectionCard
-          title={
-            <>
-              <Typography variant="subtitle1">{t('accountPassword')}</Typography>
-            </>
-          }
-        >
-          {readonly && (
-            <Typography className={classes.note}>{t('accountPasswordDisabled')}</Typography>
-          )}
-          <PasswordField
-            onChange={(e) => setPassword(e.target.value)}
-            value={password}
-            label={t('accountNewPassword')}
-            disabled={readonly}
-          />
-          <PasswordField
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            value={confirmPassword}
-            label={t('accountConfirmPassword')}
-            disabled={readonly}
-            error={confirmPassword.length > 0 && password !== confirmPassword}
-            helperText={
-              confirmPassword.length > 0 && password !== confirmPassword
-                ? t('accountPasswordMismatch')
-                : undefined
+      <Container maxWidth="lg" className={settingsClasses.container}>
+        <CardsGrid>
+          <SectionCard
+            title={
+              <>
+                <Typography variant="subtitle1">{t('accountProfile')}</Typography>
+              </>
             }
-          />
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handlePasswordChange}
-            disabled={readonly || !passwordValid}
           >
-            {t('accountChangePassword')}
-          </Button>
-        </SectionCard>
-        <SectionCard
-          title={
-            <>
-              <Typography variant="subtitle1">{t('accountTheme')}</Typography>
-            </>
-          }
-        >
-          <Typography className={classes.note}>{t('accountThemeNote')}</Typography>
-          <FormControl>
-            <InputLabel>{t('themeMode')}</InputLabel>
-            <Select
-              label={t('themeMode')}
-              value={modeState}
-              onChange={(e) => handleSaveThemeMode(e.target.value)}
+            <Box className={classes.profileRow}>
+              <Typography variant="body2" color="textSecondary">
+                {t('accountProfileHint')}
+              </Typography>
+              <Chip
+                size="small"
+                color={user?.administrator ? 'primary' : 'default'}
+                label={user?.administrator ? t('userAdmin') : t('accountRegularUser')}
+              />
+            </Box>
+            <TextField value={user?.name || ''} label={t('sharedName')} disabled />
+            <TextField value={user?.email || ''} label={t('userEmail')} disabled />
+            <TextField value={user?.phone || ''} label={t('sharedPhone')} disabled />
+            <JalaliDateTimeField
+              label={t('userExpirationTime')}
+              type="date"
+              value={user?.expirationTime || '2099-01-01'}
+              disabled
+            />
+          </SectionCard>
+          <SectionCard
+            title={
+              <>
+                <Typography variant="subtitle1">{t('accountPassword')}</Typography>
+              </>
+            }
+          >
+            {readonly && (
+              <Typography className={classes.note}>{t('accountPasswordDisabled')}</Typography>
+            )}
+            <PasswordField
+              onChange={(e) => setPassword(e.target.value)}
+              value={password}
+              label={t('accountNewPassword')}
+              disabled={readonly}
+            />
+            <PasswordField
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              value={confirmPassword}
+              label={t('accountConfirmPassword')}
+              disabled={readonly}
+              error={confirmPassword.length > 0 && password !== confirmPassword}
+              helperText={
+                confirmPassword.length > 0 && password !== confirmPassword
+                  ? t('accountPasswordMismatch')
+                  : undefined
+              }
+            />
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={handlePasswordChange}
+              disabled={readonly || !passwordValid}
             >
-              {themeModes.map((mode) => (
-                <MenuItem key={mode} value={mode}>
-                  {t(mode === 'dark' ? 'themeModeDark' : 'themeModeLight')}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <Divider style={{ width: '100%' }} />
-          <Typography variant="body2" color="textSecondary">
-            {t('settingsAppearance')}
-          </Typography>
-          <Box className={classes.paletteGrid}>
-            {paletteKeys.map((key) => {
-              const palette = PALETTES[key];
-              return (
-                <ButtonBase
-                  key={key}
-                  className={classes.option}
-                  onClick={() => handleSavePalette(key)}
-                >
-                  <Box
-                    className={`${classes.swatch} ${
-                      resolvedPalette === key ? classes.swatchSelected : ''
-                    }`}
-                    style={{
-                      background: `linear-gradient(135deg, ${palette.primary.main} 50%, ${palette.secondary.main} 50%)`,
-                    }}
-                  />
-                  <Typography className={classes.swatchLabel}>{palette.label}</Typography>
-                </ButtonBase>
-              );
-            })}
-          </Box>
-        </SectionCard>
-        <div className={settingsClasses.buttons}>
-          <Button
-            variant="outlined"
-            color="error"
-            startIcon={<ExitToAppIcon />}
-            onClick={handleLogout}
+              {t('accountChangePassword')}
+            </Button>
+          </SectionCard>
+          <SectionCard
+            title={
+              <>
+                <Typography variant="subtitle1">{t('accountTheme')}</Typography>
+              </>
+            }
           >
-            {t('loginLogout')}
-          </Button>
-        </div>
+            <Typography className={classes.note}>{t('accountThemeNote')}</Typography>
+            <FormControl>
+              <InputLabel>{t('themeMode')}</InputLabel>
+              <Select
+                label={t('themeMode')}
+                value={modeState}
+                onChange={(e) => handleSaveThemeMode(e.target.value)}
+              >
+                {themeModes.map((mode) => (
+                  <MenuItem key={mode} value={mode}>
+                    {t(mode === 'dark' ? 'themeModeDark' : 'themeModeLight')}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <Divider style={{ width: '100%' }} />
+            <Typography variant="body2" color="textSecondary">
+              {t('settingsAppearance')}
+            </Typography>
+            <Box className={classes.paletteGrid}>
+              {paletteKeys.map((key) => {
+                const palette = PALETTES[key];
+                return (
+                  <ButtonBase
+                    key={key}
+                    className={classes.option}
+                    onClick={() => handleSavePalette(key)}
+                  >
+                    <Box
+                      className={`${classes.swatch} ${
+                        resolvedPalette === key ? classes.swatchSelected : ''
+                      }`}
+                      style={{
+                        background: `linear-gradient(135deg, ${palette.primary.main} 50%, ${palette.secondary.main} 50%)`,
+                      }}
+                    />
+                    <Typography className={classes.swatchLabel}>{palette.label}</Typography>
+                  </ButtonBase>
+                );
+              })}
+            </Box>
+          </SectionCard>
+          <div className={settingsClasses.buttons}>
+            <Button
+              variant="outlined"
+              color="error"
+              startIcon={<ExitToAppIcon />}
+              onClick={handleLogout}
+            >
+              {t('loginLogout')}
+            </Button>
+          </div>
+        </CardsGrid>
       </Container>
     </PageLayout>
   );

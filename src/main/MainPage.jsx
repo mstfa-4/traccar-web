@@ -127,7 +127,12 @@ const MainPage = () => {
 
   const [filteredDevices, setFilteredDevices] = useState([]);
 
-  const [keyword, setKeyword] = useState('');
+  /*
+   * جستجوی متنی سراسری حذف شده است (requirement #1 - بخش 2)؛ فیلترها و جستجوی
+   * ستونی لیست دستگاه‌ها جایگزین آن شده‌اند. مقدار keyword فقط برای سازگاری
+   * useFilter نگه داشته می‌شود و همیشه خالی است.
+   */
+  const [keyword] = useState('');
   const [filter, setFilter] = usePersistedState('deviceFilter', {
     statuses: [],
     groups: [],
@@ -177,11 +182,8 @@ const MainPage = () => {
         {!features.disableDeviceList && (
           <Paper square elevation={3} className={classes.header}>
             <MainToolbar
-              filteredDevices={filteredDevices}
               devicesOpen={devicesOpen}
               setDevicesOpen={setDevicesOpen}
-              keyword={keyword}
-              setKeyword={setKeyword}
               filter={filter}
               setFilter={setFilter}
               filterSort={filterSort}

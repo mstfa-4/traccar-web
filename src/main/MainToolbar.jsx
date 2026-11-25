@@ -3,9 +3,8 @@ import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
   Toolbar,
+  Box,
   IconButton,
-  OutlinedInput,
-  InputAdornment,
   Popover,
   FormControl,
   InputLabel,
@@ -15,12 +14,9 @@ import {
   FormControlLabel,
   Checkbox,
   Badge,
-  ListItemButton,
-  ListItemText,
   Tooltip,
 } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
-import { useTheme } from '@mui/material/styles';
 import MapIcon from '@mui/icons-material/Map';
 import DnsIcon from '@mui/icons-material/Dns';
 import AddIcon from '@mui/icons-material/Add';
@@ -29,28 +25,49 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
 import { formatDeviceStatus } from '../common/util/formatter';
 import { deviceStatusKeys, resolveDeviceStatus } from './deviceCategories';
-import DeviceRow from './DeviceRow';
 
 const useStyles = makeStyles()((theme) => ({
   toolbar: {
     display: 'flex',
     gap: theme.spacing(1),
+    paddingInline: theme.spacing(1.5),
+  },
+  /*
+   * با حذف جعبه جستجوی سراسری (requirement #1 - بخش 2) فاصله‌ی میانی، دکمه
+   * فیلترها و دکمه افزودن دستگاه را به انتهای نوار ابزار می‌فرستد.
+   */
+  spacer: {
+    flex: 1,
+  },
+  filterButton: {
+    alignSelf: 'center',
   },
   filterPanel: {
     display: 'flex',
     flexDirection: 'column',
-    padding: theme.spacing(2),
-    gap: theme.spacing(2),
+    padding: theme.spacing(1.5),
+    gap: theme.spacing(1.5),
     width: theme.dimensions.drawerWidthTablet,
+    '& .MuiFormControl-root > .MuiInputBase-root, & .MuiFormControl-root > .MuiFormLabel-root': {
+      fontSize: '0.8rem',
+    },
+    '& .MuiInputBase-input': {
+      fontSize: '0.8rem',
+    },
+    '& .MuiFormLabel-root': {
+      fontSize: '0.8rem',
+    },
   },
 }));
 
+/*
+ * نوار ابزار سایدبار (requirement #1 - بخش 2): جعبه جستجوی سراسری دستگاه‌ها حذف
+ * شده است؛ چون جستجو در هر ستون لیست ردیاب‌ها و فیلتر دسته‌ها وجود دارد. تنها
+ * دکمه فیلترها (وضعیت، گروه‌ها، ژئوفنس‌ها، مرتب‌سازی) حفظ شده است.
+ */
 const MainToolbar = ({
-  filteredDevices,
   devicesOpen,
   setDevicesOpen,
-  keyword,
-  setKeyword,
   filter,
   setFilter,
   filterSort,
@@ -59,7 +76,6 @@ const MainToolbar = ({
   setFilterMap,
 }) => {
   const { classes } = useStyles();
-  const theme = useTheme();
   const navigate = useNavigate();
   const t = useTranslation();
 
@@ -71,72 +87,33 @@ const MainToolbar = ({
   const geofences = useSelector((state) => state.geofences.items);
   const positions = useSelector((state) => state.session.positions);
 
-  const toolbarRef = useRef();
-  const inputRef = useRef();
+  const filterButtonRef = useRef(null);
   const [filterAnchorEl, setFilterAnchorEl] = useState(null);
-  const [devicesAnchorEl, setDevicesAnchorEl] = useState(null);
 
   // شمارش دستگاه‌ها بر اساس وضعیت یکپارچه (requirement #3)
   const deviceStatusCount = (status) =>
     Object.values(devices).filter((d) => resolveDeviceStatus(d, positions[d.id]) === status).length;
 
   return (
-    <Toolbar ref={toolbarRef} className={classes.toolbar}>
+    <Toolbar className={classes.toolbar} disableGutters>
       <IconButton edge="start" onClick={() => setDevicesOpen(!devicesOpen)}>
         {devicesOpen ? <MapIcon /> : <DnsIcon />}
       </IconButton>
-      <OutlinedInput
-        ref={inputRef}
-        placeholder={t('sharedSearchDevices')}
-        value={keyword}
-        onChange={(e) => setKeyword(e.target.value)}
-        onFocus={() => setDevicesAnchorEl(toolbarRef.current)}
-        onBlur={() => setDevicesAnchorEl(null)}
-        endAdornment={
-          <InputAdornment position="end">
-            <IconButton size="small" edge="end" onClick={() => setFilterAnchorEl(inputRef.current)}>
-              <Badge
-                color="info"
-                variant="dot"
-                invisible={
-                  !filter.statuses.length && !filter.groups.length && !filter.geofences.length
-                }
-              >
-                <TuneIcon fontSize="small" />
-              </Badge>
-            </IconButton>
-          </InputAdornment>
-        }
+      <Box className={classes.spacer} />
+      <IconButton
+        ref={filterButtonRef}
+        className={classes.filterButton}
         size="small"
-        fullWidth
-      />
-      <Popover
-        open={!!devicesAnchorEl && !devicesOpen}
-        anchorEl={devicesAnchorEl}
-        onClose={() => setDevicesAnchorEl(null)}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: Number(theme.spacing(2).slice(0, -2)),
-        }}
-        marginThreshold={0}
-        slotProps={{
-          paper: {
-            style: { width: `calc(${toolbarRef.current?.clientWidth}px - ${theme.spacing(4)})` },
-          },
-        }}
-        elevation={1}
-        disableAutoFocus
-        disableEnforceFocus
+        onClick={() => setFilterAnchorEl(filterButtonRef.current)}
       >
-        {filteredDevices.slice(0, 3).map((_, index) => (
-          <DeviceRow key={filteredDevices[index].id} devices={filteredDevices} index={index} />
-        ))}
-        {filteredDevices.length > 3 && (
-          <ListItemButton alignItems="center" onClick={() => setDevicesOpen(true)}>
-            <ListItemText primary={t('notificationAlways')} style={{ textAlign: 'center' }} />
-          </ListItemButton>
-        )}
-      </Popover>
+        <Badge
+          color="info"
+          variant="dot"
+          invisible={!filter.statuses.length && !filter.groups.length && !filter.geofences.length}
+        >
+          <TuneIcon fontSize="small" />
+        </Badge>
+      </IconButton>
       <Popover
         open={!!filterAnchorEl}
         anchorEl={filterAnchorEl}

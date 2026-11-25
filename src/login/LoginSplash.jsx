@@ -1,27 +1,34 @@
+import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { Box, CircularProgress } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import { findImage } from './loginImages';
 import { getPlatformSuffix } from '../common/util/platform';
+import { getLoadingFileName } from './loadingScreen';
+import { resolveLoadingMedia } from '../common/util/loadingMedia';
 
-const useStyles = makeStyles()((theme) => ({
+const useStyles = makeStyles()(() => ({
   root: {
     position: 'fixed',
     inset: 0,
-    zIndex: theme.zIndex.modal + 1,
+    zIndex: 1400,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#0b1220',
     overflow: 'hidden',
   },
-  // The platform-specific loading animation is rendered full screen
-  // (requirement #3): it covers the entire viewport with no margins.
+  /*
+   * انیمیشن به‌صورت فول‌اسکرین و تمام‌صفحه نمایش داده می‌شود
+   * (requirement #4 و #5): بدون حاشیه و بدون فاصله، پوشش کامل viewport.
+   */
   animation: {
     width: '100%',
     height: '100%',
     objectFit: 'cover',
     objectPosition: 'center',
     display: 'block',
+    border: 'none',
   },
   fallback: {
     position: 'fixed',
@@ -35,22 +42,62 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-// Full-screen splash shown before the login form is revealed. Uses the
-// platform-specific loading animation (loading-windows.gif on desktop,
-// loading-mobile.gif on mobile) when available, otherwise a default spinner.
+/*
+ * Splash فول‌اسکرین پیش از نمایش فرم ورود:
+ *  1) اگر مدیر فایلی در تنظیمات/سرور انتخاب کرده باشد (GIF یا MP4)، همان فایل
+ *     فول‌اسکرین پخش می‌شود؛ فایل ابتدا از کش مرورگر (Cache API) و در غیر این
+ *     صورت از سرویس سرور خوانده و دوباره کش می‌شود.
+ *  2) در نبود فایل تنظیم‌شده، انیمیشن پیش‌فرض باندل‌شده‌ی همان پلتفرم پخش
+ *     می‌شود.
+ *  3) در نبود هر دو، یک اسپینر ساده روی پس‌زمینه پیش‌فرض نمایش داده می‌شود.
+ */
 const LoginSplash = () => {
   const { classes } = useStyles();
   const platform = getPlatformSuffix();
 
-  const background = findImage(
-    platform === 'mobile' ? 'login-bg-mobile.png' : 'login-bg-windows.png',
-  );
-  const animation = findImage(platform === 'mobile' ? 'loading-mobile.gif' : 'loading-windows.gif');
+  const attributes = useSelector((state) => state.session.server?.attributes);
+  const serverFileName = getLoadingFileName(attributes, platform);
+
+  const [media, setMedia] = useState(() => {
+    const bundled = findImage(`loading-${platform}.gif`);
+    return bundled ? { url: bundled, kind: 'image' } : null;
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!serverFileName) {
+      return undefined;
+    }
+    (async () => {
+      const result = await resolveLoadingMedia(serverFileName);
+      if (!cancelled && result) {
+        setMedia(result);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [serverFileName]);
+
+  const background = findImage(`login-bg-${platform}.png`);
 
   return (
     <Box className={classes.root}>
-      {animation ? (
-        <img className={classes.animation} src={animation} alt="" />
+      {media ? (
+        media.kind === 'video' ? (
+          <video
+            className={classes.animation}
+            src={media.url}
+            autoPlay
+            muted
+            loop
+            playsInline
+            disablePictureInPicture
+            controlsList="nodownload nofullscreen noremoteplayback"
+          />
+        ) : (
+          <img className={classes.animation} src={media.url} alt="" />
+        )
       ) : (
         <Box
           className={classes.fallback}

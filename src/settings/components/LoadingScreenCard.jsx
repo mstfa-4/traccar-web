@@ -1,0 +1,334 @@
+import { useEffect, useState } from 'react';
+import {
+  Typography,
+  Button,
+  TextField,
+  List,
+  ListItem,
+  ListItemText,
+  IconButton,
+  Box,
+  Chip,
+} from '@mui/material';
+import DeleteIcon from '@mui/icons-material/Delete';
+import PlayCircleIcon from '@mui/icons-material/PlayCircle';
+import { makeStyles } from 'tss-react/mui';
+import SectionCard from './SectionCard';
+import FileInput from '../../common/components/FileInput';
+import RemoveDialog from '../../common/components/RemoveDialog';
+import { useTranslation } from '../../common/components/LocalizationProvider';
+import fetchOrThrow from '../../common/util/fetchOrThrow';
+import { useCatch } from '../../reactHelper';
+import {
+  loadingAttributeFile,
+  loadingAttributeDuration,
+  isVideoFile,
+} from '../../login/loadingScreen';
+import { purgeLoadingCache } from '../../common/util/loadingMedia';
+
+const DEFAULT_DURATION_SECONDS = 4.5;
+const MIN_DURATION_SECONDS = 0.5;
+const MAX_DURATION_SECONDS = 60;
+
+const PLATFORMS = [
+  { key: 'windows', label: 'loginLoadingWindows' },
+  { key: 'mobile', label: 'loginLoadingMobile' },
+];
+
+const useStyles = makeStyles()((theme) => ({
+  platformBlock: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(1.5),
+    padding: theme.spacing(1.5),
+    borderRadius: theme.shape.borderRadius,
+    border: `1px solid ${theme.palette.glass.hairline}`,
+  },
+  blockTitle: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing(1),
+  },
+  preview: {
+    width: '100%',
+    maxHeight: 140,
+    objectFit: 'cover',
+    borderRadius: theme.shape.borderRadius,
+    display: 'block',
+  },
+  activeFile: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
+    flexWrap: 'wrap',
+  },
+  fileName: {
+    direction: 'ltr',
+    fontSize: '0.75rem',
+    wordBreak: 'break-all',
+    flex: 1,
+    minWidth: 0,
+    color: theme.palette.text.secondary,
+  },
+  hint: {
+    fontSize: '0.75rem',
+    color: theme.palette.text.secondary,
+  },
+  fileListName: {
+    direction: 'ltr',
+    fontSize: '0.75rem',
+    wordBreak: 'break-all',
+  },
+  fileActions: {
+    display: 'flex',
+    gap: theme.spacing(0.5),
+  },
+}));
+
+/*
+ * کارت «صفحه بارگذاری ورود» در تنظیمات/سرور (requirement #4 و #5).
+ *
+ * مدیر برای هر پلتفرم (ویندوز / موبایل) یک فایل GIF یا MP4 انتخاب می‌کند؛ فایل
+ * با سرویس اختصاصی سرور (api/server/loading) بارگذاری می‌شود و نام آن به همراه
+ * مدت پخش (میلی‌ثانیه) در ویژگی‌های سرور ذخیره می‌شود. ذخیره‌ی نهایی با دکمه
+ * «ذخیره»ی خود صفحه انجام می‌شود. فایل‌های انتخابی در Cache API مرورگر نگه
+ * داشته می‌شوند و پس از تغییر/حذف، نسخه‌ی کش‌شده‌ی قبلی پاک می‌شود.
+ */
+const LoadingScreenCard = ({ attributes, setAttributes }) => {
+  const { classes } = useStyles();
+  const t = useTranslation();
+
+  const [files, setFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [removedFile, setRemovedFile] = useState(null);
+  const [durations, setDurations] = useState({
+    windows: String(DEFAULT_DURATION_SECONDS),
+    mobile: String(DEFAULT_DURATION_SECONDS),
+  });
+
+  useEffect(() => {
+    fetchOrThrow('api/server/loading')
+      .then((response) => response.json())
+      .then(setFiles)
+      .catch(() => setFiles([]));
+  }, [uploading, removedFile]);
+
+  const windowsDurationAttr = attributes?.[loadingAttributeDuration('windows')];
+  const mobileDurationAttr = attributes?.[loadingAttributeDuration('mobile')];
+
+  useEffect(() => {
+    setDurations({
+      windows: String(
+        Number.isFinite(Number(windowsDurationAttr))
+          ? Number(windowsDurationAttr) / 1000
+          : DEFAULT_DURATION_SECONDS,
+      ),
+      mobile: String(
+        Number.isFinite(Number(mobileDurationAttr))
+          ? Number(mobileDurationAttr) / 1000
+          : DEFAULT_DURATION_SECONDS,
+      ),
+    });
+    // همگام‌سازی فقط هنگام تغییر مقادیر ذخیره‌شده در تنظیمات سرور
+  }, [windowsDurationAttr, mobileDurationAttr]);
+
+  const setAttribute = (key, value) => {
+    const next = { ...attributes };
+    if (value == null) {
+      delete next[key];
+    } else {
+      next[key] = value;
+    }
+    setAttributes(next);
+  };
+
+  const handleDurationChange = (platform, value) => {
+    setDurations((previous) => ({ ...previous, [platform]: value }));
+    const seconds = Number(value);
+    if (
+      Number.isFinite(seconds) &&
+      seconds >= MIN_DURATION_SECONDS &&
+      seconds <= MAX_DURATION_SECONDS
+    ) {
+      setAttribute(loadingAttributeDuration(platform), Math.round(seconds * 1000));
+    }
+  };
+
+  const handleFileSelect = useCatch(async (platform, file) => {
+    if (!file) {
+      return;
+    }
+    const extension = file.name.toLowerCase().endsWith('.mp4') ? 'mp4' : 'gif';
+    if (file.size > 25 * 1024 * 1024) {
+      throw Error(t('loginLoadingTypeHint'));
+    }
+    const name = `loading-${platform}-${Date.now()}.${extension}`;
+    setUploading(true);
+    try {
+      await fetchOrThrow(`api/server/loading/${encodeURIComponent(name)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: file,
+      });
+      // پاک‌کردن نسخه‌ی کش‌شده‌ی فایل قبلی پس از تغییر
+      const previous = attributes?.[loadingAttributeFile(platform)];
+      if (previous && previous !== name) {
+        await purgeLoadingCache(previous);
+      }
+      setAttribute(loadingAttributeFile(platform), name);
+      setFiles((previousFiles) => [
+        { name, size: file.size, date: new Date() },
+        ...previousFiles.filter((existing) => existing.name !== name),
+      ]);
+    } finally {
+      setUploading(false);
+    }
+  });
+
+  const handleRemoveActive = async (platform) => {
+    const previous = attributes?.[loadingAttributeFile(platform)];
+    if (previous) {
+      await purgeLoadingCache(previous);
+    }
+    setAttribute(loadingAttributeFile(platform), null);
+  };
+
+  const handleUseFile = (platform, name) => {
+    setAttribute(loadingAttributeFile(platform), name);
+  };
+
+  const handleFileRemoved = (removed) => {
+    if (removed) {
+      PLATFORMS.forEach(({ key }) => {
+        if (attributes?.[loadingAttributeFile(key)] === removedFile) {
+          purgeLoadingCache(removedFile);
+          setAttribute(loadingAttributeFile(key), null);
+        }
+      });
+      setFiles((previousFiles) => previousFiles.filter((file) => file.name !== removedFile));
+    }
+    setRemovedFile(null);
+  };
+
+  return (
+    <SectionCard
+      title={
+        <>
+          <Typography variant="subtitle1">{t('loginLoadingTitle')}</Typography>
+        </>
+      }
+    >
+      <Typography variant="body2" className={classes.hint}>
+        {t('loginLoadingHelp')}
+      </Typography>
+      <Typography variant="body2" className={classes.hint}>
+        {t('loginLoadingTypeHint')}
+      </Typography>
+      {PLATFORMS.map(({ key, label }) => {
+        const activeFile = attributes?.[loadingAttributeFile(key)];
+        return (
+          <Box key={key} className={classes.platformBlock}>
+            <Box className={classes.blockTitle}>
+              <Typography variant="subtitle2">{t(label)}</Typography>
+              {activeFile && <Chip size="small" color="success" label={t('loginLoadingActive')} />}
+            </Box>
+            {activeFile && (
+              <Box className={classes.activeFile}>
+                {isVideoFile(activeFile) ? (
+                  <video
+                    className={classes.preview}
+                    src={`api/server/loading/${encodeURIComponent(activeFile)}`}
+                    muted
+                    loop
+                    autoPlay
+                    playsInline
+                  />
+                ) : (
+                  <img
+                    className={classes.preview}
+                    src={`api/server/loading/${encodeURIComponent(activeFile)}`}
+                    alt=""
+                  />
+                )}
+                <Box className={classes.activeFile}>
+                  <Typography variant="body2">{t('loginLoadingSelected')}:</Typography>
+                  <Typography variant="body2" className={classes.fileName}>
+                    {activeFile}
+                  </Typography>
+                  <IconButton size="small" color="error" onClick={() => handleRemoveActive(key)}>
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              </Box>
+            )}
+            <FileInput
+              placeholder={t('loginLoadingSelect')}
+              value={null}
+              disabled={uploading}
+              onChange={(file) => handleFileSelect(key, file)}
+              slotProps={{
+                htmlInput: {
+                  accept: '.gif,.mp4,image/gif,video/mp4',
+                },
+              }}
+            />
+            <TextField
+              type="number"
+              label={t('loginLoadingDuration')}
+              helperText={t('loginLoadingDurationHelp')}
+              value={durations[key]}
+              onChange={(event) => handleDurationChange(key, event.target.value)}
+              inputProps={{ min: MIN_DURATION_SECONDS, max: MAX_DURATION_SECONDS, step: 0.5 }}
+            />
+          </Box>
+        );
+      })}
+      <Box>
+        <Box className={classes.blockTitle}>
+          <Typography variant="subtitle2">{t('loginLoadingFiles')}</Typography>
+          <PlayCircleIcon fontSize="small" />
+        </Box>
+        <List disablePadding>
+          {files.map((file) => (
+            <ListItem
+              key={file.name}
+              disableGutters
+              secondaryAction={
+                <Box className={classes.fileActions}>
+                  <Button size="small" onClick={() => handleUseFile('windows', file.name)}>
+                    {t('loginLoadingWindows')}
+                  </Button>
+                  <Button size="small" onClick={() => handleUseFile('mobile', file.name)}>
+                    {t('loginLoadingMobile')}
+                  </Button>
+                  <IconButton size="small" onClick={() => setRemovedFile(file.name)}>
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              }
+            >
+              <ListItemText
+                primary={<span className={classes.fileListName}>{file.name}</span>}
+                secondary={`${(file.size / (1024 * 1024)).toFixed(2)} MB`}
+              />
+            </ListItem>
+          ))}
+          {files.length === 0 && (
+            <ListItem disableGutters>
+              <ListItemText primary={t('loginLoadingNone')} />
+            </ListItem>
+          )}
+        </List>
+      </Box>
+      <RemoveDialog
+        open={Boolean(removedFile)}
+        endpoint="server/loading"
+        itemId={encodeURIComponent(removedFile || '')}
+        onResult={handleFileRemoved}
+      />
+    </SectionCard>
+  );
+};
+
+export default LoadingScreenCard;

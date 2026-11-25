@@ -1,71 +1,43 @@
-// Server-side loading screen configuration (see ServerResource in the backend:
-// GET api/server/loading). The admin uploads platform animations through
-// Settings / Server; the login splash plays them before the form is revealed.
-//
-// The response shape is:
-// {
-//   windows: { name: 'loading-windows-<timestamp>.gif', url: 'api/server/file/...' } | null,
-//   mobile:  { name: 'loading-mobile-<timestamp>.gif',  url: 'api/server/file/...' } | null,
-//   duration: 4500 // milliseconds, configurable by the admin
-// }
+/*
+ * تنظیمات «صفحه بارگذاری» ورود (requirement #4 و #5).
+ *
+ * مدیر در تنظیمات/سرور برای هر پلتفرم (ویندوز / موبایل) فایل GIF یا MP4 و
+ * مدت پخش را انتخاب می‌کند. این مقادیر در ویژگی‌های (attributes) خود سرور
+ * ذخیره می‌شوند و چون endpoint عمومی «api/server» پیش از ورود هم در دسترس
+ * است (ServerProvider)، صفحه لاگین بدون هیچ درخواست اضافه‌ای به آن‌ها دسترسی
+ * دارد:
+ *
+ *   loading.windows.file      نام فایل نسخه ویندوز (دسکتاپ)
+ *   loading.mobile.file       نام فایل نسخه موبایل
+ *   loading.windows.duration  مدت پخش به میلی‌ثانیه (پیش‌فرض 4500 = 4.5s)
+ *   loading.mobile.duration   مدت پخش به میلی‌ثانیه (پیش‌فرض 4500 = 4.5s)
+ *
+ * خود فایل‌ها از طریق سرویس عمومی «api/server/loading/{name}» با هدرهای کش
+ * بلندمدت سرو می‌شوند و در Cache API مرورگر هم نگه داشته می‌شوند تا در دفعات
+ * بعدی بلافاصله نمایش داده شوند.
+ */
 
-const DEFAULT_DURATION = 4500;
+const DEFAULT_DURATION_MS = 4500;
 
-// Keeps the info across the splash fetch and the settings page within one
-// session, so the login page never waits for a second request.
-let cachedInfo = null;
+const MIN_DURATION_MS = 500;
+const MAX_DURATION_MS = 60000;
+
+export const loadingAttributeFile = (platform) => `loading.${platform}.file`;
+export const loadingAttributeDuration = (platform) => `loading.${platform}.duration`;
 
 export const isVideoFile = (name) => /\.(mp4|webm)$/i.test(String(name || ''));
 
-export const getLoadingDuration = (info) => {
-  const duration = Number(info?.duration);
-  // Sensible bounds: at least 0.5 s so the splash is visible, at most 60 s.
-  if (Number.isFinite(duration) && duration >= 500 && duration <= 60000) {
-    return duration;
+/* مدت پخش بر اساس تنظیم مدیر؛ مقدار نامعتبر یا تنظیم‌نشده = 4.5 ثانیه */
+export const getLoadingDurationMs = (attributes, platform) => {
+  const raw = Number(attributes?.[loadingAttributeDuration(platform)]);
+  if (Number.isFinite(raw) && raw >= MIN_DURATION_MS && raw <= MAX_DURATION_MS) {
+    return Math.round(raw);
   }
-  return DEFAULT_DURATION;
+  return DEFAULT_DURATION_MS;
 };
 
-export const getLoadingAnimation = (info, platform) => {
-  const file = info?.[platform];
-  if (file?.url) {
-    return { url: file.url, name: file.name, video: isVideoFile(file.name) };
-  }
-  return null;
-};
-
-export const fetchLoadingInfo = async (force = false) => {
-  if (!force && cachedInfo) {
-    return cachedInfo;
-  }
-  try {
-    // The endpoint is public (@PermitAll) because the splash runs before login.
-    const response = await fetch('api/server/loading', { cache: 'no-cache' });
-    if (response.ok) {
-      cachedInfo = await response.json();
-    } else {
-      cachedInfo = null;
-    }
-  } catch {
-    cachedInfo = null;
-  }
-  return cachedInfo;
-};
-
-// The backend streams media files with long-lived Cache-Control headers and
-// timestamped names, so the browser caches each uploaded animation and any
-// new upload automatically busts the cache through its new URL.
-export const preloadLoadingAnimation = (animation) => {
-  if (!animation?.url) {
-    return;
-  }
-  if (animation.video) {
-    const video = document.createElement('video');
-    video.muted = true;
-    video.preload = 'auto';
-    video.src = animation.url;
-  } else {
-    const image = new Image();
-    image.src = animation.url;
-  }
+/* نام فایل فعال هر پلتفرم؛ خروجی null یعنی انیمیشن پیش‌فرض باندل‌شده پخش شود */
+export const getLoadingFileName = (attributes, platform) => {
+  const name = attributes?.[loadingAttributeFile(platform)];
+  return typeof name === 'string' && name ? name : null;
 };

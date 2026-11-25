@@ -87,7 +87,7 @@ const PositionPage = () => {
         </Toolbar>
       </AppBar>
       <div className={classes.content}>
-        <Container maxWidth="sm">
+        <Container maxWidth="lg">
           <Paper>
             <Table className={classes.table}>
               <TableHead>

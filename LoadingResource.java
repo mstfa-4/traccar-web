@@ -50,8 +50,10 @@ import java.util.regex.Pattern;
  *
  * The web client stores the file name in the server attributes
  *   loading.windows.file / loading.mobile.file
- * and the duration in
+ * and the playback duration (milliseconds) in
  *   loading.windows.duration / loading.mobile.duration
+ * (default 4500 = 4.5 seconds). Those attributes are served to the login page
+ * through the standard public "api/server" endpoint.
  *
  * Endpoints:
  *   POST   /api/server/loading/{name}   upload (admin only)
@@ -64,6 +66,10 @@ import java.util.regex.Pattern;
  * Files are stored in the directory configured with "loading.path" in
  * traccar.xml (default: ./data/loading):
  *   <entry key='loading.path'>./data/loading</entry>
+ *
+ * Downloaded files carry long-lived caching headers; every upload gets a new
+ * timestamped name on the client side, so replacing a file automatically
+ * busts the browser cache (requirement #4 / #5).
  */
 @Path("server/loading")
 @Produces(MediaType.APPLICATION_JSON)
@@ -135,6 +141,11 @@ public class LoadingResource extends BaseResource {
         String contentType = name.toLowerCase().endsWith(".mp4")
                 ? "video/mp4" : "image/gif";
 
+        /*
+         * The file name embeds an upload timestamp, so the content of a given
+         * URL never changes: the response can be cached aggressively by the
+         * browser and intermediate proxies (requirement #4 / #5).
+         */
         StreamingOutput stream = (output) -> {
             Files.copy(file.toPath(), output);
         };
@@ -143,6 +154,9 @@ public class LoadingResource extends BaseResource {
                 .type(contentType)
                 .header("Content-Disposition", "inline; filename=\"" + file.getName() + "\"")
                 .header("Content-Length", file.length())
+                .header("Cache-Control", "public, max-age=31536000, immutable")
+                .header("ETag", '"' + Long.toHexString(file.lastModified()) + '-'
+                        + Long.toHexString(file.length()) + '"')
                 .build();
     }
 

@@ -98,30 +98,35 @@ const useStyles = makeStyles()((theme) => ({
     fontWeight: 600,
     whiteSpace: 'nowrap',
     color: theme.palette.text.secondary,
-    fontSize: '0.8rem',
+    fontSize: '0.72rem',
   },
   searchCell: {
-    padding: theme.spacing(0.5, 1),
+    padding: theme.spacing(0.5, 0.75),
   },
   searchInput: {
-    fontSize: '0.78rem',
+    fontSize: '0.75rem',
+    '& .MuiInputBase-input': {
+      fontSize: '0.75rem',
+      padding: theme.spacing(0.5, 0.75),
+    },
   },
   searchSelect: {
-    fontSize: '0.78rem',
+    fontSize: '0.75rem',
     '& .MuiSelect-select': {
       paddingTop: theme.spacing(0.4),
       paddingBottom: theme.spacing(0.4),
+      fontSize: '0.75rem',
     },
   },
   bodyCell: {
-    fontSize: '0.8rem',
+    fontSize: '0.75rem',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
     cursor: 'pointer',
-    paddingTop: theme.spacing(0.75),
-    paddingBottom: theme.spacing(0.75),
-    paddingInline: theme.spacing(1),
+    paddingTop: theme.spacing(0.5),
+    paddingBottom: theme.spacing(0.5),
+    paddingInline: theme.spacing(0.75),
   },
   rowNumberCell: {
     color: theme.palette.text.secondary,
@@ -129,7 +134,7 @@ const useStyles = makeStyles()((theme) => ({
   },
   imeiCell: {
     fontVariantNumeric: 'tabular-nums',
-    fontSize: '0.76rem',
+    fontSize: '0.72rem',
     direction: 'ltr',
     textAlign: 'end',
   },
@@ -137,16 +142,17 @@ const useStyles = makeStyles()((theme) => ({
     fontVariantNumeric: 'tabular-nums',
     direction: 'ltr',
     textAlign: 'end',
-    fontSize: '0.78rem',
+    fontSize: '0.72rem',
   },
   statusCell: {
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(0.75),
+    gap: theme.spacing(0.5),
+    fontSize: '0.75rem',
   },
   statusDot: {
-    width: 10,
-    height: 10,
+    width: 8,
+    height: 8,
     borderRadius: '50%',
     flexShrink: 0,
   },
@@ -163,13 +169,13 @@ const useStyles = makeStyles()((theme) => ({
     opacity: 0.5,
   },
   rail: {
-    width: 204,
+    width: 176,
     flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
     gap: theme.spacing(0.5),
-    padding: theme.spacing(1.5),
-    marginInlineStart: theme.spacing(1.5),
+    padding: theme.spacing(1),
+    marginInlineStart: theme.spacing(1),
     borderRadius: theme.shape.borderRadius,
     overflow: 'auto',
   },
@@ -185,12 +191,12 @@ const useStyles = makeStyles()((theme) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.spacing(1),
-    padding: theme.spacing(0.75, 1.25),
-    borderRadius: 10,
+    padding: theme.spacing(0.5, 1),
+    borderRadius: 8,
     border: `1px solid ${theme.palette.divider}`,
     backgroundColor: 'transparent',
     cursor: 'pointer',
-    fontSize: '0.82rem',
+    fontSize: '0.75rem',
     fontFamily: 'inherit',
     color: theme.palette.text.primary,
     textAlign: 'start',
@@ -208,11 +214,11 @@ const useStyles = makeStyles()((theme) => ({
     },
   },
   railCount: {
-    fontSize: '0.72rem',
+    fontSize: '0.68rem',
     fontVariantNumeric: 'tabular-nums',
     backgroundColor: theme.palette.action.selected,
     borderRadius: 10,
-    padding: theme.spacing(0.1, 0.9),
+    padding: theme.spacing(0.1, 0.75),
   },
   railCountSelected: {
     backgroundColor: theme.palette.primary.contrastText,
@@ -494,7 +500,6 @@ const DeviceTable = ({ devices }) => {
         <Table className={classes.footerTable} size="small">
           <tfoot>
             <PaginationFooterRow
-              selectorBelow
               colSpan={7}
               page={pagination.page}
               totalPages={pagination.totalPages}

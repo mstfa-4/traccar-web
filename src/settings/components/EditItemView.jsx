@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Container, Button, Skeleton, Typography, TextField } from '@mui/material';
 import SectionCard from './SectionCard';
+import CardsGrid from './CardsGrid';
 import { useCatch, useAsyncTask } from '../../reactHelper';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import PageLayout from '../../common/components/PageLayout';
@@ -65,25 +66,31 @@ const EditItemView = ({
 
   return (
     <PageLayout menu={menu} breadcrumbs={breadcrumbs}>
-      <Container maxWidth="xs" className={classes.container}>
+      {/*
+       * عرض کامل فرم و چیدمان شبکه‌ای کارت‌ها (requirement #2): کارت‌های دارای
+       * فیلد در چند ستون واکنش‌گرا می‌نشینند و کل عرض container را پر می‌کنند.
+       */}
+      <Container maxWidth="lg" className={classes.container}>
         {item ? (
-          children
+          <CardsGrid>{children}</CardsGrid>
         ) : (
-          <SectionCard
-            title={
-              <>
-                <Typography variant="subtitle1">
-                  <Skeleton width="10em" />
-                </Typography>
-              </>
-            }
-          >
-            {[...Array(3)].map((_, i) => (
-              <Skeleton key={-i} width="100%">
-                <TextField />
-              </Skeleton>
-            ))}
-          </SectionCard>
+          <CardsGrid>
+            <SectionCard
+              title={
+                <>
+                  <Typography variant="subtitle1">
+                    <Skeleton width="10em" />
+                  </Typography>
+                </>
+              }
+            >
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={-i} width="100%">
+                  <TextField />
+                </Skeleton>
+              ))}
+            </SectionCard>
+          </CardsGrid>
         )}
         <div className={classes.buttons}>
           <Button color="primary" variant="outlined" onClick={() => navigate(-1)} disabled={!item}>

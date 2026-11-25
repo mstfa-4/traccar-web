@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Typography, Container, TextField, Button } from '@mui/material';
 import SectionCard from './components/SectionCard';
+import CardsGrid from './components/CardsGrid';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
@@ -46,42 +47,44 @@ const AccumulatorsPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['sharedDeviceAccumulators']}>
       {item && (
-        <Container maxWidth="xs" className={classes.container}>
-          <SectionCard
-            title={
-              <>
-                <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
-              </>
-            }
-          >
-            <TextField
-              type="number"
-              value={item.hours / 3600000}
-              onChange={(event) =>
-                setItem({ ...item, hours: Number(event.target.value) * 3600000 })
+        <Container maxWidth="lg" className={classes.container}>
+          <CardsGrid>
+            <SectionCard
+              title={
+                <>
+                  <Typography variant="subtitle1">{t('sharedRequired')}</Typography>
+                </>
               }
-              label={t('positionHours')}
-            />
-            <TextField
-              type="number"
-              value={distanceFromMeters(item.totalDistance, distanceUnit)}
-              onChange={(event) =>
-                setItem({
-                  ...item,
-                  totalDistance: distanceToMeters(Number(event.target.value), distanceUnit),
-                })
-              }
-              label={`${t('deviceTotalDistance')} (${distanceUnitString(distanceUnit, t)})`}
-            />
-          </SectionCard>
-          <div className={classes.buttons}>
-            <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
-              {t('sharedCancel')}
-            </Button>
-            <Button type="button" color="primary" variant="contained" onClick={handleSave}>
-              {t('sharedSave')}
-            </Button>
-          </div>
+            >
+              <TextField
+                type="number"
+                value={item.hours / 3600000}
+                onChange={(event) =>
+                  setItem({ ...item, hours: Number(event.target.value) * 3600000 })
+                }
+                label={t('positionHours')}
+              />
+              <TextField
+                type="number"
+                value={distanceFromMeters(item.totalDistance, distanceUnit)}
+                onChange={(event) =>
+                  setItem({
+                    ...item,
+                    totalDistance: distanceToMeters(Number(event.target.value), distanceUnit),
+                  })
+                }
+                label={`${t('deviceTotalDistance')} (${distanceUnitString(distanceUnit, t)})`}
+              />
+            </SectionCard>
+            <div className={classes.buttons}>
+              <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
+                {t('sharedCancel')}
+              </Button>
+              <Button type="button" color="primary" variant="contained" onClick={handleSave}>
+                {t('sharedSave')}
+              </Button>
+            </div>
+          </CardsGrid>
         </Container>
       )}
     </PageLayout>

@@ -11,6 +11,25 @@ export default makeStyles()((theme) => ({
   container: {
     marginTop: theme.spacing(2),
   },
+  /*
+   * شبکه‌ی کارت‌های فرم (requirement #2): کارت‌های دارای فیلد به‌جای پشته‌ی
+   * تک‌ستونه در چند ستون واکنش‌گرا می‌نشینند و کل عرض container را پر می‌کنند.
+   * کارت‌های هر ردیف هم‌ارتفاع می‌شوند (align-items: stretch) و عناصر غیرکارت
+   * تمام عرض شبکه را می‌گیرند.
+   */
+  cardsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(400px, 100%), 1fr))',
+    gap: theme.spacing(2),
+    alignItems: 'stretch',
+    '& > .MuiCard-root': {
+      height: '100%',
+      width: '100%',
+    },
+    '& > *:not(.MuiCard-root)': {
+      gridColumn: '1 / -1',
+    },
+  },
   buttons: {
     marginTop: theme.spacing(2),
     marginBottom: theme.spacing(2),

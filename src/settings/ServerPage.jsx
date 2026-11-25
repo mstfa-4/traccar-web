@@ -17,6 +17,8 @@ import {
   IconButton,
 } from '@mui/material';
 import SectionCard from './components/SectionCard';
+import CardsGrid from './components/CardsGrid';
+import LoadingScreenCard from './components/LoadingScreenCard';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -81,318 +83,351 @@ const ServerPage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'settingsServer']}>
-      <Container maxWidth="xs" className={classes.container}>
-        {item && (
-          <>
-            <SectionCard
-              title={
-                <>
-                  <Typography variant="subtitle1">{t('sharedPreferences')}</Typography>
-                </>
-              }
-            >
-              <TextField
-                value={item.mapUrl || ''}
-                onChange={(event) => setItem({ ...item, mapUrl: event.target.value })}
-                label={t('mapCustomLabel')}
-              />
-              <TextField
-                value={item.overlayUrl || ''}
-                onChange={(event) => setItem({ ...item, overlayUrl: event.target.value })}
-                label={t('mapOverlayCustom')}
-              />
-              <FormControl>
-                <InputLabel>{t('mapDefault')}</InputLabel>
-                <Select
-                  label={t('mapDefault')}
-                  value={item.map || 'openFreeMap'}
-                  onChange={(e) => setItem({ ...item, map: e.target.value })}
-                >
-                  {mapStyles
-                    .filter((style) => style.available)
-                    .map((style) => (
-                      <MenuItem key={style.id} value={style.id}>
-                        <Typography component="span">{style.title}</Typography>
-                      </MenuItem>
-                    ))}
-                </Select>
-              </FormControl>
-              <FormControl>
-                <InputLabel>{t('settingsCoordinateFormat')}</InputLabel>
-                <Select
-                  label={t('settingsCoordinateFormat')}
-                  value={item.coordinateFormat || 'dd'}
-                  onChange={(event) => setItem({ ...item, coordinateFormat: event.target.value })}
-                >
-                  <MenuItem value="dd">{t('sharedDecimalDegrees')}</MenuItem>
-                  <MenuItem value="ddm">{t('sharedDegreesDecimalMinutes')}</MenuItem>
-                  <MenuItem value="dms">{t('sharedDegreesMinutesSeconds')}</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControl>
-                <InputLabel>{t('settingsSpeedUnit')}</InputLabel>
-                <Select
-                  label={t('settingsSpeedUnit')}
-                  value={item.attributes.speedUnit || 'kn'}
-                  onChange={(e) =>
-                    setItem({
-                      ...item,
-                      attributes: { ...item.attributes, speedUnit: e.target.value },
-                    })
-                  }
-                >
-                  <MenuItem value="kn">{t('sharedKn')}</MenuItem>
-                  <MenuItem value="kmh">{t('sharedKmh')}</MenuItem>
-                  <MenuItem value="mph">{t('sharedMph')}</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControl>
-                <InputLabel>{t('settingsDistanceUnit')}</InputLabel>
-                <Select
-                  label={t('settingsDistanceUnit')}
-                  value={item.attributes.distanceUnit || 'km'}
-                  onChange={(e) =>
-                    setItem({
-                      ...item,
-                      attributes: { ...item.attributes, distanceUnit: e.target.value },
-                    })
-                  }
-                >
-                  <MenuItem value="km">{t('sharedKm')}</MenuItem>
-                  <MenuItem value="mi">{t('sharedMi')}</MenuItem>
-                  <MenuItem value="nmi">{t('sharedNmi')}</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControl>
-                <InputLabel>{t('settingsAltitudeUnit')}</InputLabel>
-                <Select
-                  label={t('settingsAltitudeUnit')}
-                  value={item.attributes.altitudeUnit || 'm'}
-                  onChange={(e) =>
-                    setItem({
-                      ...item,
-                      attributes: { ...item.attributes, altitudeUnit: e.target.value },
-                    })
-                  }
-                >
-                  <MenuItem value="m">{t('sharedMeters')}</MenuItem>
-                  <MenuItem value="ft">{t('sharedFeet')}</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControl>
-                <InputLabel>{t('settingsVolumeUnit')}</InputLabel>
-                <Select
-                  label={t('settingsVolumeUnit')}
-                  value={item.attributes.volumeUnit || 'ltr'}
-                  onChange={(e) =>
-                    setItem({
-                      ...item,
-                      attributes: { ...item.attributes, volumeUnit: e.target.value },
-                    })
-                  }
-                >
-                  <MenuItem value="ltr">{t('sharedLiter')}</MenuItem>
-                  <MenuItem value="usGal">{t('sharedUsGallon')}</MenuItem>
-                  <MenuItem value="impGal">{t('sharedImpGallon')}</MenuItem>
-                </Select>
-              </FormControl>
-              <SelectField
-                value={item.attributes.timezone}
-                onChange={(e) =>
-                  setItem({
-                    ...item,
-                    attributes: { ...item.attributes, timezone: e.target.value },
-                  })
+      {/*
+       * عرض کامل و چیدمان شبکه‌ای کارت‌ها (requirement #2) + کارت تنظیمات
+       * صفحه بارگذاری ورود (requirement #4 و #5).
+       */}
+      <Container maxWidth="lg" className={classes.container}>
+        <CardsGrid>
+          {item && (
+            <>
+              <SectionCard
+                title={
+                  <>
+                    <Typography variant="subtitle1">{t('sharedPreferences')}</Typography>
+                  </>
                 }
-                endpoint="api/server/timezones"
-                keyGetter={(it) => it}
-                titleGetter={(it) => it}
-                label={t('sharedTimezone')}
-              />
-              <TextField
-                value={item.poiLayer || ''}
-                onChange={(event) => setItem({ ...item, poiLayer: event.target.value })}
-                label={t('mapPoiLayer')}
-              />
-              <TextField
-                value={item.announcement || ''}
-                onChange={(event) => setItem({ ...item, announcement: event.target.value })}
-                label={t('serverAnnouncement')}
-              />
-              <FormGroup>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={item.forceSettings}
-                      onChange={(event) =>
-                        setItem({ ...item, forceSettings: event.target.checked })
-                      }
-                    />
-                  }
-                  label={t('serverForceSettings')}
-                />
-              </FormGroup>
-            </SectionCard>
-            <SectionCard
-              title={
-                <>
-                  <Typography variant="subtitle1">{t('sharedLocation')}</Typography>
-                </>
-              }
-            >
-              <TextField
-                type="number"
-                value={item.latitude || 0}
-                onChange={(event) => setItem({ ...item, latitude: Number(event.target.value) })}
-                label={t('positionLatitude')}
-              />
-              <TextField
-                type="number"
-                value={item.longitude || 0}
-                onChange={(event) => setItem({ ...item, longitude: Number(event.target.value) })}
-                label={t('positionLongitude')}
-              />
-              <TextField
-                type="number"
-                value={item.zoom || 0}
-                onChange={(event) => setItem({ ...item, zoom: Number(event.target.value) })}
-                label={t('serverZoom')}
-              />
-              <Button
-                variant="outlined"
-                color="primary"
-                onClick={() => {
-                  const { lng, lat } = map.getCenter();
-                  setItem({
-                    ...item,
-                    latitude: Number(lat.toFixed(6)),
-                    longitude: Number(lng.toFixed(6)),
-                    zoom: Number(map.getZoom().toFixed(1)),
-                  });
-                }}
               >
-                {t('mapCurrentLocation')}
-              </Button>
-            </SectionCard>
-            <SectionCard
-              title={
-                <>
-                  <Typography variant="subtitle1">{t('sharedPermissions')}</Typography>
-                </>
-              }
-            >
-              <FormGroup>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={item.registration}
-                      onChange={(event) => setItem({ ...item, registration: event.target.checked })}
-                    />
-                  }
-                  label={t('serverRegistration')}
+                <TextField
+                  value={item.mapUrl || ''}
+                  onChange={(event) => setItem({ ...item, mapUrl: event.target.value })}
+                  label={t('mapCustomLabel')}
                 />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={item.readonly}
-                      onChange={(event) => setItem({ ...item, readonly: event.target.checked })}
-                    />
-                  }
-                  label={t('serverReadonly')}
+                <TextField
+                  value={item.overlayUrl || ''}
+                  onChange={(event) => setItem({ ...item, overlayUrl: event.target.value })}
+                  label={t('mapOverlayCustom')}
                 />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={item.deviceReadonly}
-                      onChange={(event) =>
-                        setItem({ ...item, deviceReadonly: event.target.checked })
-                      }
-                    />
-                  }
-                  label={t('userDeviceReadonly')}
-                />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={item.limitCommands}
-                      onChange={(event) =>
-                        setItem({ ...item, limitCommands: event.target.checked })
-                      }
-                    />
-                  }
-                  label={t('userLimitCommands')}
-                />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={item.disableReports}
-                      onChange={(event) =>
-                        setItem({ ...item, disableReports: event.target.checked })
-                      }
-                    />
-                  }
-                  label={t('userDisableReports')}
-                />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={item.fixedEmail}
-                      onChange={(e) => setItem({ ...item, fixedEmail: e.target.checked })}
-                    />
-                  }
-                  label={t('userFixedEmail')}
-                />
-              </FormGroup>
-            </SectionCard>
-            <SectionCard
-              title={
-                <>
-                  <Typography variant="subtitle1">{t('sharedFile')}</Typography>
-                </>
-              }
-            >
-              <FileInput
-                placeholder={t('sharedSelectFile')}
-                value={null}
-                onChange={handleFileChange}
-              />
-              <List disablePadding>
-                {files.map((file) => (
-                  <ListItem
-                    key={file}
-                    disableGutters
-                    secondaryAction={
-                      <IconButton onClick={() => setRemovedFile(file)}>
-                        <DeleteIcon />
-                      </IconButton>
+                <FormControl>
+                  <InputLabel>{t('mapDefault')}</InputLabel>
+                  <Select
+                    label={t('mapDefault')}
+                    value={item.map || 'openFreeMap'}
+                    onChange={(e) => setItem({ ...item, map: e.target.value })}
+                  >
+                    {mapStyles
+                      .filter((style) => style.available)
+                      .map((style) => (
+                        <MenuItem key={style.id} value={style.id}>
+                          <Typography component="span">{style.title}</Typography>
+                        </MenuItem>
+                      ))}
+                  </Select>
+                </FormControl>
+                <FormControl>
+                  <InputLabel>{t('settingsCoordinateFormat')}</InputLabel>
+                  <Select
+                    label={t('settingsCoordinateFormat')}
+                    value={item.coordinateFormat || 'dd'}
+                    onChange={(event) => setItem({ ...item, coordinateFormat: event.target.value })}
+                  >
+                    <MenuItem value="dd">{t('sharedDecimalDegrees')}</MenuItem>
+                    <MenuItem value="ddm">{t('sharedDegreesDecimalMinutes')}</MenuItem>
+                    <MenuItem value="dms">{t('sharedDegreesMinutesSeconds')}</MenuItem>
+                  </Select>
+                </FormControl>
+                <FormControl>
+                  <InputLabel>{t('settingsSpeedUnit')}</InputLabel>
+                  <Select
+                    label={t('settingsSpeedUnit')}
+                    value={item.attributes.speedUnit || 'kn'}
+                    onChange={(e) =>
+                      setItem({
+                        ...item,
+                        attributes: { ...item.attributes, speedUnit: e.target.value },
+                      })
                     }
                   >
-                    <ListItemText primary={file} />
-                  </ListItem>
-                ))}
-              </List>
-              <RemoveDialog
-                open={Boolean(removedFile)}
-                endpoint="server/file"
-                itemId={encodeURIComponent(removedFile || '')}
-                onResult={(removed) => {
-                  if (removed)
-                    setFiles((previous) => previous.filter((file) => file !== removedFile));
-                  setRemovedFile(null);
+                    <MenuItem value="kn">{t('sharedKn')}</MenuItem>
+                    <MenuItem value="kmh">{t('sharedKmh')}</MenuItem>
+                    <MenuItem value="mph">{t('sharedMph')}</MenuItem>
+                  </Select>
+                </FormControl>
+                <FormControl>
+                  <InputLabel>{t('settingsDistanceUnit')}</InputLabel>
+                  <Select
+                    label={t('settingsDistanceUnit')}
+                    value={item.attributes.distanceUnit || 'km'}
+                    onChange={(e) =>
+                      setItem({
+                        ...item,
+                        attributes: { ...item.attributes, distanceUnit: e.target.value },
+                      })
+                    }
+                  >
+                    <MenuItem value="km">{t('sharedKm')}</MenuItem>
+                    <MenuItem value="mi">{t('sharedMi')}</MenuItem>
+                    <MenuItem value="nmi">{t('sharedNmi')}</MenuItem>
+                  </Select>
+                </FormControl>
+                <FormControl>
+                  <InputLabel>{t('settingsAltitudeUnit')}</InputLabel>
+                  <Select
+                    label={t('settingsAltitudeUnit')}
+                    value={item.attributes.altitudeUnit || 'm'}
+                    onChange={(e) =>
+                      setItem({
+                        ...item,
+                        attributes: { ...item.attributes, altitudeUnit: e.target.value },
+                      })
+                    }
+                  >
+                    <MenuItem value="m">{t('sharedMeters')}</MenuItem>
+                    <MenuItem value="ft">{t('sharedFeet')}</MenuItem>
+                  </Select>
+                </FormControl>
+                <FormControl>
+                  <InputLabel>{t('settingsVolumeUnit')}</InputLabel>
+                  <Select
+                    label={t('settingsVolumeUnit')}
+                    value={item.attributes.volumeUnit || 'ltr'}
+                    onChange={(e) =>
+                      setItem({
+                        ...item,
+                        attributes: { ...item.attributes, volumeUnit: e.target.value },
+                      })
+                    }
+                  >
+                    <MenuItem value="ltr">{t('sharedLiter')}</MenuItem>
+                    <MenuItem value="usGal">{t('sharedUsGallon')}</MenuItem>
+                    <MenuItem value="impGal">{t('sharedImpGallon')}</MenuItem>
+                  </Select>
+                </FormControl>
+                <SelectField
+                  value={item.attributes.timezone}
+                  onChange={(e) =>
+                    setItem({
+                      ...item,
+                      attributes: { ...item.attributes, timezone: e.target.value },
+                    })
+                  }
+                  endpoint="api/server/timezones"
+                  keyGetter={(it) => it}
+                  titleGetter={(it) => it}
+                  label={t('sharedTimezone')}
+                />
+                <TextField
+                  value={item.poiLayer || ''}
+                  onChange={(event) => setItem({ ...item, poiLayer: event.target.value })}
+                  label={t('mapPoiLayer')}
+                />
+                <TextField
+                  value={item.announcement || ''}
+                  onChange={(event) => setItem({ ...item, announcement: event.target.value })}
+                  label={t('serverAnnouncement')}
+                />
+                <FormGroup>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={item.forceSettings}
+                        onChange={(event) =>
+                          setItem({ ...item, forceSettings: event.target.checked })
+                        }
+                      />
+                    }
+                    label={t('serverForceSettings')}
+                  />
+                </FormGroup>
+              </SectionCard>
+              <SectionCard
+                title={
+                  <>
+                    <Typography variant="subtitle1">{t('sharedLocation')}</Typography>
+                  </>
+                }
+              >
+                <TextField
+                  type="number"
+                  value={item.latitude || 0}
+                  onChange={(event) => setItem({ ...item, latitude: Number(event.target.value) })}
+                  label={t('positionLatitude')}
+                />
+                <TextField
+                  type="number"
+                  value={item.longitude || 0}
+                  onChange={(event) => setItem({ ...item, longitude: Number(event.target.value) })}
+                  label={t('positionLongitude')}
+                />
+                <TextField
+                  type="number"
+                  value={item.zoom || 0}
+                  onChange={(event) => setItem({ ...item, zoom: Number(event.target.value) })}
+                  label={t('serverZoom')}
+                />
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  onClick={() => {
+                    const { lng, lat } = map.getCenter();
+                    setItem({
+                      ...item,
+                      latitude: Number(lat.toFixed(6)),
+                      longitude: Number(lng.toFixed(6)),
+                      zoom: Number(map.getZoom().toFixed(1)),
+                    });
+                  }}
+                >
+                  {t('mapCurrentLocation')}
+                </Button>
+              </SectionCard>
+              <SectionCard
+                title={
+                  <>
+                    <Typography variant="subtitle1">{t('sharedPermissions')}</Typography>
+                  </>
+                }
+              >
+                <FormGroup>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={item.registration}
+                        onChange={(event) =>
+                          setItem({ ...item, registration: event.target.checked })
+                        }
+                      />
+                    }
+                    label={t('serverRegistration')}
+                  />
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={item.readonly}
+                        onChange={(event) => setItem({ ...item, readonly: event.target.checked })}
+                      />
+                    }
+                    label={t('serverReadonly')}
+                  />
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={item.deviceReadonly}
+                        onChange={(event) =>
+                          setItem({ ...item, deviceReadonly: event.target.checked })
+                        }
+                      />
+                    }
+                    label={t('userDeviceReadonly')}
+                  />
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={item.limitCommands}
+                        onChange={(event) =>
+                          setItem({ ...item, limitCommands: event.target.checked })
+                        }
+                      />
+                    }
+                    label={t('userLimitCommands')}
+                  />
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={item.disableReports}
+                        onChange={(event) =>
+                          setItem({ ...item, disableReports: event.target.checked })
+                        }
+                      />
+                    }
+                    label={t('userDisableReports')}
+                  />
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={item.fixedEmail}
+                        onChange={(e) => setItem({ ...item, fixedEmail: e.target.checked })}
+                      />
+                    }
+                    label={t('userFixedEmail')}
+                  />
+                </FormGroup>
+              </SectionCard>
+              <SectionCard
+                title={
+                  <>
+                    <Typography variant="subtitle1">{t('sharedFile')}</Typography>
+                  </>
+                }
+              >
+                <FileInput
+                  placeholder={t('sharedSelectFile')}
+                  value={null}
+                  onChange={handleFileChange}
+                />
+                <List disablePadding>
+                  {files.map((file) => (
+                    <ListItem
+                      key={file}
+                      disableGutters
+                      secondaryAction={
+                        <IconButton onClick={() => setRemovedFile(file)}>
+                          <DeleteIcon />
+                        </IconButton>
+                      }
+                    >
+                      <ListItemText primary={file} />
+                    </ListItem>
+                  ))}
+                </List>
+                <RemoveDialog
+                  open={Boolean(removedFile)}
+                  endpoint="server/file"
+                  itemId={encodeURIComponent(removedFile || '')}
+                  onResult={(removed) => {
+                    if (removed)
+                      setFiles((previous) => previous.filter((file) => file !== removedFile));
+                    setRemovedFile(null);
+                  }}
+                />
+              </SectionCard>
+              <LoadingScreenCard
+                attributes={item.attributes}
+                setAttributes={(attributes) => setItem({ ...item, attributes })}
+              />
+              {/*
+                کلیدهای مدیریت‌شده در کارت «صفحه بارگذاری ورود» (loading.*) در
+                کارت عمومی ویژگی‌ها به‌صورت خام نمایش داده نمی‌شوند؛ مقادیر آن‌ها
+                هنگام ذخیره حفظ می‌شود.
+              */}
+              <EditAttributesCard
+                attributes={Object.fromEntries(
+                  Object.entries(item.attributes || {}).filter(
+                    ([key]) => !key.startsWith('loading.'),
+                  ),
+                )}
+                setAttributes={(attributes) =>
+                  setItem({
+                    ...item,
+                    attributes: {
+                      ...Object.fromEntries(
+                        Object.entries(item.attributes || {}).filter(([key]) =>
+                          key.startsWith('loading.'),
+                        ),
+                      ),
+                      ...attributes,
+                    },
+                  })
+                }
+                definitions={{
+                  ...commonUserAttributes,
+                  ...commonDeviceAttributes,
+                  ...serverAttributes,
                 }}
               />
-            </SectionCard>
-            <EditAttributesCard
-              attributes={item.attributes}
-              setAttributes={(attributes) => setItem({ ...item, attributes })}
-              definitions={{
-                ...commonUserAttributes,
-                ...commonDeviceAttributes,
-                ...serverAttributes,
-              }}
-            />
-          </>
-        )}
+            </>
+          )}
+        </CardsGrid>
         <div className={classes.buttons}>
           <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
             {t('sharedCancel')}
