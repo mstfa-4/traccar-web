@@ -1,6 +1,7 @@
 import { useMediaQuery, Paper, Box, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
+import { useSelector } from 'react-redux';
 import LogoImage from './LogoImage';
 import { findImage } from './loginImages';
 import { getPlatformSuffix } from '../common/util/platform';
@@ -34,11 +35,33 @@ const useStyles = makeStyles()((theme) => ({
       width: '0px',
     },
   },
+  /*
+   * پس‌زمینه تصویری/ویدیویی سایدبار (requirement #5): فایل انتخابی مدیر به‌صورت
+   * لایه زیرین پوشاننده کل سایدبار رندر می‌شود و محتوای سایدبار روی آن قرار
+   * می‌گیرد.
+   */
+  sidebarMedia: {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    zIndex: 0,
+  },
   sidebarGlow: {
     position: 'absolute',
     borderRadius: '50%',
     background: `radial-gradient(circle, ${alpha('#FFFFFF', 0.14)} 0%, transparent 70%)`,
     pointerEvents: 'none',
+    zIndex: 1,
+  },
+  sidebarContent: {
+    position: 'relative',
+    zIndex: 2,
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   sidebarTitle: {
     color: theme.palette.secondary.contrastText,
@@ -57,9 +80,29 @@ const useStyles = makeStyles()((theme) => ({
     flex: 1,
     boxShadow: 'none',
     backgroundColor: 'transparent',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  /*
+   * فاصله فرم از سایدبار فقط زمانی لازم است که سایدبار نمایش داده می‌شود
+   * (requirement #3).
+   */
+  paperWithSidebar: {
     [theme.breakpoints.up('lg')]: {
       padding: theme.spacing(0, 25, 0, 0),
     },
+  },
+  /*
+   * پس‌زمینه تصویری/ویدیویی Paper صفحه ورود (requirement #4): لایه زیرین
+   * پوشاننده کل بخش فرم ورود.
+   */
+  paperMedia: {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    zIndex: 0,
   },
   form: {
     maxWidth: theme.spacing(52),
@@ -71,6 +114,8 @@ const useStyles = makeStyles()((theme) => ({
     WebkitBackdropFilter: 'blur(22px) saturate(180%)',
     border: `1px solid ${alpha('#FFFFFF', 0.7)}`,
     boxShadow: '0 16px 48px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6)',
+    position: 'relative',
+    zIndex: 2,
     [theme.breakpoints.down('sm')]: {
       boxShadow: 'none',
       backgroundColor: 'transparent',
@@ -99,45 +144,124 @@ const getPlatformBackgrounds = () => {
   };
 };
 
+/*
+ * تنظیمات «تنظیمات login» (requirement #3، #4 و #5):
+ *
+ *   login.sidebar                    نمایش/عدم نمایش سایدبار صفحه ورود (سوییچ)
+ *   login.paper.windows.file         پیش‌زمینه Paper نسخه دسکتاپ
+ *   login.paper.mobile.file          پیش‌زمینه Paper نسخه موبایل
+ *   login.sidebar.windows.file       پیش‌زمینه سایدبار نسخه دسکتاپ
+ *   login.sidebar.mobile.file        پیش‌زمینه سایدبار نسخه موبایل
+ *
+ * مقادیر از ویژگی‌های عمومی سرور (api/server) که پیش از ورود هم در دسترس است
+ * خوانده می‌شوند (ServerProvider). اگر فایلی توسط مدیر انتخاب نشده باشد، همان
+ * تصاویر پیش‌فرض باندل‌شده (loginImages) استفاده می‌شود. فایل‌های MP4 به‌صورت
+ * ویدیوی پس‌زمینه (بدون صدا، تکرارشونده) رندر می‌شوند و سایر فرمت‌ها
+ * (PNG/JPG/GIF) به‌صورت تصویر پس‌زمینه.
+ */
+
+const isVideoFile = (name) => /\.mp4$/i.test(String(name || ''));
+
+const loginFileUrl = (name) => `api/server/login/${encodeURIComponent(name)}`;
+
+const getServerBackgroundFile = (attributes, target, platform) => {
+  const name = attributes?.[`login.${target}.${platform}.file`];
+  return typeof name === 'string' && name ? name : null;
+};
+
+const isSidebarSettingEnabled = (attributes) =>
+  attributes?.['login.sidebar'] === true || attributes?.['login.sidebar'] === 'true';
+
 const LoginLayout = ({ children }) => {
   const { classes } = useStyles();
   const theme = useTheme();
 
   const expanded = !useMediaQuery(theme.breakpoints.down('lg'));
 
-  const { paper: paperBackground, sidebar: sidebarBackground } = getPlatformBackgrounds();
+  const serverAttributes = useSelector((state) => state.session.server?.attributes);
+  const platform = getPlatformSuffix();
 
-  const backgroundImageStyle = (image) =>
-    image
+  // سایدبار صفحه ورود تنها در صورت فعال بودن سوییچ «تنظیمات login» نمایش داده می‌شود
+  const sidebarEnabled = isSidebarSettingEnabled(serverAttributes);
+
+  const staticBackgrounds = getPlatformBackgrounds();
+
+  const paperFile = getServerBackgroundFile(serverAttributes, 'paper', platform);
+  const sidebarFile = getServerBackgroundFile(serverAttributes, 'sidebar', platform);
+
+  const paperFallback = staticBackgrounds.paper;
+  const sidebarFallback = staticBackgrounds.sidebar;
+
+  const backgroundImageStyle = (url) =>
+    url
       ? {
-          backgroundImage: `url(${image})`,
+          backgroundImage: `url(${url})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
         }
       : undefined;
 
+  // پیش‌زمینه Paper: فایل انتخابی مدیر (تصویر یا ویدیو) یا تصویر پیش‌فرض باندل‌شده
+  const paperBackgroundStyle =
+    paperFile && !isVideoFile(paperFile)
+      ? backgroundImageStyle(loginFileUrl(paperFile))
+      : undefined;
+  const paperVideo = paperFile && isVideoFile(paperFile) ? loginFileUrl(paperFile) : null;
+  const paperFallbackUrl = !paperFile ? paperFallback : null;
+
+  // پیش‌زمینه سایدبار: فایل انتخابی مدیر (تصویر یا ویدیو) یا تصویر پیش‌فرض باندل‌شده
+  const sidebarBackgroundStyle =
+    sidebarFile && !isVideoFile(sidebarFile)
+      ? backgroundImageStyle(loginFileUrl(sidebarFile))
+      : !sidebarFile
+        ? backgroundImageStyle(sidebarFallback)
+        : undefined;
+  const sidebarVideo = sidebarFile && isVideoFile(sidebarFile) ? loginFileUrl(sidebarFile) : null;
+
   return (
     <main className={classes.root}>
-      <div className={classes.sidebar} style={backgroundImageStyle(sidebarBackground)}>
-        <Box
-          className={classes.sidebarGlow}
-          style={{ width: 340, height: 340, top: -80, insetInlineStart: -80 }}
-        />
-        <Box
-          className={classes.sidebarGlow}
-          style={{ width: 260, height: 260, bottom: -60, insetInlineEnd: -60 }}
-        />
-        {expanded && (
-          <>
-            <LogoImage color={theme.palette.secondary.contrastText} />
-            <Typography variant="h5" className={classes.sidebarTitle}>
-              ردیابی آنلاین ناوگان
-            </Typography>
-          </>
+      {/* نمایش سایدبار فقط پس از فعال کردن سوییچ مربوطه در تنظیمات/سرور (requirement #3) */}
+      {sidebarEnabled && (
+        <div className={classes.sidebar} style={sidebarBackgroundStyle}>
+          {sidebarVideo && (
+            <video
+              className={classes.sidebarMedia}
+              src={sidebarVideo}
+              muted
+              loop
+              autoPlay
+              playsInline
+            />
+          )}
+          <Box
+            className={classes.sidebarGlow}
+            style={{ width: 340, height: 340, top: -80, insetInlineStart: -80 }}
+          />
+          <Box
+            className={classes.sidebarGlow}
+            style={{ width: 260, height: 260, bottom: -60, insetInlineEnd: -60 }}
+          />
+          {expanded && (
+            <Box className={classes.sidebarContent}>
+              <LogoImage color={theme.palette.secondary.contrastText} />
+              <Typography variant="h5" className={classes.sidebarTitle}>
+                ردیابی آنلاین ناوگان
+              </Typography>
+            </Box>
+          )}
+        </div>
+      )}
+      <Paper
+        className={sidebarEnabled ? `${classes.paper} ${classes.paperWithSidebar}` : classes.paper}
+        style={paperBackgroundStyle}
+      >
+        {paperVideo && (
+          <video className={classes.paperMedia} src={paperVideo} muted loop autoPlay playsInline />
         )}
-      </div>
-      <Paper className={classes.paper} style={backgroundImageStyle(paperBackground)}>
+        {!paperFile && paperFallbackUrl && (
+          <Box className={classes.paperMedia} style={backgroundImageStyle(paperFallbackUrl)} />
+        )}
         <form className={classes.form}>{children}</form>
       </Paper>
     </main>

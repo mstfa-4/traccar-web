@@ -3,7 +3,9 @@ export default {
   sidebarWidthTablet: '52px',
   drawerWidthDesktop: '360px',
   // عرض پنل لیست دستگاه‌ها در صفحه اصلی (جدول + ستون فیلتر) — requirement #1
-  devicePanelWidthDesktop: 'min(960px, 64vw)',
+  // جدول دستگاه‌ها همیشه دقیقاً 40vw (40 درصد عرض صفحه نمایش) است؛ عرض پنل به
+  // اندازه همان جدول به‌علاوه ستون فیلترها (176px) و حاشیه‌ها محاسبه می‌شود.
+  devicePanelWidthDesktop: 'calc(40vw + 200px)',
   drawerWidthTablet: '320px',
   drawerHeightPhone: '250px',
   filterFormWidth: '160px',

@@ -182,8 +182,6 @@ const MainPage = () => {
         {!features.disableDeviceList && (
           <Paper square elevation={3} className={classes.header}>
             <MainToolbar
-              devicesOpen={devicesOpen}
-              setDevicesOpen={setDevicesOpen}
               filter={filter}
               setFilter={setFilter}
               filterSort={filterSort}

@@ -55,14 +55,17 @@ const SEARCHABLE_COLUMNS = [
   { field: 'group', translation: 'deviceGroup' },
 ];
 
-const COLUMN_WIDTHS = {
-  index: '40px',
-  uniqueId: '122px',
-  model: '16%',
-  phone: '14%',
-  name: '18%',
-  group: '12%',
-  status: '12%',
+/*
+ * عرض جدول دستگاه‌ها دقیقاً 40vw (40 درصد عرض صفحه نمایش کاربر) است؛ حداقل و
+ * حداکثر عرض هر دو برابر همان مقدار تنظیم شده‌اند (requirement #1). چیدمان
+ * ستون‌ها از حالت fixed به auto تغییر کرده است تا عرض هر ستون به نسبت محتوای
+ * آن توزیع شود (requirement #2) و محتوای طولانی به خط بعدی منتقل شود.
+ * در نمایشگرهای موبایل/تبلت (زیر md) جدول به‌صورت تمام‌عرض باقی می‌ماند.
+ */
+const TABLE_WIDTH_STYLES = {
+  width: '40vw',
+  minWidth: '40vw',
+  maxWidth: '40vw',
 };
 
 const useStyles = makeStyles()((theme) => ({
@@ -91,12 +94,17 @@ const useStyles = makeStyles()((theme) => ({
     minHeight: 0,
   },
   table: {
-    tableLayout: 'fixed',
-    minWidth: 680,
+    tableLayout: 'auto',
+    ...TABLE_WIDTH_STYLES,
+    [theme.breakpoints.down('md')]: {
+      width: '100%',
+      minWidth: 0,
+      maxWidth: 'none',
+    },
   },
   headerCell: {
     fontWeight: 600,
-    whiteSpace: 'nowrap',
+    whiteSpace: 'normal',
     color: theme.palette.text.secondary,
     fontSize: '0.72rem',
   },
@@ -108,6 +116,9 @@ const useStyles = makeStyles()((theme) => ({
     '& .MuiInputBase-input': {
       fontSize: '0.75rem',
       padding: theme.spacing(0.5, 0.75),
+      /* جلوگیری از بزرگ شدن عرض ستون‌ها بر اساس عرض ذاتی input در چیدمان auto */
+      width: 0,
+      minWidth: '100%',
     },
   },
   searchSelect: {
@@ -117,12 +128,17 @@ const useStyles = makeStyles()((theme) => ({
       paddingBottom: theme.spacing(0.4),
       fontSize: '0.75rem',
     },
+    '& .MuiInputBase-input': {
+      width: 0,
+      minWidth: '100%',
+    },
   },
   bodyCell: {
     fontSize: '0.75rem',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
+    /* محتوای طولانی به‌جای بریده شدن، در خط بعدی ادامه پیدا می‌کند (requirement #2) */
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+    wordBreak: 'break-word',
     cursor: 'pointer',
     paddingTop: theme.spacing(0.5),
     paddingBottom: theme.spacing(0.5),
@@ -137,6 +153,7 @@ const useStyles = makeStyles()((theme) => ({
     fontSize: '0.72rem',
     direction: 'ltr',
     textAlign: 'end',
+    overflowWrap: 'anywhere',
   },
   phoneCell: {
     fontVariantNumeric: 'tabular-nums',
@@ -238,6 +255,13 @@ const useStyles = makeStyles()((theme) => ({
   },
   footerTable: {
     borderTop: `1px solid ${theme.palette.divider}`,
+    /* هم‌عرض با جدول اصلی برای تراز بودن ردیف صفحه‌بندی */
+    ...TABLE_WIDTH_STYLES,
+    [theme.breakpoints.down('md')]: {
+      width: '100%',
+      minWidth: 0,
+      maxWidth: 'none',
+    },
   },
   emptyCell: {
     color: theme.palette.text.secondary,
@@ -381,27 +405,13 @@ const DeviceTable = ({ devices }) => {
           <Table className={classes.table} size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.index }}>
-                  {t('sharedRowNumber')}
-                </TableCell>
-                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.uniqueId }}>
-                  {t('deviceImei')}
-                </TableCell>
-                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.model }}>
-                  {t('deviceModel')}
-                </TableCell>
-                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.phone }}>
-                  {t('sharedPhone')}
-                </TableCell>
-                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.name }}>
-                  {t('sharedName')}
-                </TableCell>
-                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.group }}>
-                  {t('deviceGroup')}
-                </TableCell>
-                <TableCell className={classes.headerCell} style={{ width: COLUMN_WIDTHS.status }}>
-                  {t('deviceStatus')}
-                </TableCell>
+                <TableCell className={classes.headerCell}>{t('sharedRowNumber')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('deviceImei')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('deviceModel')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('sharedPhone')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('sharedName')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('deviceGroup')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('deviceStatus')}</TableCell>
               </TableRow>
               <TableRow>
                 <TableCell className={classes.searchCell} />

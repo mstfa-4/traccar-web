@@ -19,6 +19,7 @@ import {
 import SectionCard from './components/SectionCard';
 import CardsGrid from './components/CardsGrid';
 import LoadingScreenCard from './components/LoadingScreenCard';
+import LoginSettingsCard from './components/LoginSettingsCard';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -400,10 +401,20 @@ const ServerPage = () => {
                 کارت عمومی ویژگی‌ها به‌صورت خام نمایش داده نمی‌شوند؛ مقادیر آن‌ها
                 هنگام ذخیره حفظ می‌شود.
               */}
+              {/*
+                کارت «تنظیمات login» (requirement #3، #4 و #5): سوییچ نمایش
+                سایدبار صفحه ورود و انتخاب پیش‌زمینه فرم ورود و سایدبار برای
+                نسخه دسکتاپ و موبایل. کلیدهای login.* نیز در کارت عمومی ویژگی‌ها
+                نمایش داده نمی‌شوند و هنگام ذخیره حفظ می‌شوند.
+              */}
+              <LoginSettingsCard
+                attributes={item.attributes}
+                setAttributes={(attributes) => setItem({ ...item, attributes })}
+              />
               <EditAttributesCard
                 attributes={Object.fromEntries(
                   Object.entries(item.attributes || {}).filter(
-                    ([key]) => !key.startsWith('loading.'),
+                    ([key]) => !key.startsWith('loading.') && !key.startsWith('login.'),
                   ),
                 )}
                 setAttributes={(attributes) =>
@@ -411,8 +422,8 @@ const ServerPage = () => {
                     ...item,
                     attributes: {
                       ...Object.fromEntries(
-                        Object.entries(item.attributes || {}).filter(([key]) =>
-                          key.startsWith('loading.'),
+                        Object.entries(item.attributes || {}).filter(
+                          ([key]) => key.startsWith('loading.') || key.startsWith('login.'),
                         ),
                       ),
                       ...attributes,

@@ -17,8 +17,6 @@ import {
   Tooltip,
 } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
-import MapIcon from '@mui/icons-material/Map';
-import DnsIcon from '@mui/icons-material/Dns';
 import AddIcon from '@mui/icons-material/Add';
 import TuneIcon from '@mui/icons-material/Tune';
 import { useTranslation } from '../common/components/LocalizationProvider';
@@ -64,17 +62,12 @@ const useStyles = makeStyles()((theme) => ({
  * نوار ابزار سایدبار (requirement #1 - بخش 2): جعبه جستجوی سراسری دستگاه‌ها حذف
  * شده است؛ چون جستجو در هر ستون لیست ردیاب‌ها و فیلتر دسته‌ها وجود دارد. تنها
  * دکمه فیلترها (وضعیت، گروه‌ها، ژئوفنس‌ها، مرتب‌سازی) حفظ شده است.
+ *
+ * دکمه IconButton ابتدای نوار ابزار (edge="start") مطابق requirement #6 به‌طور
+ * کامل حذف شده است تا مخفی و غیرقابل استفاده باشد (دکمه باز/بسته کردن لیست
+ * دستگاه‌ها).
  */
-const MainToolbar = ({
-  devicesOpen,
-  setDevicesOpen,
-  filter,
-  setFilter,
-  filterSort,
-  setFilterSort,
-  filterMap,
-  setFilterMap,
-}) => {
+const MainToolbar = ({ filter, setFilter, filterSort, setFilterSort, filterMap, setFilterMap }) => {
   const { classes } = useStyles();
   const navigate = useNavigate();
   const t = useTranslation();
@@ -96,9 +89,6 @@ const MainToolbar = ({
 
   return (
     <Toolbar className={classes.toolbar} disableGutters>
-      <IconButton edge="start" onClick={() => setDevicesOpen(!devicesOpen)}>
-        {devicesOpen ? <MapIcon /> : <DnsIcon />}
-      </IconButton>
       <Box className={classes.spacer} />
       <IconButton
         ref={filterButtonRef}
