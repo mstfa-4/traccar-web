@@ -746,5 +746,9 @@
   "loginLoadingUploadSuccess": "فایل بارگذاری شد؛ برای اعمال نهایی، دکمه «ذخیره» را بزنید.",
   "loginLoadingNone": "فایلی انتخاب نشده است (پخش انیمیشن پیش‌فرض).",
   "loginLoadingUse": "استفاده از این فایل",
-  "loginLoadingPreview": "پیش‌نمایش"
+  "loginLoadingPreview": "پیش‌نمایش",
+  "loginLoadingServiceUnavailable": "سرویس فایل‌های صفحه بارگذاری (api/server/loading) روی سرور در دسترس نیست (404). به‌احتمال زیاد نسخه‌ی سروری که در حال اجراست فاقد کلاس LoadingResource است یا مسیر api/server/loading توسط پروکسی مسدود شده است. سرور را با نسخه‌ای که LoadingResource دارد دوباره بیلد و مستقر کنید.",
+  "loginLoadingFileMissing": "فایل تنظیم‌شده روی سرور یافت نشد (404).",
+  "loginLoadingFileMissingHint": "ویژگی سرور به فایلی اشاره می‌کند که در پوشه‌ی بارگذاری سرور (پیش‌فرض: data/loading کنار traccar.xml) وجود ندارد؛ مثلاً پس از استقرار مجدد سرور، مهاجرت، پاک‌شدن پوشه‌ی data یا اجرای سرور با Docker بدون نگاشت حجم داده. فایل را دوباره بارگذاری کنید یا تنظیم فعلی را پاک و سپس «ذخیره» را بزنید.",
+  "loginLoadingClearSetting": "پاک‌کردن تنظیم"
 }
