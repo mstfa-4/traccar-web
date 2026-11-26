@@ -4,12 +4,11 @@ import { makeStyles } from 'tss-react/mui';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useDispatch, useSelector } from 'react-redux';
-import DnsIcon from '@mui/icons-material/Dns';
+import MenuIcon from '@mui/icons-material/Menu';
 import DeviceTable from './DeviceTable';
 import BottomMenu from '../common/components/BottomMenu';
 import StatusCard from '../common/components/StatusCard';
 import { devicesActions } from '../store';
-import usePersistedState from '../common/util/usePersistedState';
 import EventsDrawer from './EventsDrawer';
 import useFilter from './useFilter';
 import MainToolbar from './MainToolbar';
@@ -71,6 +70,10 @@ const useStyles = makeStyles()((theme) => ({
     WebkitBackdropFilter: 'blur(14px) saturate(180%)',
     opacity: 1,
   },
+  /*
+   * دکمه شناور بازگشایی سایدبار با همان آیکن دکمه جمع‌کردن نوار ابزار نمایش
+   * داده می‌شود تا از دید کاربر «همان دکمه» باشد (requirement #4).
+   */
   header: {
     pointerEvents: 'auto',
     zIndex: 6,
@@ -128,18 +131,16 @@ const MainPage = () => {
   const [filteredDevices, setFilteredDevices] = useState([]);
 
   /*
-   * جستجوی متنی سراسری حذف شده است (requirement #1 - بخش 2)؛ فیلترها و جستجوی
-   * ستونی لیست دستگاه‌ها جایگزین آن شده‌اند. مقدار keyword فقط برای سازگاری
-   * useFilter نگه داشته می‌شود و همیشه خالی است.
+   * جستجوی متنی سراسری و فیلترهای popover نوار ابزار حذف شده‌اند (requirement
+   * #4 - حذف دکمه فیلترها). فیلترها و جستجوی ستونی لیست دستگاه‌ها و ستون
+   * فیلترها (rail) جایگزین آن شده‌اند. مقدار filter برای سازگاری با useFilter
+   * همیشه خالی نگه داشته می‌شود.
    */
-  const [keyword] = useState('');
-  const [filter, setFilter] = usePersistedState('deviceFilter', {
+  const [filter] = useState({
     statuses: [],
     groups: [],
     geofences: [],
   });
-  const [filterSort, setFilterSort] = usePersistedState('filterSort', '');
-  const [filterMap, setFilterMap] = usePersistedState('filterMap', false);
 
   const [devicesOpen, setDevicesOpen] = useState(desktop);
   const [eventsOpen, setEventsOpen] = useState(false);
@@ -152,15 +153,7 @@ const MainPage = () => {
     }
   }, [desktop, mapOnSelect, selectedDeviceId]);
 
-  useFilter(
-    keyword,
-    filter,
-    filterSort,
-    filterMap && !features.disableDeviceList,
-    positions,
-    setFilteredDevices,
-    setFilteredPositions,
-  );
+  useFilter('', filter, '', false, positions, setFilteredDevices, setFilteredPositions);
 
   return (
     <div className={classes.root}>
@@ -174,21 +167,15 @@ const MainPage = () => {
         </Suspense>
       )}
       {/*
-       * در دسکتاپ با کلیک روی دکمه ابتدای نوار ابزار، کل سایدبار با انیمیشن محو
-       * بسته می‌شود؛ در موبایل نقشه باید نمایان بماند، بنابراین فقط لیست دستگاه‌ها
-       * محو می‌شود (requirement #2).
+       * در دسکتاپ با کلیک روی دکمه جمع‌کردن (آیکن منو در ابتدای سمت پایانی نوار
+       * ابزار، جایگاه قبلی دکمه فیلترها)، کل سایدبار با انیمیشن محو بسته می‌شود؛
+       * در موبایل فقط لیست دستگاه‌ها محو می‌شود و نقشه نمایان می‌ماند
+       * (requirement #2 و #4).
        */}
       <div className={cx(classes.sidebar, desktop && !devicesOpen && classes.sidebarClosed)}>
         {!features.disableDeviceList && (
           <Paper square elevation={3} className={classes.header}>
-            <MainToolbar
-              filter={filter}
-              setFilter={setFilter}
-              filterSort={filterSort}
-              setFilterSort={setFilterSort}
-              filterMap={filterMap}
-              setFilterMap={setFilterMap}
-            />
+            <MainToolbar onToggleDevices={() => setDevicesOpen((value) => !value)} />
           </Paper>
         )}
         <div className={classes.middle}>
@@ -221,7 +208,11 @@ const MainPage = () => {
           </div>
         )}
       </div>
-      {/* دکمه شناور بازگشایی سایدبار پس از بسته شدن کامل آن در دسکتاپ */}
+      {/*
+       * پس از بسته شدن کامل سایدبار در دسکتاپ، همان دکمه جمع‌کردن (با همان
+       * آیکن MenuIcon) به‌صورت شناور نمایش داده می‌شود تا با کلیک روی آن سایدبار
+       * دوباره باز شود (requirement #4).
+       */}
       {desktop && !features.disableDeviceList && !devicesOpen && (
         <Tooltip title={t('deviceListShow')} placement="left">
           <IconButton
@@ -229,7 +220,7 @@ const MainPage = () => {
             onClick={() => setDevicesOpen(true)}
             size="medium"
           >
-            <DnsIcon />
+            <MenuIcon />
           </IconButton>
         </Tooltip>
       )}

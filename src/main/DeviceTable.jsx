@@ -61,6 +61,10 @@ const SEARCHABLE_COLUMNS = [
  * ستون‌ها از حالت fixed به auto تغییر کرده است تا عرض هر ستون به نسبت محتوای
  * آن توزیع شود (requirement #2) و محتوای طولانی به خط بعدی منتقل شود.
  * در نمایشگرهای موبایل/تبلت (زیر md) جدول به‌صورت تمام‌عرض باقی می‌ماند.
+ *
+ * وقتی ستون فیلترها (rail) بسته می‌شود، جدول و ردیف صفحه‌بندی با کلاس‌های
+ * tableExpanded و footerTableExpanded تمام عرض آزادشده را اشغال می‌کنند تا
+ * فضای خالی باقی نماند؛ با باز شدن دوباره فیلترها، عرض به 40vw برمی‌گردد.
  */
 const TABLE_WIDTH_STYLES = {
   width: '40vw',
@@ -101,6 +105,12 @@ const useStyles = makeStyles()((theme) => ({
       minWidth: 0,
       maxWidth: 'none',
     },
+  },
+  /* پس از table تعریف شده تا در cascade emotion بر آن پیروز شود */
+  tableExpanded: {
+    width: '100%',
+    minWidth: '100%',
+    maxWidth: '100%',
   },
   headerCell: {
     fontWeight: 600,
@@ -263,6 +273,12 @@ const useStyles = makeStyles()((theme) => ({
       maxWidth: 'none',
     },
   },
+  /* پس از footerTable تعریف شده تا در cascade emotion بر آن پیروز شود */
+  footerTableExpanded: {
+    width: '100%',
+    minWidth: '100%',
+    maxWidth: '100%',
+  },
   emptyCell: {
     color: theme.palette.text.secondary,
     textAlign: 'center',
@@ -271,7 +287,7 @@ const useStyles = makeStyles()((theme) => ({
 }));
 
 const DeviceTable = ({ devices }) => {
-  const { classes } = useStyles();
+  const { classes, cx } = useStyles();
   const dispatch = useDispatch();
   const t = useTranslation();
   const theme = useTheme();
@@ -304,6 +320,12 @@ const DeviceTable = ({ devices }) => {
 
   const [category, setCategory] = usePersistedState('deviceListCategory', 'all');
   const [filtersOpen, setFiltersOpen] = usePersistedState('deviceListFiltersOpen', true);
+  /*
+   * ستون فیلترها فقط در دسکتاپ نمایش داده می‌شود؛ تا زمانی که بسته است جدول
+   * تمام فضای آزادشده را اشغال می‌کند (requirement: عرض جدول در حالت بسته بودن
+   * فیلترها) و با باز شدن دوباره فیلترها به عرض قبلی (40vw) بازمی‌گردد.
+   */
+  const expandTable = !tablet && !filtersOpen;
   const [columnSearch, setColumnSearch] = useState({
     uniqueId: '',
     model: '',
@@ -402,7 +424,11 @@ const DeviceTable = ({ devices }) => {
       )}
       <Box className={classes.tablePane}>
         <Box className={classes.tableScroll}>
-          <Table className={classes.table} size="small" stickyHeader>
+          <Table
+            className={cx(classes.table, expandTable && classes.tableExpanded)}
+            size="small"
+            stickyHeader
+          >
             <TableHead>
               <TableRow>
                 <TableCell className={classes.headerCell}>{t('sharedRowNumber')}</TableCell>
@@ -507,7 +533,10 @@ const DeviceTable = ({ devices }) => {
             </TableBody>
           </Table>
         </Box>
-        <Table className={classes.footerTable} size="small">
+        <Table
+          className={cx(classes.footerTable, expandTable && classes.footerTableExpanded)}
+          size="small"
+        >
           <tfoot>
             <PaginationFooterRow
               colSpan={7}

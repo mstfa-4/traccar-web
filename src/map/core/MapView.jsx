@@ -29,6 +29,15 @@ export const map = new maplibregl.Map({
 let ready = false;
 const readyListeners = new Set();
 
+/*
+ * افزونه متن راست‌به‌چپ (RTL) maplibre فقط یک بار در طول عمر صفحه مجاز است
+ * تنظیم شود؛ فراخوانی مجدد آن خطای «setRTLTextPlugin cannot be called
+ * multiple times» می‌دهد. چون MapView با جابه‌جایی بین صفحه اصلی و صفحات
+ * تنظیمات بارها mount/unmount می‌شود، وضعیت آن باید در سطح ماژول (خارج از
+ * کامپوننت) نگه داشته شود تا با هر mount دوباره ثبت نشود.
+ */
+let rtlTextPluginLoaded = false;
+
 const addReadyListener = (listener) => {
   readyListeners.add(listener);
   listener(ready);
@@ -92,7 +101,8 @@ const MapView = ({ children }) => {
   }, [mapStyles, activeMapStyles]);
 
   useAsyncTask(async () => {
-    if (theme.direction === 'rtl') {
+    if (theme.direction === 'rtl' && !rtlTextPluginLoaded) {
+      rtlTextPluginLoaded = true;
       maplibregl.setRTLTextPlugin(new URL('mapbox-gl-rtl-text.js', document.baseURI).href);
     }
   }, [theme.direction]);

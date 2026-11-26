@@ -717,6 +717,7 @@
   "deviceListFilters": "فیلترها",
   "deviceListShowFilters": "نمایش فیلترها",
   "deviceListShow": "نمایش لیست دستگاه‌ها",
+  "deviceListHide": "پنهان کردن لیست دستگاه‌ها",
   "displayPerPage": "تعداد در هر صفحه",
   "sharedRowNumber": "ردیف",
   "paginationShowing": "نمایش",
