@@ -2,14 +2,27 @@ import dayjs from 'dayjs';
 
 /*
  * دسته‌بندی وضعیت دستگاه‌ها برای فیلتر کنار لیست ردیاب‌ها (requirement #1).
- * دسته‌ها به‌صورت انحصاری و بر اساس اولویت زیر تعیین می‌شوند:
- *  1) neverPositioned  — تاکنون بدون موقعیت: هنوز هیچ موقعیتی ارسال نشده است
- *  2) disconnected     — قطع: آخرین ارتباط بیش از ۴۸ ساعت قبل بوده است
- *  3) noPosition       — بدون موقعیت: ارتباط برقرار است ولی موقعیت بیش از ۴۸ ساعت تغییری نکرده است
- *  4) moving           — در حال حرکت: سوییچ باز و دستگاه در حال حرکت است
- *  5) engineOff        — خاموش: سوییچ بسته است (موتور خاموش)
- *  6) idle             — درجا: سوییچ باز است ولی دستگاه حرکت نمی‌کند
+ * ترتیب و عنوان فیلترها دقیقاً مطابق درخواست کاربر است:
+ *  ۱) همه دستگاه‌ها — تمام دستگاه‌های موجود در دیتابیس با هر وضعیتی
+ *  ۲) درحال حرکت    — وضعیت برابر «روشن (درحال حرکت)»
+ *  ۳) درجا          — وضعیت برابر «روشن (درجا)»
+ *  ۴) خاموش         — اتصال برقرار بوده و دستگاه فقط خاموش است
+ *  ۵) آفلاین        — ارتباط با سرور بیش از ۴۸ ساعت قطع شده است
+ *  ۶) بدون موقعیت   — طی ۴۸ ساعت گذشته هیچ موقعیتی برای سرور ارسال نشده است
+ *  ۷) بدون موقعیت اولیه — تاکنون حتی یک رکورد موقعیت برای سرور ارسال نشده است
+ *
+ * دسته‌ها انحصاری هستند و بر اساس اولویت زیر تعیین می‌شوند:
+ *  1) neverPositioned  — بدون موقعیت اولیه: هنوز هیچ رکورد موقعیتی دریافت نشده است
+ *  2) disconnected     — آفلاین: آخرین ارتباط با سرور بیش از ۴۸ ساعت قبل بوده است
+ *  3) noPosition       — بدون موقعیت: ارتباط برقرار است ولی آخرین موقعیت قدیمی‌تر از ۴۸ ساعت است
+ *  4) moving           — درحال حرکت
+ *  5) engineOff        — خاموش
+ *  6) idle             — درجا
  *  7) none             — هیچ‌کدام (تنها در «همه دستگاه‌ها» دیده می‌شود)
+ *
+ * چهار دسته آخر از resolveDeviceStatus خوانده می‌شوند تا فیلترهای rail دقیقاً با
+ * مقدار ستون «وضعیت» جدول دستگاه‌ها (روشن درحال حرکت / روشن درجا / خاموش / آفلاین)
+ * هماهنگ بمانند.
  */
 
 export const OFFLINE_THRESHOLD_HOURS = 48;
@@ -19,37 +32,52 @@ const THRESHOLD_MS = OFFLINE_THRESHOLD_HOURS * 3600 * 1000;
 export const deviceCategoryKeys = [
   'all',
   'moving',
-  'engineOff',
   'idle',
+  'engineOff',
   'disconnected',
   'noPosition',
   'neverPositioned',
 ];
 
+/*
+ * رنگ مناسب هر دکمه فیلتر بر اساس وضعیتی که نشان می‌دهد (requirement #2).
+ * رنگ‌ها با نقطه رنگی ستون «وضعیت» در جدول دستگاه‌ها هماهنگ هستند:
+ *  all → رنگ اصلی تم، moving → سبز، idle → آبی، engineOff → خاکستری،
+ *  disconnected → قرمز، noPosition → کهربایی، neverPositioned → رنگ ثانویه تم
+ */
+export const deviceCategoryColorKeys = {
+  all: 'primary',
+  moving: 'success',
+  idle: 'info',
+  engineOff: 'neutral',
+  disconnected: 'error',
+  noPosition: 'warning',
+  neverPositioned: 'secondary',
+};
+
 export const classifyDevice = (device, position, nowMs = Date.now()) => {
   const fixTime = position?.fixTime ? dayjs(position.fixTime).valueOf() : null;
+  // بدون موقعیت اولیه: تاکنون حتی یک رکورد موقعیت برای سرور ارسال نشده است
   if (fixTime == null) {
     return 'neverPositioned';
   }
   const lastUpdate = device.lastUpdate ? dayjs(device.lastUpdate).valueOf() : null;
-  if (lastUpdate == null) {
-    return 'neverPositioned';
-  }
-  if (nowMs - lastUpdate > THRESHOLD_MS) {
+  // آفلاین: آخرین ارتباط با سرور بیش از ۴۸ ساعت قبل بوده است
+  if (lastUpdate == null || nowMs - lastUpdate > THRESHOLD_MS) {
     return 'disconnected';
   }
+  // بدون موقعیت: ارتباط برقرار است ولی طی ۴۸ ساعت گذشته هیچ موقعیتی ارسال نشده است
   if (nowMs - fixTime > THRESHOLD_MS) {
     return 'noPosition';
   }
-  const motion = position?.attributes?.motion === true;
-  const ignition = position?.attributes?.ignition;
-  if (motion) {
+  const status = resolveDeviceStatus(device, position, nowMs);
+  if (status === 'moving') {
     return 'moving';
   }
-  if (ignition === false) {
+  if (status === 'off') {
     return 'engineOff';
   }
-  if (ignition === true) {
+  if (status === 'idle') {
     return 'idle';
   }
   return 'none';
@@ -73,7 +101,7 @@ export const categoryMatches = (device, position, category, nowMs = Date.now()) 
   category === 'all' || classifyDevice(device, position, nowMs) === category;
 
 /*
- * وضعیت یکپارچه دستگاه برای «ستون وضعیت» لیست ردیاب‌ها (requirement #3).
+ * وضعیت یکپارچه دستگاه برای «ستون وضعیت» لیست ردیاب‌ها.
  * وضعیت‌ها به چهار حالت زیر محدود می‌شوند:
  *  moving  — روشن (درحال حرکت): دستگاه آنلاین است و در حال حرکت است
  *  idle    — روشن (درجا): دستگاه آنلاین است ولی حرکت نمی‌کند

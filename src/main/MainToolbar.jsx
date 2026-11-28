@@ -1,9 +1,10 @@
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Box, IconButton, Toolbar, Tooltip } from '@mui/material';
+import { Badge, Box, IconButton, Toolbar, Tooltip } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import AddIcon from '@mui/icons-material/Add';
 import MenuIcon from '@mui/icons-material/Menu';
+import FilterListIcon from '@mui/icons-material/FilterList';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
 
@@ -14,9 +15,8 @@ const useStyles = makeStyles()((theme) => ({
     paddingInline: theme.spacing(1.5),
   },
   /*
-   * با حذف جعبه جستجوی سراسری (requirement #1 - بخش 2) و حذف دکمه فیلترها،
-   * فاصله‌ی میانی دکمه جمع‌کردن سایدبار و دکمه افزودن دستگاه را به انتهای
-   * نوار ابزار می‌فرستد.
+   * با انتقال هر سه دکمه به ابتدای نوار ابزار (سمت راست در RTL)، فاصله‌ی
+   * میانی به انتهای نوار ابزار منتقل شده است (requirement #4).
    */
   spacer: {
     flex: 1,
@@ -24,17 +24,21 @@ const useStyles = makeStyles()((theme) => ({
 }));
 
 /*
- * نوار ابزار سایدبار (requirement #4): دکمه فیلترها (TuneIcon با کلاس
- * filterButton) به‌طور کامل حذف شده است تا مخفی و غیرقابل استفاده باشد؛ به‌جای
- * آن در همان بخش، دکمه آیکن جمع‌کردن/نمایش کل سایدبار قرار گرفته است. با کلیک
- * روی آن، کل سایدبار (muirtl-kdbppf-sidebar) با انیمیشن محو جمع می‌شود و پس از
- * بسته شدن، همان دکمه به‌صورت آیکن شناور (sidebarReopen در MainPage) در همان
- * گوشه نمایش داده می‌شود تا با کلیک مجدد سایدبار بازگردد.
+ * نوار ابزار سایدبار (requirement #4): سه دکمه در سمت راست نوار ابزار و به
+ * ترتیب زیر نمایش داده می‌شوند:
+ *  ۱) آیکن باز کردن فیلترها (FilterListIcon) — دقیقاً در جایگاه قبلی آیکن
+ *     پنهان کردن لیست دستگاه‌ها قرار گرفته است؛ با کلیک روی آن ستون فیلترها
+ *     (rail) باز و بسته می‌شود. تا زمانی که ستون فیلترها باز است رنگ آیکن
+ *     primary دارد و در صورتی که فیلتری غیر از «همه دستگاه‌ها» فعال باشد یک
+ *     نقطه نشانگر روی آن نمایش داده می‌شود (requirement #2).
+ *  ۲) آیکن پنهان/نمایش لیست دستگاه‌ها (MenuIcon)
+ *  ۳) آیکن افزودن دستگاه (AddIcon)
  *
- * دکمه IconButton ابتدای نوار ابزار (edge="start") مطابق requirement #6 قبلی
- * همچنان حذف است.
+ * با کلیک روی دکمه جمع‌کردن، کل سایدبار (muirtl-kdbppf-sidebar) با انیمیشن محو
+ * می‌شود و پس از بسته شدن، همان دکمه به‌صورت آیکن شناور (sidebarReopen در
+ * MainPage) در همان گوشه نمایش داده می‌شود تا با کلیک مجدد سایدبار بازگردد.
  */
-const MainToolbar = ({ onToggleDevices }) => {
+const MainToolbar = ({ onToggleDevices, onToggleFilters, filtersOpen, filterActive }) => {
   const { classes } = useStyles();
   const navigate = useNavigate();
   const t = useTranslation();
@@ -46,7 +50,16 @@ const MainToolbar = ({ onToggleDevices }) => {
 
   return (
     <Toolbar className={classes.toolbar} disableGutters>
-      <Box className={classes.spacer} />
+      <IconButton color={filtersOpen ? 'primary' : 'default'} onClick={onToggleFilters}>
+        <Tooltip
+          title={t(filtersOpen ? 'deviceListHideFilters' : 'deviceListShowFilters')}
+          placement="bottom"
+        >
+          <Badge color="primary" variant="dot" invisible={!filterActive}>
+            <FilterListIcon />
+          </Badge>
+        </Tooltip>
+      </IconButton>
       <IconButton edge="end" onClick={onToggleDevices}>
         <Tooltip title={t('deviceListHide')} placement="bottom">
           <MenuIcon />
@@ -61,6 +74,7 @@ const MainToolbar = ({ onToggleDevices }) => {
           <AddIcon />
         </Tooltip>
       </IconButton>
+      <Box className={classes.spacer} />
     </Toolbar>
   );
 };

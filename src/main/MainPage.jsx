@@ -15,6 +15,7 @@ import MainToolbar from './MainToolbar';
 import { useAttributePreference } from '../common/util/preferences';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import useFeatures from '../common/util/useFeatures';
+import usePersistedState from '../common/util/usePersistedState';
 
 const MainMap = lazy(() => import('./MainMap'));
 
@@ -131,16 +132,24 @@ const MainPage = () => {
   const [filteredDevices, setFilteredDevices] = useState([]);
 
   /*
-   * جستجوی متنی سراسری و فیلترهای popover نوار ابزار حذف شده‌اند (requirement
-   * #4 - حذف دکمه فیلترها). فیلترها و جستجوی ستونی لیست دستگاه‌ها و ستون
-   * فیلترها (rail) جایگزین آن شده‌اند. مقدار filter برای سازگاری با useFilter
-   * همیشه خالی نگه داشته می‌شود.
+   * جستجوی متنی سراسری و فیلترهای popover نوار ابزار حذف شده‌اند. فیلترها و
+   * جستجوی ستونی لیست دستگاه‌ها و ستون فیلترها (rail) جایگزین آن شده‌اند. مقدار
+   * filter برای سازگاری با useFilter همیشه خالی نگه داشته می‌شود.
    */
   const [filter] = useState({
     statuses: [],
     groups: [],
     geofences: [],
   });
+
+  /*
+   * دسته فیلتر فعال و وضعیت باز/بسته ستون فیلترها در سطح صفحه اصلی نگه داشته
+   * می‌شوند تا علاوه بر جدول سایدبار، روی نمایش دستگاه‌ها روی نقشه نیز اعمال
+   * شوند (requirement #3) و دکمه فیلترهای نوار ابزار بتواند ستون فیلترها را
+   * باز و بسته کند (requirement #4).
+   */
+  const [category, setCategory] = usePersistedState('deviceListCategory', 'all');
+  const [filtersOpen, setFiltersOpen] = usePersistedState('deviceListFiltersOpen', true);
 
   const [devicesOpen, setDevicesOpen] = useState(desktop);
   const [eventsOpen, setEventsOpen] = useState(false);
@@ -153,7 +162,11 @@ const MainPage = () => {
     }
   }, [desktop, mapOnSelect, selectedDeviceId]);
 
-  useFilter('', filter, '', false, positions, setFilteredDevices, setFilteredPositions);
+  /*
+   * فیلتر دسته rail روی دستگاه‌ها و موقعیت‌های نقشه اعمال می‌شود (requirement
+   * #3): با انتخاب هر فیلتر، نقشه نیز فقط دستگاه‌های منطبق را نشان می‌دهد.
+   */
+  useFilter('', filter, '', true, positions, setFilteredDevices, setFilteredPositions, category);
 
   return (
     <div className={classes.root}>
@@ -175,7 +188,12 @@ const MainPage = () => {
       <div className={cx(classes.sidebar, desktop && !devicesOpen && classes.sidebarClosed)}>
         {!features.disableDeviceList && (
           <Paper square elevation={3} className={classes.header}>
-            <MainToolbar onToggleDevices={() => setDevicesOpen((value) => !value)} />
+            <MainToolbar
+              onToggleDevices={() => setDevicesOpen((value) => !value)}
+              onToggleFilters={() => setFiltersOpen((value) => !value)}
+              filtersOpen={filtersOpen}
+              filterActive={category !== 'all'}
+            />
           </Paper>
         )}
         <div className={classes.middle}>
@@ -198,7 +216,13 @@ const MainPage = () => {
                 !desktop && !devicesOpen && classes.contentListClosed,
               )}
             >
-              <DeviceTable devices={filteredDevices} />
+              <DeviceTable
+                devices={filteredDevices}
+                category={category}
+                onCategoryChange={setCategory}
+                filtersOpen={filtersOpen}
+                onFiltersToggle={setFiltersOpen}
+              />
             </Paper>
           )}
         </div>

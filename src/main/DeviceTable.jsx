@@ -15,22 +15,20 @@ import {
   TableHead,
   TableRow,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import CloseIcon from '@mui/icons-material/Close';
-import FilterListIcon from '@mui/icons-material/FilterList';
 import { devicesActions, sessionActions } from '../store';
 import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { formatDeviceStatus, getDeviceStatusColor } from '../common/util/formatter';
 import { useAdministrator } from '../common/util/permissions';
 import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
-import usePersistedState from '../common/util/usePersistedState';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import {
   deviceCategoryKeys,
+  deviceCategoryColorKeys,
   deviceCategoryCounts,
   categoryMatches,
   deviceStatusKeys,
@@ -64,7 +62,13 @@ const SEARCHABLE_COLUMNS = [
  *
  * ستون فیلترها (rail) در چیدمان RTL به‌عنوان اولین فرزند flex پیش از پنل جدول
  * رندر می‌شود تا در سمت راست جدول و قبل از ستون «ردیف» و بقیه ستون‌ها قرار
- * بگیرد (requirement #4).
+ * بگیرد (requirement #4). باز و بسته کردن ستون فیلترها از طریق آیکن فیلترهای
+ * نوار ابزار (MainToolbar) انجام می‌شود؛ به همین دلیل دکمه شناور داخلی حذف
+ * شده است.
+ *
+ * دکمه‌های فیلتر بر اساس وضعیتی که نشان می‌دهند رنگ می‌گیرند (requirement #2):
+ * نقطه رنگی هر دکمه همیشه با رنگ وضعیت متناظر (هماهنگ با ستون «وضعیت» جدول)
+ * نمایش داده می‌شود و با انتخاب فیلتر، کل دکمه با همان رنگ پر می‌شود.
  *
  * وقتی ستون فیلترها (rail) بسته می‌شود، جدول و ردیف صفحه‌بندی با کلاس‌های
  * tableExpanded و footerTableExpanded تمام عرض آزادشده را اشغال می‌کنند تا
@@ -237,13 +241,26 @@ const useStyles = makeStyles()((theme) => ({
       backgroundColor: theme.palette.action.hover,
     },
   },
+  /*
+   * دکمه فیلتر انتخاب‌شده (requirement #2): رنگ پس‌زمینه و حاشیه بر اساس رنگ
+   * وضعیت متناظر به‌صورت inline روی هر دکمه اعمال می‌شود؛ این کلاس فقط رنگ متن
+   * و برچسب تعداد را سفید می‌کند.
+   */
   railButtonSelected: {
-    backgroundColor: theme.palette.primary.main,
-    borderColor: theme.palette.primary.main,
-    color: theme.palette.primary.contrastText,
-    '&:hover': {
-      backgroundColor: theme.palette.primary.dark,
-    },
+    color: '#FFFFFF',
+  },
+  railLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.75),
+    minWidth: 0,
+  },
+  /* نقطه رنگی متناظر با وضعیت فیلتر؛ رنگ نهایی به‌صورت inline تنظیم می‌شود */
+  railDot: {
+    width: 8,
+    height: 8,
+    borderRadius: '50%',
+    flexShrink: 0,
   },
   railCount: {
     fontSize: '0.68rem',
@@ -253,21 +270,14 @@ const useStyles = makeStyles()((theme) => ({
     padding: theme.spacing(0.1, 0.75),
   },
   railCountSelected: {
-    backgroundColor: theme.palette.primary.contrastText,
-    color: theme.palette.primary.main,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    color: '#FFFFFF',
   },
   chipsRow: {
     display: 'flex',
     flexWrap: 'wrap',
     gap: theme.spacing(0.75),
     padding: theme.spacing(1),
-  },
-  railToggle: {
-    position: 'absolute',
-    top: theme.spacing(0.5),
-    /* rail در سمت آغازین (راست در RTL) جدول است؛ دکمه بازگشایی هم همان‌جا */
-    insetInlineStart: theme.spacing(0.5),
-    zIndex: 2,
   },
   footerTable: {
     borderTop: `1px solid ${theme.palette.divider}`,
@@ -292,7 +302,7 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-const DeviceTable = ({ devices }) => {
+const DeviceTable = ({ devices, category, onCategoryChange, filtersOpen, onFiltersToggle }) => {
   const { classes, cx } = useStyles();
   const dispatch = useDispatch();
   const t = useTranslation();
@@ -324,12 +334,11 @@ const DeviceTable = ({ devices }) => {
     [dispatch],
   );
 
-  const [category, setCategory] = usePersistedState('deviceListCategory', 'all');
-  const [filtersOpen, setFiltersOpen] = usePersistedState('deviceListFiltersOpen', true);
   /*
-   * ستون فیلترها فقط در دسکتاپ نمایش داده می‌شود و در سمت راست جدول (پیش از
-   * ستون ردیف) قرار دارد؛ تا زمانی که بسته است جدول تمام فضای آزادشده را
-   * اشغال می‌کند و با باز شدن دوباره فیلترها به عرض قبلی (40vw) بازمی‌گردد.
+   * دسته فیلتر فعال و وضعیت باز/بسته ستون فیلترها در صفحه اصلی (MainPage)
+   * نگه داشته می‌شوند تا فیلتر انتخابی علاوه بر جدول، روی نقشه نیز اعمال شود
+   * (requirement #3) و آیکن فیلترهای نوار ابزار بتواند ستون فیلترها را باز و
+   * بسته کند (requirement #4).
    */
   const expandTable = !tablet && !filtersOpen;
   const [columnSearch, setColumnSearch] = useState({
@@ -397,14 +406,24 @@ const DeviceTable = ({ devices }) => {
 
   const renderCategoryButton = (key) => {
     const selected = category === key;
+    /*
+     * رنگ دکمه فیلتر بر اساس وضعیت متناظر آن (requirement #2)؛ هماهنگ با رنگ
+     * نقطه ستون «وضعیت» جدول (getDeviceStatusColor).
+     */
+    const mainColor =
+      theme.palette[deviceCategoryColorKeys[key]]?.main || theme.palette.primary.main;
     return (
       <button
         key={key}
         type="button"
         className={`${classes.railButton} ${selected ? classes.railButtonSelected : ''}`}
-        onClick={() => setCategory(key)}
+        style={selected ? { backgroundColor: mainColor, borderColor: mainColor } : undefined}
+        onClick={() => onCategoryChange(key)}
       >
-        <span>{t(CATEGORY_TRANSLATIONS[key])}</span>
+        <span className={classes.railLabel}>
+          <span className={classes.railDot} style={{ backgroundColor: mainColor }} />
+          <span>{t(CATEGORY_TRANSLATIONS[key])}</span>
+        </span>
         <span className={`${classes.railCount} ${selected ? classes.railCountSelected : ''}`}>
           {counts[key]}
         </span>
@@ -412,52 +431,48 @@ const DeviceTable = ({ devices }) => {
     );
   };
 
-  const renderCategoryChip = (key) => (
-    <Chip
-      key={key}
-      className={classes.chip}
-      color={category === key ? 'primary' : 'default'}
-      label={`${t(CATEGORY_TRANSLATIONS[key])} (${counts[key]})`}
-      onClick={() => setCategory(key)}
-      size="small"
-    />
-  );
+  const renderCategoryChip = (key) => {
+    const mainColor =
+      theme.palette[deviceCategoryColorKeys[key]]?.main || theme.palette.primary.main;
+    return (
+      <Chip
+        key={key}
+        className={classes.chip}
+        color={category === key ? 'primary' : 'default'}
+        label={`${t(CATEGORY_TRANSLATIONS[key])} (${counts[key]})`}
+        onClick={() => onCategoryChange(key)}
+        size="small"
+        icon={<span className={classes.railDot} style={{ backgroundColor: mainColor }} />}
+      />
+    );
+  };
 
   return (
     <Box className={classes.root}>
-      {tablet && (
+      {/*
+       * در حالت موبایل/تبلت به‌جای ستون فیلترها، چیپ‌های فیلتر نمایش داده
+       * می‌شوند؛ نمایش آن‌ها نیز تابع وضعیت باز/بسته فیلترهاست تا آیکن فیلتر
+       * نوار ابزار در موبایل هم کارساز باشد (requirement #4).
+       */}
+      {tablet && filtersOpen && (
         <Box className={classes.chipsRow}>{deviceCategoryKeys.map(renderCategoryChip)}</Box>
       )}
       {/*
        * ستون فیلترها پیش از پنل جدول رندر می‌شود؛ در چیدمان RTL اولین فرزند
        * flex در سمت راست قرار می‌گیرد، بنابراین rail دقیقاً در سمت راست جدول
        * و قبل از ستون «ردیف» و ستون‌های بعدی دیده می‌شود (requirement #4).
+       * باز و بسته کردن آن از طریق آیکن فیلترهای نوار ابزار انجام می‌شود.
        */}
-      {!tablet && (
-        <>
-          {filtersOpen && (
-            <Paper className={classes.rail} elevation={0}>
-              <Box className={classes.railTitle}>
-                <Typography variant="subtitle2">{t('deviceListFilters')}</Typography>
-                <IconButton size="small" onClick={() => setFiltersOpen(false)}>
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </Box>
-              {deviceCategoryKeys.map(renderCategoryButton)}
-            </Paper>
-          )}
-          {!filtersOpen && (
-            <Tooltip title={t('deviceListShowFilters')} placement="right">
-              <IconButton
-                className={classes.railToggle}
-                onClick={() => setFiltersOpen(true)}
-                size="small"
-              >
-                <FilterListIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          )}
-        </>
+      {!tablet && filtersOpen && (
+        <Paper className={classes.rail} elevation={0}>
+          <Box className={classes.railTitle}>
+            <Typography variant="subtitle2">{t('deviceListFilters')}</Typography>
+            <IconButton size="small" onClick={() => onFiltersToggle(false)}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </Box>
+          {deviceCategoryKeys.map(renderCategoryButton)}
+        </Paper>
       )}
       <Box className={classes.tablePane}>
         <Box className={classes.tableScroll}>

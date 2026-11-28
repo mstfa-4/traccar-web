@@ -1,8 +1,15 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import dayjs from 'dayjs';
-import { resolveDeviceStatus } from './deviceCategories';
+import { resolveDeviceStatus, categoryMatches } from './deviceCategories';
 
+/*
+ * فیلتر سراسری لیست دستگاه‌ها و نقشه (requirement #3):
+ * علاوه بر فیلترهای قبلی (وضعیت/گروه/جیوفنس)، دسته انتخاب‌شده در ستون فیلترها
+ * (rail) نیز روی نتایج اعمال می‌شود. با filterMap=true موقعیت‌های ارسالی به
+ * نقشه فقط شامل دستگاه‌های منطبق با فیلتر دسته خواهند بود، بنابراین انتخاب هر
+ * فیلتر در ستون فیلترها، دستگاه‌های نمایش داده‌شده روی نقشه را هم فیلتر می‌کند.
+ */
 export default (
   keyword,
   filter,
@@ -11,6 +18,7 @@ export default (
   positions,
   setFilteredDevices,
   setFilteredPositions,
+  category = 'all',
 ) => {
   const groups = useSelector((state) => state.groups.items);
   const devices = useSelector((state) => state.devices.items);
@@ -28,7 +36,9 @@ export default (
 
     const nowMs = Date.now();
     const filtered = Object.values(devices)
-      // فیلتر وضعیت بر اساس وضعیت یکپارچه دستگاه (requirement #3)
+      // فیلتر دسته‌بندی ستون فیلترها (rail) — روی جدول و نقشه اعمال می‌شود
+      .filter((device) => categoryMatches(device, positions[device.id], category, nowMs))
+      // فیلتر وضعیت بر اساس وضعیت یکپارچه دستگاه
       .filter(
         (device) =>
           !filter.statuses.length ||
@@ -74,6 +84,7 @@ export default (
     filter,
     filterSort,
     filterMap,
+    category,
     groups,
     devices,
     positions,
