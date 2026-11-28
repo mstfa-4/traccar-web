@@ -27,6 +27,7 @@ import { useTranslation } from './LocalizationProvider';
 import RemoveDialog from './RemoveDialog';
 import PositionValue from './PositionValue';
 import { useDeviceReadonly, useRestriction } from '../util/permissions';
+import { useReportDisabled } from '../util/reportPermissions';
 import usePositionAttributes from '../attributes/usePositionAttributes';
 import { devicesActions } from '../../store';
 import { useCatch, useCatchCallback } from '../../reactHelper';
@@ -129,6 +130,7 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
 
   const readonly = useRestriction('readonly');
   const deviceReadonly = useDeviceReadonly();
+  const replayDisabled = useReportDisabled('replay');
 
   const shareDisabled = useSelector((state) => state.session.server.attributes.disableShare);
   const user = useSelector((state) => state.session.user);
@@ -246,14 +248,16 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
                     <PendingIcon />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title={t('reportReplay')}>
-                  <IconButton
-                    onClick={() => navigate(`/replay?deviceId=${deviceId}`)}
-                    disabled={disableActions || !position}
-                  >
-                    <RouteIcon />
-                  </IconButton>
-                </Tooltip>
+                {!replayDisabled && (
+                  <Tooltip title={t('reportReplay')}>
+                    <IconButton
+                      onClick={() => navigate(`/replay?deviceId=${deviceId}`)}
+                      disabled={disableActions || !position}
+                    >
+                      <RouteIcon />
+                    </IconButton>
+                  </Tooltip>
+                )}
                 <Tooltip title={t('commandTitle')}>
                   <IconButton
                     onClick={() => navigate(`/settings/device/${deviceId}/command`)}

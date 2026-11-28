@@ -135,7 +135,7 @@ const EventReportPage = () => {
         );
         const positionsMap = {};
         if (positionIds.length > 0) {
-          const positionsQuery = new URLSearchParams();
+          const positionsQuery = new URLSearchParams({ reportType: 'events' });
           positionIds.slice(0, 128).forEach((id) => positionsQuery.append('id', id));
           const positionsResponse = await fetchOrThrow(
             `api/positions?${positionsQuery.toString()}`,

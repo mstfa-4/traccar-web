@@ -72,7 +72,7 @@ const PositionsReportPage = () => {
 
   const onShow = useCatchCallback(
     async ({ deviceIds, from, to }) => {
-      const query = new URLSearchParams({ from, to });
+      const query = new URLSearchParams({ from, to, reportType: 'route' });
       if (geofenceId) {
         query.append('geofenceId', geofenceId);
       }
@@ -111,7 +111,7 @@ const PositionsReportPage = () => {
   );
 
   const onExport = useCatch(async ({ deviceIds, from, to, format }) => {
-    const query = new URLSearchParams({ from, to });
+    const query = new URLSearchParams({ from, to, reportType: 'route' });
     if (geofenceId) {
       query.append('geofenceId', geofenceId);
     }

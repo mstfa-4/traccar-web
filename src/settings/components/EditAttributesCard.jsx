@@ -83,6 +83,7 @@ const EditAttributesCard = ({ attributes, setAttributes, definitions, focusAttri
       'altitudeUnit',
       'volumeUnit',
       'timezone',
+      'disabledReports',
     ];
     Object.keys(attributes || [])
       .filter((key) => !excludeAttributes.includes(key))

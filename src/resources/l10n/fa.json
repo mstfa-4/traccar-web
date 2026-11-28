@@ -217,6 +217,7 @@
   "userDeviceReadonly": "دستگاه فقط خواندنی",
   "userLimitCommands": "محدود کردن دستورها",
   "userDisableReports": "غیرفعال کردن گزارش‌ها",
+  "userReportPermissions": "مجوز گزارش‌ها",
   "userFixedEmail": "عدم تغییر ایمیل",
   "userToken": "توکن",
   "userRevokeToken": "لغو اعتبار توکن",

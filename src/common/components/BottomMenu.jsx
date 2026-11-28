@@ -19,6 +19,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import { sessionActions } from '../../store';
 import { useTranslation } from './LocalizationProvider';
 import { useRestriction } from '../util/permissions';
+import { useFirstEnabledReport } from '../util/reportPermissions';
 import { nativePostMessage } from './NativeInterface';
 
 const BottomMenu = () => {
@@ -29,6 +30,7 @@ const BottomMenu = () => {
 
   const readonly = useRestriction('readonly');
   const disableReports = useRestriction('disableReports');
+  const firstReport = useFirstEnabledReport();
   const devices = useSelector((state) => state.devices.items);
   const user = useSelector((state) => state.session.user);
   const socket = useSelector((state) => state.session.socket);
@@ -46,7 +48,7 @@ const BottomMenu = () => {
     if (location.pathname.startsWith('/settings')) {
       return 'settings';
     }
-    if (location.pathname.startsWith('/reports')) {
+    if (location.pathname.startsWith('/reports') || location.pathname === '/replay') {
       return 'reports';
     }
     if (location.pathname === '/') {
@@ -102,6 +104,9 @@ const BottomMenu = () => {
         navigate('/');
         break;
       case 'reports': {
+        if (firstReport == null) {
+          break;
+        }
         let id = selectedDeviceId;
         if (id == null) {
           const deviceIds = Object.keys(devices);
@@ -111,9 +116,9 @@ const BottomMenu = () => {
         }
 
         if (id != null) {
-          navigate(`/reports/combined?deviceId=${id}`);
+          navigate(`${firstReport.path}?deviceId=${id}`);
         } else {
-          navigate('/reports/combined');
+          navigate(firstReport.path);
         }
         break;
       }
@@ -143,7 +148,7 @@ const BottomMenu = () => {
           }
           value="map"
         />
-        {!disableReports && (
+        {!disableReports && firstReport != null && (
           <BottomNavigationAction
             label={t('reportTitle')}
             icon={<DescriptionIcon />}

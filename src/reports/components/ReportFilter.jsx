@@ -9,6 +9,7 @@ import SplitButton from '../../common/components/SplitButton';
 import SelectField from '../../common/components/SelectField';
 import JalaliDateTimeField from '../../common/components/JalaliDateTimeField';
 import { useRestriction } from '../../common/util/permissions';
+import { useReportDisabled } from '../../common/util/reportPermissions';
 import { deviceEquality } from '../../common/util/deviceEquality';
 import { reportsActions } from '../../store';
 
@@ -61,6 +62,7 @@ const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, load
   const [searchParams, setSearchParams] = useSearchParams();
 
   const readonly = useRestriction('readonly');
+  const scheduledDisabled = useReportDisabled('scheduled');
 
   const devices = useSelector((state) => state.devices.items, deviceEquality(['id', 'name']));
   const groups = useSelector((state) => state.groups.items);
@@ -126,7 +128,7 @@ const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, load
       });
       result.print = t('reportPrint');
     }
-    if (onSchedule && !readonly) {
+    if (onSchedule && !readonly && !scheduledDisabled) {
       result.schedule = t('reportSchedule');
     }
     return result;

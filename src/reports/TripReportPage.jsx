@@ -33,6 +33,7 @@ import MapMarkers from '../map/MapMarkers';
 import MapCamera from '../map/MapCamera';
 import MapGeofence from '../map/MapGeofence';
 import scheduleReport from './common/scheduleReport';
+import { useReportDisabled } from '../common/util/reportPermissions';
 import MapScale from '../map/MapScale';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
@@ -66,6 +67,7 @@ const TripReportPage = () => {
   const { classes } = useReportStyles();
   const t = useTranslation();
   const theme = useTheme();
+  const replayDisabled = useReportDisabled('replay');
 
   const devices = useSelector((state) => state.devices.items, deviceEquality(['id', 'name']));
 
@@ -112,6 +114,7 @@ const TripReportPage = () => {
           deviceId: selectedItem.deviceId,
           from: selectedItem.startTime,
           to: selectedItem.endTime,
+          reportType: 'trips',
         });
         const response = await fetchOrThrow(`api/reports/route?${query.toString()}`, {
           headers: { Accept: 'application/json' },
@@ -308,9 +311,11 @@ const TripReportPage = () => {
                             <LocationSearchingIcon fontSize="small" />
                           </IconButton>
                         )}
-                        <IconButton size="small" onClick={() => navigateToReplay(item)}>
-                          <RouteIcon fontSize="small" />
-                        </IconButton>
+                        {!replayDisabled && (
+                          <IconButton size="small" onClick={() => navigateToReplay(item)}>
+                            <RouteIcon fontSize="small" />
+                          </IconButton>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>{devices[item.deviceId].name}</TableCell>

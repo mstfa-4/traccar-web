@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import MainPage from './main/MainPage';
 import App from './App';
@@ -9,6 +9,7 @@ import { devicesActions } from './store';
 import { generateLoginToken } from './common/components/NativeInterface';
 import { useLocalization } from './common/components/LocalizationProvider';
 import fetchOrThrow from './common/util/fetchOrThrow';
+import { useReportDisabled } from './common/util/reportPermissions';
 import UpdateController from './UpdateController';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
@@ -67,6 +68,19 @@ const EmulatorPage = lazy(() => import('./other/EmulatorPage'));
 const StreamPage = lazy(() => import('./other/StreamPage'));
 const AuditPage = lazy(() => import('./reports/AuditPage'));
 const BackupsPage = lazy(() => import('./settings/BackupsPage'));
+
+/*
+ * Guards a report route: if the report type is disabled for the current user
+ * through the per-user report permissions, the page is not rendered and the
+ * user is redirected to the main page.
+ */
+const ReportRoute = ({ reportKey, children }) => {
+  const disabled = useReportDisabled(reportKey);
+  if (disabled) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+};
 
 const Navigation = () => {
   const dispatch = useDispatch();
@@ -144,7 +158,14 @@ const Navigation = () => {
           <Route path="position/:id" element={<PositionPage />} />
           <Route path="network/:positionId" element={<NetworkPage />} />
           <Route path="event/:id" element={<EventPage />} />
-          <Route path="replay" element={<ReplayPage />} />
+          <Route
+            path="replay"
+            element={
+              <ReportRoute reportKey="replay">
+                <ReplayPage />
+              </ReportRoute>
+            }
+          />
           <Route path="geofences" element={<GeofencesPage />} />
           <Route path="emulator" element={<EmulatorPage />} />
           <Route path="stream" element={<StreamPage />} />
@@ -195,19 +216,110 @@ const Navigation = () => {
           </Route>
 
           <Route path="reports">
-            <Route path="combined" element={<CombinedReportPage />} />
-            <Route path="chart" element={<ChartReportPage />} />
-            <Route path="events" element={<EventReportPage />} />
-            <Route path="geofences" element={<GeofenceReportPage />} />
-            <Route path="route" element={<PositionsReportPage />} />
-            <Route path="stops" element={<StopReportPage />} />
-            <Route path="summary" element={<SummaryReportPage />} />
-            <Route path="trips" element={<TripReportPage />} />
-            <Route path="scheduled" element={<ScheduledPage />} />
-            <Route path="statistics" element={<StatisticsPage />} />
-            <Route path="device-statistics" element={<DeviceStatisticsPage />} />
-            <Route path="audit" element={<AuditPage />} />
-            <Route path="logs" element={<LogsPage />} />
+            <Route
+              path="combined"
+              element={
+                <ReportRoute reportKey="combined">
+                  <CombinedReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="chart"
+              element={
+                <ReportRoute reportKey="chart">
+                  <ChartReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="events"
+              element={
+                <ReportRoute reportKey="events">
+                  <EventReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="geofences"
+              element={
+                <ReportRoute reportKey="geofences">
+                  <GeofenceReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="route"
+              element={
+                <ReportRoute reportKey="route">
+                  <PositionsReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="stops"
+              element={
+                <ReportRoute reportKey="stops">
+                  <StopReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="summary"
+              element={
+                <ReportRoute reportKey="summary">
+                  <SummaryReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="trips"
+              element={
+                <ReportRoute reportKey="trips">
+                  <TripReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="scheduled"
+              element={
+                <ReportRoute reportKey="scheduled">
+                  <ScheduledPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="statistics"
+              element={
+                <ReportRoute reportKey="statistics">
+                  <StatisticsPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="device-statistics"
+              element={
+                <ReportRoute reportKey="statistics">
+                  <DeviceStatisticsPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="audit"
+              element={
+                <ReportRoute reportKey="audit">
+                  <AuditPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="logs"
+              element={
+                <ReportRoute reportKey="logs">
+                  <LogsPage />
+                </ReportRoute>
+              }
+            />
           </Route>
         </Route>
       </Routes>

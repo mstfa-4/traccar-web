@@ -150,7 +150,7 @@ const ReplayPage = () => {
       const deviceId = deviceIds.find(() => true);
       setLoading(true);
       setSelectedDeviceId(deviceId);
-      const query = new URLSearchParams({ deviceId, from, to });
+      const query = new URLSearchParams({ deviceId, from, to, reportType: 'replay' });
       try {
         const response = await fetchOrThrow(`api/positions?${query.toString()}`);
         setIndex(0);
@@ -168,7 +168,12 @@ const ReplayPage = () => {
   );
 
   const handleDownload = () => {
-    const query = new URLSearchParams({ deviceId: selectedDeviceId, from, to });
+    const query = new URLSearchParams({
+      deviceId: selectedDeviceId,
+      from,
+      to,
+      reportType: 'replay',
+    });
     window.location.assign(`api/positions/kml?${query.toString()}`);
   };
 

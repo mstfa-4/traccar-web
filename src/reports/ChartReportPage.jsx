@@ -76,7 +76,7 @@ const ChartReportPage = () => {
 
   const onShow = useCatchCallback(
     async ({ deviceIds, from, to }) => {
-      const query = new URLSearchParams({ from, to });
+      const query = new URLSearchParams({ from, to, reportType: 'chart' });
       deviceIds.forEach((deviceId) => query.append('deviceId', deviceId));
       setLoading(true);
       try {
