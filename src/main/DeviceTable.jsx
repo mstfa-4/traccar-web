@@ -62,6 +62,10 @@ const SEARCHABLE_COLUMNS = [
  * آن توزیع شود (requirement #2) و محتوای طولانی به خط بعدی منتقل شود.
  * در نمایشگرهای موبایل/تبلت (زیر md) جدول به‌صورت تمام‌عرض باقی می‌ماند.
  *
+ * ستون فیلترها (rail) در چیدمان RTL به‌عنوان اولین فرزند flex پیش از پنل جدول
+ * رندر می‌شود تا در سمت راست جدول و قبل از ستون «ردیف» و بقیه ستون‌ها قرار
+ * بگیرد (requirement #4).
+ *
  * وقتی ستون فیلترها (rail) بسته می‌شود، جدول و ردیف صفحه‌بندی با کلاس‌های
  * tableExpanded و footerTableExpanded تمام عرض آزادشده را اشغال می‌کنند تا
  * فضای خالی باقی نماند؛ با باز شدن دوباره فیلترها، عرض به 40vw برمی‌گردد.
@@ -202,7 +206,8 @@ const useStyles = makeStyles()((theme) => ({
     flexDirection: 'column',
     gap: theme.spacing(0.5),
     padding: theme.spacing(1),
-    marginInlineStart: theme.spacing(1),
+    /* فاصله rail تا جدول در سمت پایانی (چپ در RTL) آن ایجاد می‌شود */
+    marginInlineEnd: theme.spacing(1),
     borderRadius: theme.shape.borderRadius,
     overflow: 'auto',
   },
@@ -260,7 +265,8 @@ const useStyles = makeStyles()((theme) => ({
   railToggle: {
     position: 'absolute',
     top: theme.spacing(0.5),
-    insetInlineEnd: theme.spacing(0.5),
+    /* rail در سمت آغازین (راست در RTL) جدول است؛ دکمه بازگشایی هم همان‌جا */
+    insetInlineStart: theme.spacing(0.5),
     zIndex: 2,
   },
   footerTable: {
@@ -321,9 +327,9 @@ const DeviceTable = ({ devices }) => {
   const [category, setCategory] = usePersistedState('deviceListCategory', 'all');
   const [filtersOpen, setFiltersOpen] = usePersistedState('deviceListFiltersOpen', true);
   /*
-   * ستون فیلترها فقط در دسکتاپ نمایش داده می‌شود؛ تا زمانی که بسته است جدول
-   * تمام فضای آزادشده را اشغال می‌کند (requirement: عرض جدول در حالت بسته بودن
-   * فیلترها) و با باز شدن دوباره فیلترها به عرض قبلی (40vw) بازمی‌گردد.
+   * ستون فیلترها فقط در دسکتاپ نمایش داده می‌شود و در سمت راست جدول (پیش از
+   * ستون ردیف) قرار دارد؛ تا زمانی که بسته است جدول تمام فضای آزادشده را
+   * اشغال می‌کند و با باز شدن دوباره فیلترها به عرض قبلی (40vw) بازمی‌گردد.
    */
   const expandTable = !tablet && !filtersOpen;
   const [columnSearch, setColumnSearch] = useState({
@@ -421,6 +427,37 @@ const DeviceTable = ({ devices }) => {
     <Box className={classes.root}>
       {tablet && (
         <Box className={classes.chipsRow}>{deviceCategoryKeys.map(renderCategoryChip)}</Box>
+      )}
+      {/*
+       * ستون فیلترها پیش از پنل جدول رندر می‌شود؛ در چیدمان RTL اولین فرزند
+       * flex در سمت راست قرار می‌گیرد، بنابراین rail دقیقاً در سمت راست جدول
+       * و قبل از ستون «ردیف» و ستون‌های بعدی دیده می‌شود (requirement #4).
+       */}
+      {!tablet && (
+        <>
+          {filtersOpen && (
+            <Paper className={classes.rail} elevation={0}>
+              <Box className={classes.railTitle}>
+                <Typography variant="subtitle2">{t('deviceListFilters')}</Typography>
+                <IconButton size="small" onClick={() => setFiltersOpen(false)}>
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </Box>
+              {deviceCategoryKeys.map(renderCategoryButton)}
+            </Paper>
+          )}
+          {!filtersOpen && (
+            <Tooltip title={t('deviceListShowFilters')} placement="right">
+              <IconButton
+                className={classes.railToggle}
+                onClick={() => setFiltersOpen(true)}
+                size="small"
+              >
+                <FilterListIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </>
       )}
       <Box className={classes.tablePane}>
         <Box className={classes.tableScroll}>
@@ -550,32 +587,6 @@ const DeviceTable = ({ devices }) => {
           </tfoot>
         </Table>
       </Box>
-      {!tablet && (
-        <>
-          {filtersOpen && (
-            <Paper className={classes.rail} elevation={0}>
-              <Box className={classes.railTitle}>
-                <Typography variant="subtitle2">{t('deviceListFilters')}</Typography>
-                <IconButton size="small" onClick={() => setFiltersOpen(false)}>
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </Box>
-              {deviceCategoryKeys.map(renderCategoryButton)}
-            </Paper>
-          )}
-          {!filtersOpen && (
-            <Tooltip title={t('deviceListShowFilters')} placement="left">
-              <IconButton
-                className={classes.railToggle}
-                onClick={() => setFiltersOpen(true)}
-                size="small"
-              >
-                <FilterListIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          )}
-        </>
-      )}
     </Box>
   );
 };

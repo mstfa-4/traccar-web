@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useMediaQuery, Button, TextField, Link, Alert, IconButton, Tooltip } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import VpnLockIcon from '@mui/icons-material/VpnLock';
-import QrCode2Icon from '@mui/icons-material/QrCode2';
 import { useTheme } from '@mui/material/styles';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -22,7 +21,6 @@ import {
 } from '../common/components/NativeInterface';
 import LogoImage from './LogoImage';
 import { useCatch } from '../reactHelper';
-import ServerQrCodeDialog from '../common/components/ServerQrCodeDialog';
 import PasswordField from '../common/components/PasswordField';
 
 /*
@@ -78,7 +76,6 @@ const LoginPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [code, setCode] = useState('');
   const [showServerTooltip, setShowServerTooltip] = useState(false);
-  const [showQr, setShowQr] = useState(false);
 
   const registrationEnabled = useSelector((state) => state.session.server.registration);
   const changeEnabled = useSelector((state) => !state.session.server.attributes.disableChange);
@@ -214,11 +211,6 @@ const LoginPage = () => {
             </Tooltip>
           </IconButton>
         )}
-        {!nativeEnvironment && (
-          <IconButton color="primary" onClick={() => setShowQr(true)}>
-            <QrCode2Icon />
-          </IconButton>
-        )}
       </div>
       <div className={classes.container}>
         {!!blockError && (
@@ -312,7 +304,6 @@ const LoginPage = () => {
           </div>
         )}
       </div>
-      <ServerQrCodeDialog open={showQr} onClose={() => setShowQr(false)} />
     </LoginLayout>
   );
 };

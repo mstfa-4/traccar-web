@@ -145,28 +145,43 @@ const getPlatformBackgrounds = () => {
 };
 
 /*
- * تنظیمات «تنظیمات login» (requirement #3، #4 و #5):
+ * تنظیمات «تنظیمات صفحه ورود»:
  *
- *   login.sidebar                    نمایش/عدم نمایش سایدبار صفحه ورود (سوییچ)
- *   login.paper.windows.file         پیش‌زمینه Paper نسخه دسکتاپ
- *   login.paper.mobile.file          پیش‌زمینه Paper نسخه موبایل
- *   login.sidebar.windows.file       پیش‌زمینه سایدبار نسخه دسکتاپ
- *   login.sidebar.mobile.file        پیش‌زمینه سایدبار نسخه موبایل
+ *   login.sidebar                        نمایش/عدم نمایش سایدبار صفحه ورود (سوییچ)
+ *   login.<target>.<platform>.type       نوع پس‌زمینه: «file» یا «gradient»
+ *   login.<target>.<platform>.file       نام فایل پس‌زمینه (PNG/JPG/GIF/MP4)
+ *   login.<target>.<platform>.gradient   رشته‌ی گرادیانت CSS اعتبارسنجی‌شده
+ *
+ *   target: «paper» (فرم ورود) یا «sidebar»؛ platform: «windows» یا «mobile»
  *
  * مقادیر از ویژگی‌های عمومی سرور (api/server) که پیش از ورود هم در دسترس است
- * خوانده می‌شوند (ServerProvider). اگر فایلی توسط مدیر انتخاب نشده باشد، همان
- * تصاویر پیش‌فرض باندل‌شده (loginImages) استفاده می‌شود. فایل‌های MP4 به‌صورت
- * ویدیوی پس‌زمینه (بدون صدا، تکرارشونده) رندر می‌شوند و سایر فرمت‌ها
- * (PNG/JPG/GIF) به‌صورت تصویر پس‌زمینه.
+ * خوانده می‌شوند (ServerProvider). در حالت گرادیانت، رشته‌ی ذخیره‌شده فقط در
+ * صورت مطابقت کامل با قالب ساخته‌شده توسط ویرایشگر کارت تنظیمات اعمال می‌شود؛
+ * در غیر این صورت مثل قبل فایل انتخابی یا تصاویر پیش‌فرض باندل‌شده استفاده
+ * می‌شود. فایل‌های MP4 به‌صورت ویدیوی پس‌زمینه (بدون صدا، تکرارشونده) رندر
+ * می‌شوند و سایر فرمت‌ها (PNG/JPG/GIF) به‌صورت تصویر پس‌زمینه.
  */
 
 const isVideoFile = (name) => /\.mp4$/i.test(String(name || ''));
 
 const loginFileUrl = (name) => `api/server/login/${encodeURIComponent(name)}`;
 
+const GRADIENT_PATTERN =
+  /^linear-gradient\(-?\d{1,3}deg,\s*#[0-9a-f]{6}\s+0%,\s*#[0-9a-f]{6}\s+100%\)$/i;
+
 const getServerBackgroundFile = (attributes, target, platform) => {
   const name = attributes?.[`login.${target}.${platform}.file`];
   return typeof name === 'string' && name ? name : null;
+};
+
+/* گرادیانت فقط در حالت «gradient» و فقط با قالب معتبر برگردانده می‌شود. */
+const getServerBackgroundGradient = (attributes, target, platform) => {
+  if (attributes?.[`login.${target}.${platform}.type`] !== 'gradient') {
+    return null;
+  }
+  const value = attributes?.[`login.${target}.${platform}.gradient`];
+  const gradient = typeof value === 'string' ? value.trim() : '';
+  return gradient && GRADIENT_PATTERN.test(gradient) ? gradient : null;
 };
 
 const isSidebarSettingEnabled = (attributes) =>
@@ -189,6 +204,10 @@ const LoginLayout = ({ children }) => {
   const paperFile = getServerBackgroundFile(serverAttributes, 'paper', platform);
   const sidebarFile = getServerBackgroundFile(serverAttributes, 'sidebar', platform);
 
+  // گرادیانت انتخابی مدیر (در صورت فعال بودن حالت گرادیانت برای همان بخش/پلتفرم)
+  const paperGradient = getServerBackgroundGradient(serverAttributes, 'paper', platform);
+  const sidebarGradient = getServerBackgroundGradient(serverAttributes, 'sidebar', platform);
+
   const paperFallback = staticBackgrounds.paper;
   const sidebarFallback = staticBackgrounds.sidebar;
 
@@ -202,22 +221,28 @@ const LoginLayout = ({ children }) => {
         }
       : undefined;
 
-  // پیش‌زمینه Paper: فایل انتخابی مدیر (تصویر یا ویدیو) یا تصویر پیش‌فرض باندل‌شده
-  const paperBackgroundStyle =
-    paperFile && !isVideoFile(paperFile)
+  // پیش‌زمینه Paper: گرادیانت انتخابی مدیر (اولویت با حالت گرادیانت) یا فایل
+  // تصویر/ویدیو یا تصویر پیش‌فرض باندل‌شده
+  const paperBackgroundStyle = paperGradient
+    ? { background: paperGradient }
+    : paperFile && !isVideoFile(paperFile)
       ? backgroundImageStyle(loginFileUrl(paperFile))
       : undefined;
-  const paperVideo = paperFile && isVideoFile(paperFile) ? loginFileUrl(paperFile) : null;
-  const paperFallbackUrl = !paperFile ? paperFallback : null;
+  const paperVideo =
+    !paperGradient && paperFile && isVideoFile(paperFile) ? loginFileUrl(paperFile) : null;
+  const paperFallbackUrl = !paperGradient && !paperFile ? paperFallback : null;
 
-  // پیش‌زمینه سایدبار: فایل انتخابی مدیر (تصویر یا ویدیو) یا تصویر پیش‌فرض باندل‌شده
-  const sidebarBackgroundStyle =
-    sidebarFile && !isVideoFile(sidebarFile)
+  // پیش‌زمینه سایدبار: گرادیانت انتخابی مدیر یا فایل تصویر/ویدیو یا تصویر
+  // پیش‌فرض باندل‌شده
+  const sidebarBackgroundStyle = sidebarGradient
+    ? { background: sidebarGradient }
+    : sidebarFile && !isVideoFile(sidebarFile)
       ? backgroundImageStyle(loginFileUrl(sidebarFile))
       : !sidebarFile
         ? backgroundImageStyle(sidebarFallback)
         : undefined;
-  const sidebarVideo = sidebarFile && isVideoFile(sidebarFile) ? loginFileUrl(sidebarFile) : null;
+  const sidebarVideo =
+    !sidebarGradient && sidebarFile && isVideoFile(sidebarFile) ? loginFileUrl(sidebarFile) : null;
 
   return (
     <main className={classes.root}>

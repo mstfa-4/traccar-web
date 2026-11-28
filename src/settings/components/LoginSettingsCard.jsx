@@ -11,6 +11,13 @@ import {
   Switch,
   FormControlLabel,
   Divider,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import WallpaperIcon from '@mui/icons-material/Wallpaper';
@@ -23,16 +30,21 @@ import fetchOrThrow from '../../common/util/fetchOrThrow';
 import { useCatch } from '../../reactHelper';
 
 /*
- * کارت «تنظیمات login» در صفحه تنظیمات/سرور (requirement #3، #4 و #5).
+ * کارت «تنظیمات صفحه ورود» در صفحه تنظیمات/سرور.
  *
- * - سوییچ «نمایش سایدبار صفحه ورود»: به‌صورت پیش‌فرض خاموش است و در ویژگی
- *   «login.sidebar» ذخیره می‌شود. با فعال کردن آن، بخش سایدبار صفحه ورود
- *   نمایش داده می‌شود و با غیرفعال کردن، حذف می‌شود.
- * - پیش‌زمینه بخش فرم ورود (Paper) و پیش‌زمینه سایدبار صفحه ورود: برای هر
- *   پلتفرم (دسکتاپ / موبایل) می‌توان به‌صورت مجزا فایل PNG، JPG، GIF یا MP4
- *   انتخاب کرد. نام فایل در ویژگی‌های «login.<target>.<platform>.file» ذخیره
- *   می‌شود و خود فایل با سرویس سرور (api/server/login) بارگذاری می‌شود.
- *   ذخیره‌ی نهایی تنظیمات با دکمه «ذخیره»ی خود صفحه انجام می‌شود.
+ * - سوییچ «نمایش سایدبار صفحه ورود»: در ویژگی «login.sidebar» ذخیره می‌شود.
+ * - پس‌زمینه بخش فرم ورود (Paper) و پس‌زمینه سایدبار صفحه ورود: برای هر پلتفرم
+ *   (دسکتاپ / موبایل) به‌صورت مجزا و با انتخاب «نوع پس‌زمینه» تنظیم می‌شود:
+ *
+ *     login.<target>.<platform>.type      نوع پس‌زمینه: «file» یا «gradient»
+ *     login.<target>.<platform>.file      نام فایل تصویر/ویدیو (حالت فایل)
+ *     login.<target>.<platform>.gradient  رشته‌ی گرادیانت CSS (حالت گرادیانت)،
+ *                                         مثال: linear-gradient(135deg, #1e3a8a 0%, #7c3aed 100%)
+ *
+ *   در حالت «گرادیانت رنگی» مدیر دو رنگ و زاویه‌ی شیب را انتخاب می‌کند و
+ *   پیش‌نمایش زنده همان خروجی نهایی است. فایل‌ها با سرویس سرور
+ *   (api/server/login) بارگذاری می‌شوند و ذخیره‌ی نهایی همه‌ی تنظیمات با
+ *   دکمه‌ی «ذخیره»ی خود صفحه انجام می‌شود.
  */
 
 const SIDEBAR_SWITCH_ATTRIBUTE = 'login.sidebar';
@@ -51,6 +63,38 @@ const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'mp4'];
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 const loginAttributeFile = (target, platform) => `login.${target}.${platform}.file`;
+const loginAttributeType = (target, platform) => `login.${target}.${platform}.type`;
+const loginAttributeGradient = (target, platform) => `login.${target}.${platform}.gradient`;
+
+/*
+ * قالب ذخیره‌ی گرادیانت دقیقاً با همان ساختاری که ویرایشگر می‌سازد اعتبارسنجی
+ * می‌شود تا هیچ رشته‌ی CSS ناخواسته‌ای از ویژگی‌ها به صفحه ورود تزریق نشود.
+ */
+const GRADIENT_PATTERN =
+  /^linear-gradient\((-?\d{1,3})deg,\s*(#[0-9a-f]{6})\s+0%,\s*(#[0-9a-f]{6})\s+100%\)$/i;
+
+const GRADIENT_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
+
+const DEFAULT_GRADIENT = { from: '#1e3a8a', to: '#7c3aed', angle: 135 };
+
+const GRADIENT_PRESETS = [
+  { key: 'loginSettingsPresetBluePurple', from: '#1e3a8a', to: '#7c3aed', angle: 135 },
+  { key: 'loginSettingsPresetGreenBlue', from: '#065f46', to: '#0ea5e9', angle: 135 },
+  { key: 'loginSettingsPresetSunset', from: '#f97316', to: '#db2777', angle: 135 },
+  { key: 'loginSettingsPresetNight', from: '#0f172a', to: '#334155', angle: 180 },
+  { key: 'loginSettingsPresetOcean', from: '#0c4a6e', to: '#0891b2', angle: 135 },
+  { key: 'loginSettingsPresetGold', from: '#b45309', to: '#fbbf24', angle: 135 },
+];
+
+const buildGradient = ({ from, to, angle }) =>
+  `linear-gradient(${angle}deg, ${from} 0%, ${to} 100%)`;
+
+const parseGradient = (value) => {
+  const match = GRADIENT_PATTERN.exec(String(value || '').trim());
+  return match
+    ? { from: match[2].toLowerCase(), to: match[3].toLowerCase(), angle: Number(match[1]) }
+    : null;
+};
 
 const isVideoFile = (name) => /\.mp4$/i.test(String(name || ''));
 
@@ -91,6 +135,12 @@ const useStyles = makeStyles()((theme) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.spacing(1),
+    flexWrap: 'wrap',
+  },
+  modeControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
   },
   platformTitle: {
     display: 'flex',
@@ -129,7 +179,180 @@ const useStyles = makeStyles()((theme) => ({
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
   },
+  gradientBlock: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(1.5),
+  },
+  gradientPreview: {
+    height: 96,
+    borderRadius: theme.shape.borderRadius,
+    border: `1px solid ${theme.palette.glass.hairline}`,
+  },
+  gradientControls: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: theme.spacing(1.5),
+    flexWrap: 'wrap',
+  },
+  colorField: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(0.5),
+  },
+  colorSwatch: {
+    width: 52,
+    height: 36,
+    padding: 0,
+    border: `1px solid ${theme.palette.glass.hairline}`,
+    borderRadius: 8,
+    cursor: 'pointer',
+    background: 'none',
+    '&::-webkit-color-swatch-wrapper': {
+      padding: 3,
+    },
+    '&::-webkit-color-swatch': {
+      border: 'none',
+      borderRadius: 5,
+    },
+  },
+  angleSelect: {
+    minWidth: 240,
+    flex: 1,
+    maxWidth: 320,
+  },
+  presetRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: theme.spacing(1),
+    marginTop: theme.spacing(0.5),
+  },
+  presetSwatch: {
+    width: 72,
+    height: 40,
+    borderRadius: 8,
+    border: `1px solid ${theme.palette.glass.hairline}`,
+    cursor: 'pointer',
+    padding: 0,
+    '&:hover': {
+      borderColor: theme.palette.primary.main,
+    },
+  },
 }));
+
+/*
+ * ویرایشگر گرادیانت: دو رنگ (شروع/پایان) + زاویه‌ی شیب + پیش‌نمایش زنده +
+ * چند گرادیانت آماده. مقدار نهایی فقط با دکمه‌ی «اعمال گرادیانت» (یا کلیک روی
+ * یک گرادیانت آماده) در ویژگی‌های سرور ثبت می‌شود.
+ */
+const GradientEditor = ({ value, disabled, onChange }) => {
+  const { classes } = useStyles();
+  const t = useTranslation();
+
+  const [draft, setDraft] = useState(() => parseGradient(value) || DEFAULT_GRADIENT);
+
+  useEffect(() => {
+    const parsed = parseGradient(value);
+    if (parsed) {
+      setDraft(parsed);
+    }
+  }, [value]);
+
+  const preview = buildGradient(draft);
+
+  return (
+    <Box className={classes.gradientBlock}>
+      <Typography variant="body2" className={classes.hint}>
+        {t('loginSettingsGradientHelp')}
+      </Typography>
+      <Box className={classes.gradientPreview} style={{ background: preview }} />
+      <Box className={classes.gradientControls}>
+        <Box className={classes.colorField}>
+          <Typography variant="caption">{t('loginSettingsGradientStart')}</Typography>
+          <input
+            type="color"
+            className={classes.colorSwatch}
+            value={draft.from}
+            disabled={disabled}
+            onChange={(event) => setDraft({ ...draft, from: event.target.value })}
+          />
+        </Box>
+        <Box className={classes.colorField}>
+          <Typography variant="caption">{t('loginSettingsGradientEnd')}</Typography>
+          <input
+            type="color"
+            className={classes.colorSwatch}
+            value={draft.to}
+            disabled={disabled}
+            onChange={(event) => setDraft({ ...draft, to: event.target.value })}
+          />
+        </Box>
+        <FormControl size="small" className={classes.angleSelect} disabled={disabled}>
+          <InputLabel>{t('loginSettingsGradientAngle')}</InputLabel>
+          <Select
+            label={t('loginSettingsGradientAngle')}
+            value={draft.angle}
+            onChange={(event) => setDraft({ ...draft, angle: Number(event.target.value) })}
+          >
+            {GRADIENT_ANGLES.map((angle) => (
+              <MenuItem key={angle} value={angle}>
+                {t(`loginSettingsGradientAngle${angle}`)}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      </Box>
+      <Box>
+        <Typography variant="body2" className={classes.hint}>
+          {t('loginSettingsGradientPresets')}:
+        </Typography>
+        <Box className={classes.presetRow}>
+          {GRADIENT_PRESETS.map((preset) => (
+            <Tooltip key={preset.key} title={t(preset.key)} arrow>
+              <button
+                type="button"
+                className={classes.presetSwatch}
+                style={{ background: buildGradient(preset) }}
+                disabled={disabled}
+                onClick={() => {
+                  setDraft(preset);
+                  onChange(buildGradient(preset));
+                }}
+              />
+            </Tooltip>
+          ))}
+        </Box>
+      </Box>
+      <Box className={classes.fileActions}>
+        <Button
+          variant="contained"
+          size="small"
+          color="primary"
+          disabled={disabled}
+          onClick={() => onChange(buildGradient(draft))}
+        >
+          {t('loginSettingsGradientApply')}
+        </Button>
+        {value && (
+          <Button
+            variant="outlined"
+            size="small"
+            color="error"
+            disabled={disabled}
+            onClick={() => onChange(null)}
+          >
+            {t('loginSettingsGradientRemove')}
+          </Button>
+        )}
+      </Box>
+      {!value && (
+        <Typography variant="body2" className={classes.hint}>
+          {t('loginSettingsGradientNone')}
+        </Typography>
+      )}
+    </Box>
+  );
+};
 
 const LoginSettingsCard = ({ attributes, setAttributes }) => {
   const { classes } = useStyles();
@@ -196,7 +419,10 @@ const LoginSettingsCard = ({ attributes, setAttributes }) => {
     setAttribute(loginAttributeFile(target, platform), null);
   };
 
+  /* انتخاب فایل از فهرست، نوع پس‌زمینه را هم به «تصویر/ویدیو» برمی‌گرداند تا
+     اثر انتخاب بلافاصله در صفحه ورود دیده شود. */
   const handleUseFile = (target, platform, name) => {
+    setAttribute(loginAttributeType(target, platform), 'file');
     setAttribute(loginAttributeFile(target, platform), name);
   };
 
@@ -216,55 +442,88 @@ const LoginSettingsCard = ({ attributes, setAttributes }) => {
   };
 
   const renderPlatformRow = (target, platform) => {
-    const activeFile = attributes?.[loginAttributeFile(target, platform)];
+    const activeFile = attributes?.[loginAttributeFile(target, platform)] || null;
+    const activeGradient = attributes?.[loginAttributeGradient(target, platform)] || null;
+    const gradientMode = attributes?.[loginAttributeType(target, platform)] === 'gradient';
+    const hasActive = gradientMode ? Boolean(activeGradient) : Boolean(activeFile);
     return (
       <Box key={platform} className={classes.targetBlock}>
         <Box className={classes.blockTitle}>
           <Typography variant="subtitle2">
             {t(PLATFORMS.find(({ key }) => key === platform).label)}
           </Typography>
-          {activeFile && <Chip size="small" color="success" label={t('loginLoadingActive')} />}
+          <Box className={classes.modeControls}>
+            {hasActive && <Chip size="small" color="success" label={t('loginLoadingActive')} />}
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={gradientMode ? 'gradient' : 'file'}
+              onChange={(event, next) => {
+                if (next) {
+                  setAttribute(loginAttributeType(target, platform), next);
+                }
+              }}
+            >
+              <ToggleButton value="file">{t('loginSettingsModeFile')}</ToggleButton>
+              <ToggleButton value="gradient">{t('loginSettingsModeGradient')}</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
         </Box>
-        {activeFile && (
+        {gradientMode ? (
+          <GradientEditor
+            value={activeGradient}
+            disabled={uploading}
+            onChange={(next) => setAttribute(loginAttributeGradient(target, platform), next)}
+          />
+        ) : (
           <>
-            {isVideoFile(activeFile) ? (
-              <video
-                className={classes.preview}
-                src={loginFileUrl(activeFile)}
-                muted
-                loop
-                autoPlay
-                playsInline
-              />
-            ) : (
-              <img className={classes.preview} src={loginFileUrl(activeFile)} alt="" />
+            {activeFile && (
+              <>
+                {isVideoFile(activeFile) ? (
+                  <video
+                    className={classes.preview}
+                    src={loginFileUrl(activeFile)}
+                    muted
+                    loop
+                    autoPlay
+                    playsInline
+                  />
+                ) : (
+                  <img className={classes.preview} src={loginFileUrl(activeFile)} alt="" />
+                )}
+                <Box className={classes.activeFile}>
+                  <Typography variant="body2">{t('loginLoadingSelected')}:</Typography>
+                  <Typography variant="body2" className={classes.fileName}>
+                    {activeFile}
+                  </Typography>
+                  <IconButton
+                    size="small"
+                    color="error"
+                    onClick={() => handleRemoveActive(target, platform)}
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              </>
             )}
-            <Box className={classes.activeFile}>
-              <Typography variant="body2">{t('loginLoadingSelected')}:</Typography>
-              <Typography variant="body2" className={classes.fileName}>
-                {activeFile}
+            <FileInput
+              placeholder={t('loginSettingsSelect')}
+              value={null}
+              disabled={uploading}
+              onChange={(file) => handleFileSelect(target, platform, file)}
+              slotProps={{
+                htmlInput: {
+                  accept: '.png,.jpg,.jpeg,.gif,.mp4,image/png,image/jpeg,image/gif,video/mp4',
+                },
+              }}
+            />
+            {files.length === 0 && !activeFile && (
+              <Typography variant="body2" className={classes.hint}>
+                {t('loginSettingsNone')}
               </Typography>
-              <IconButton
-                size="small"
-                color="error"
-                onClick={() => handleRemoveActive(target, platform)}
-              >
-                <DeleteIcon fontSize="small" />
-              </IconButton>
-            </Box>
+            )}
           </>
         )}
-        <FileInput
-          placeholder={t('loginSettingsSelect')}
-          value={null}
-          disabled={uploading}
-          onChange={(file) => handleFileSelect(target, platform, file)}
-          slotProps={{
-            htmlInput: {
-              accept: '.png,.jpg,.jpeg,.gif,.mp4,image/png,image/jpeg,image/gif,video/mp4',
-            },
-          }}
-        />
       </Box>
     );
   };
