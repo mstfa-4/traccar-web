@@ -17,6 +17,7 @@ package org.traccar.api.resource;
 
 import org.traccar.api.BaseResource;
 import org.traccar.config.Config;
+import org.traccar.storage.StorageException;
 
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
@@ -57,7 +58,14 @@ import java.util.regex.Pattern;
  *
  * Endpoints:
  *   POST   /api/server/loading/{name}   upload (admin only)
- *   GET    /api/server/loading          list (admin only)
+ *   GET    /api/server/loading          list (admin only, Cache-Control: no-store)
+ *   GET    /api/server/loading/status   diagnostics (admin only): returns the
+ *                                       exact storage directory the server is
+ *                                       using, whether it exists and which
+ *                                       files are inside. This makes cases like
+ *                                       "redeploy / migration wiped data/loading"
+ *                                       or a wrong loading.path instantly visible
+ *                                       from the settings page.
  *   GET    /api/server/loading/{name}   download (public, @PermitAll) so the
  *                                       login page can display the animation
  *                                       before authentication
@@ -70,6 +78,12 @@ import java.util.regex.Pattern;
  * Downloaded files carry long-lived caching headers; every upload gets a new
  * timestamped name on the client side, so replacing a file automatically
  * busts the browser cache (requirement #4 / #5).
+ *
+ * Caching policy notes (404 fix): the file LIST and every NOT_FOUND response
+ * are sent with "Cache-Control: no-store". A cacheable list allowed CDN/browser
+ * caches to keep showing files that no longer exist on the server, and a
+ * cacheable 404 could stick on a CDN edge even after the file was restored.
+ * File downloads keep their immutable long-lived caching on purpose.
  */
 @Path("server/loading")
 @Produces(MediaType.APPLICATION_JSON)
@@ -94,20 +108,26 @@ public class LoadingResource extends BaseResource {
         return directory.getCanonicalFile();
     }
 
+    /* 404 that intermediate caches (CDN/browser) must never store */
+    private static WebApplicationException notFound() {
+        return new WebApplicationException(Response.status(Response.Status.NOT_FOUND)
+                .header("Cache-Control", "no-store").build());
+    }
+
     private void checkName(String name) throws IOException {
         if (name == null || !SAFE_NAME.matcher(name).matches()
                 || !(name.toLowerCase().endsWith(".gif") || name.toLowerCase().endsWith(".mp4"))) {
-            throw new WebApplicationException(Response.status(Response.Status.NOT_FOUND).build());
+            throw notFound();
         }
         File directory = getLoadingDirectory();
         File file = new File(directory, name).getCanonicalFile();
         if (!file.getPath().startsWith(directory.getPath() + File.separator)) {
-            throw new WebApplicationException(Response.status(Response.Status.NOT_FOUND).build());
+            throw notFound();
         }
     }
 
     @GET
-    public List<Map<String, Object>> get() throws IOException {
+    public Response get() throws IOException, StorageException {
         permissionsService.checkAdmin(getUserId());
 
         List<Map<String, Object>> result = new java.util.ArrayList<>();
@@ -123,6 +143,29 @@ public class LoadingResource extends BaseResource {
                 result.add(item);
             }
         }
+        /*
+         * The list changes with every upload/delete, so it must never be cached
+         * by the browser or a CDN ("SMART" edge policies included); a cached
+         * list shows files that are no longer on the server and makes the 404
+         * of the preview impossible to explain for the administrator.
+         */
+        return Response.ok(result).header("Cache-Control", "no-store").build();
+    }
+
+    @GET
+    @Path("status")
+    public Map<String, Object> status() throws IOException {
+        permissionsService.checkAdmin(getUserId());
+
+        File directory = getLoadingDirectory();
+        String[] names = directory.list((dir, name) ->
+                name.toLowerCase().endsWith(".gif") || name.toLowerCase().endsWith(".mp4"));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("path", directory.getPath());
+        result.put("exists", directory.isDirectory());
+        result.put("fileCount", names == null ? 0 : names.length);
+        result.put("files", names == null ? List.of() : Arrays.asList(names));
         return result;
     }
 
@@ -135,7 +178,9 @@ public class LoadingResource extends BaseResource {
         File directory = getLoadingDirectory();
         File file = new File(directory, name).getCanonicalFile();
         if (!file.isFile()) {
-            throw new WebApplicationException(Response.status(Response.Status.NOT_FOUND).build());
+            /* file missing on the server (e.g. lost data/loading after redeploy);
+               keep it out of CDN/browser negative caches */
+            throw notFound();
         }
 
         String contentType = name.toLowerCase().endsWith(".mp4")
@@ -163,14 +208,14 @@ public class LoadingResource extends BaseResource {
     @POST
     @Path("{name}")
     @Consumes(MediaType.APPLICATION_OCTET_STREAM)
-    public Response upload(@PathParam("name") String name, InputStream input) throws IOException {
+    public Response upload(@PathParam("name") String name, InputStream input) throws IOException, StorageException {
         permissionsService.checkAdmin(getUserId());
         checkName(name);
 
         File directory = getLoadingDirectory();
         File file = new File(directory, name).getCanonicalFile();
         if (!file.getPath().startsWith(directory.getPath() + File.separator)) {
-            throw new WebApplicationException(Response.status(Response.Status.NOT_FOUND).build());
+            throw notFound();
         }
 
         File temporary = File.createTempFile("upload", null, directory);
@@ -198,14 +243,14 @@ public class LoadingResource extends BaseResource {
 
     @DELETE
     @Path("{name}")
-    public Response remove(@PathParam("name") String name) throws IOException {
+    public Response remove(@PathParam("name") String name) throws IOException, StorageException {
         permissionsService.checkAdmin(getUserId());
         checkName(name);
 
         File directory = getLoadingDirectory();
         File file = new File(directory, name).getCanonicalFile();
         if (!file.getPath().startsWith(directory.getPath() + File.separator) || !file.isFile()) {
-            throw new WebApplicationException(Response.status(Response.Status.NOT_FOUND).build());
+            throw notFound();
         }
 
         Files.delete(file.toPath());

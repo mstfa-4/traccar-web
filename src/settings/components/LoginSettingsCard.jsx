@@ -142,7 +142,8 @@ const LoginSettingsCard = ({ attributes, setAttributes }) => {
   const sidebarEnabled = isSidebarEnabled(attributes);
 
   useEffect(() => {
-    fetchOrThrow('api/server/login')
+    /* فهرست نباید از کش مرورگر/CDN پاسخ بگیرد؛ ?_ همان نقش cache-buster را دارد */
+    fetchOrThrow(`api/server/login?_=${Date.now()}`)
       .then((response) => response.json())
       .then(setFiles)
       .catch(() => setFiles([]));

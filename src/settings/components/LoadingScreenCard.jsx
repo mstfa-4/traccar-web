@@ -124,6 +124,8 @@ const LoadingScreenCard = ({ attributes, setAttributes }) => {
   const [files, setFiles] = useState([]);
   // وضعیت دسترس‌پذیری سرویس سمت سرور: loading | ok | unavailable
   const [listState, setListState] = useState('loading');
+  // وضعیت پوشه ذخیره‌سازی سمت سرور (مسیر دقیق و تعداد فایل‌ها) برای عیب‌یابی 404
+  const [storageStatus, setStorageStatus] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [removedFile, setRemovedFile] = useState(null);
   // پلتفرم‌هایی که بارگیری پیش‌نمایش آن‌ها خطا خورده است (فایل روی سرور موجود نیست)
@@ -134,7 +136,16 @@ const LoadingScreenCard = ({ attributes, setAttributes }) => {
   });
 
   useEffect(() => {
-    fetchOrThrow('api/server/loading')
+    /*
+     * عیب‌یابی 404 (بخش دوم): فهرست فایل‌ها هرگز نباید از کش مرورگر یا CDN (سیاست
+     * «SMART» لبه‌های WCDN) پاسخ گرفته شود؛ وگرنه فایل‌هایی که دیگر روی دیسک
+     * سرور نیستند به‌صورت «شبح» در این لیست باقی می‌مانند و پیش‌نمایش همان فایل
+     * خطای 404 می‌گیرد. پسوند ?_ = timestamp باعث می‌شود هر بار درخواست تازه
+     * (cache-miss) به سرور برسد. سرور هم اکنون پاسخ این لیست را با
+     * Cache-Control: no-store می‌فرستد.
+     */
+    const stamp = Date.now();
+    fetchOrThrow(`api/server/loading?_=${stamp}`)
       .then((response) => response.json())
       .then((data) => {
         setFiles(data);
@@ -144,6 +155,11 @@ const LoadingScreenCard = ({ attributes, setAttributes }) => {
         setFiles([]);
         setListState('unavailable');
       });
+    // وضعیت پوشه ذخیره‌سازی سرور (مسیر و تعداد فایل) برای تشخیص سریع
+    fetchOrThrow(`api/server/loading/status?_=${stamp}`)
+      .then((response) => response.json())
+      .then(setStorageStatus)
+      .catch(() => setStorageStatus(null));
   }, [uploading, removedFile]);
 
   const windowsDurationAttr = attributes?.[loadingAttributeDuration('windows')];
@@ -381,6 +397,18 @@ const LoadingScreenCard = ({ attributes, setAttributes }) => {
           <Typography variant="subtitle2">{t('loginLoadingFiles')}</Typography>
           <PlayCircleIcon fontSize="small" />
         </Box>
+        {storageStatus && (
+          <Typography variant="body2" className={classes.hint}>
+            {t('loginLoadingServerPath')}{' '}
+            <span style={{ direction: 'ltr', unicodeBidi: 'embed', wordBreak: 'break-all' }}>
+              {storageStatus.path}
+            </span>
+            {` (${storageStatus.fileCount})`}
+          </Typography>
+        )}
+        {storageStatus && storageStatus.fileCount === 0 && (
+          <Alert severity="info">{t('loginLoadingFolderEmpty')}</Alert>
+        )}
         <List disablePadding>
           {files.map((file) => (
             <ListItem
