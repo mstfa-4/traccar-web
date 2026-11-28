@@ -66,6 +66,14 @@ import java.util.regex.Pattern;
  *                                       "redeploy / migration wiped data/loading"
  *                                       or a wrong loading.path instantly visible
  *                                       from the settings page.
+ *   GET    /api/server/loading/manifest/{name}
+ *                                       existence probe (public, @PermitAll):
+ *                                       always answers 200 JSON {name, exists}
+ *                                       with Cache-Control: no-store. The login
+ *                                       page asks it BEFORE fetching the binary,
+ *                                       so a missing file silently falls back to
+ *                                       the bundled animation instead of logging
+ *                                       a 404 and a 405 in the browser console.
  *   GET    /api/server/loading/{name}   download (public, @PermitAll) so the
  *                                       login page can display the animation
  *                                       before authentication
@@ -114,9 +122,18 @@ public class LoadingResource extends BaseResource {
                 .header("Cache-Control", "no-store").build());
     }
 
+    /* name pattern + extension validation without throwing (used by manifest) */
+    private static boolean isSafeMediaName(String name) {
+        if (name == null) {
+            return false;
+        }
+        String lower = name.toLowerCase();
+        return SAFE_NAME.matcher(name).matches()
+                && (lower.endsWith(".gif") || lower.endsWith(".mp4"));
+    }
+
     private void checkName(String name) throws IOException {
-        if (name == null || !SAFE_NAME.matcher(name).matches()
-                || !(name.toLowerCase().endsWith(".gif") || name.toLowerCase().endsWith(".mp4"))) {
+        if (!isSafeMediaName(name)) {
             throw notFound();
         }
         File directory = getLoadingDirectory();
@@ -154,7 +171,7 @@ public class LoadingResource extends BaseResource {
 
     @GET
     @Path("status")
-    public Map<String, Object> status() throws IOException {
+    public Map<String, Object> status() throws IOException, StorageException {
         permissionsService.checkAdmin(getUserId());
 
         File directory = getLoadingDirectory();
@@ -167,6 +184,37 @@ public class LoadingResource extends BaseResource {
         result.put("fileCount", names == null ? 0 : names.length);
         result.put("files", names == null ? List.of() : Arrays.asList(names));
         return result;
+    }
+
+    /*
+     * Public existence probe for the pre-login page. The login page used to
+     * fetch the binary directly; when the configured file was missing from the
+     * storage directory (e.g. data/loading lost after a redeploy) every visit
+     * logged one 404 from the primary URL and one 405 from the legacy fallback
+     * URL in the browser console. With this manifest the client learns
+     * exists=false from a lightweight 200 JSON answer and skips the binary
+     * fetch entirely, so the console stays clean. The answer carries
+     * "Cache-Control: no-store" so neither browser caches nor CDN negative
+     * flow caches (WCDN "SMART" policy) can pin stale existence information.
+     */
+    @GET
+    @Path("manifest/{name}")
+    @PermitAll
+    public Response manifest(@PathParam("name") String name) throws IOException, StorageException {
+        boolean exists = false;
+        if (isSafeMediaName(name)) {
+            File directory = getLoadingDirectory();
+            File file = new File(directory, name).getCanonicalFile();
+            exists = file.getPath().startsWith(directory.getPath() + File.separator)
+                    && file.isFile();
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("name", name == null ? "" : name);
+        result.put("exists", exists);
+        return Response.ok(result)
+                .header("Cache-Control", "no-store")
+                .build();
     }
 
     @GET

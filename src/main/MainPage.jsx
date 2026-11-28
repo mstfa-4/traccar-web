@@ -147,8 +147,13 @@ const MainPage = () => {
    * می‌شوند تا علاوه بر جدول سایدبار، روی نمایش دستگاه‌ها روی نقشه نیز اعمال
    * شوند (requirement #3) و دکمه فیلترهای نوار ابزار بتواند ستون فیلترها را
    * باز و بسته کند (requirement #4).
+   *
+   * فیلتر پیش‌فرض «همه دستگاه‌ها» (رفع باگ #3): دسته انتخابی دیگر در
+   * localStorage ذخیره نمی‌شود تا هر بار ورود به صفحه اصلی/وب‌سایت، به‌صورت
+   * خودکار فیلتر «همه دستگاه‌ها» انتخاب و همه دستگاه‌ها روی نقشه نمایش داده
+   * شوند؛ انتخاب‌های قبلی کاربر فقط برای همان نشست اعتبار دارند.
    */
-  const [category, setCategory] = usePersistedState('deviceListCategory', 'all');
+  const [category, setCategory] = useState('all');
   const [filtersOpen, setFiltersOpen] = usePersistedState('deviceListFiltersOpen', true);
 
   const [devicesOpen, setDevicesOpen] = useState(desktop);

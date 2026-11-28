@@ -59,8 +59,20 @@ const readCached = async (urls) => {
 /*
  * نگاشت نام فایل انتخاب‌شده توسط مدیر به یک URL قابل نمایش:
  * - مقدار data: مستقیماً استفاده می‌شود
- * - در غیر این صورت ابتدا از کش، سپس از سرویس‌های سرور خوانده می‌شود
+ * - در غیر این صورت ابتدا از کش، سپس با بررسی «manifest» سرور و در نهایت از
+ *   سرویس‌های سرور خوانده می‌شود
  * خروجی null یعنی فایل در دسترس نیست و باید از انیمیشن پیش‌فرض استفاده شود.
+ *
+ * رفع خطای کنسول 404/405 صفحه ورود (رفع باگ #1):
+ * پیش‌تر نام فایل مستقیماً از سرویس‌ها fetch می‌شد؛ اگر فایل تنظیم‌شده روی دیسک
+ * سرور نبود (مثلاً پس از استقرار مجدد و از بین رفتن data/loading)، هر بار ورود
+ * یک خطای 404 از آدرس اصلی و یک خطای 405 از آدرس جایگزین در کنسول ثبت می‌شد.
+ * اکنون پیش از دریافت فایل باینری، وضعیت وجود فایل از endpoint عمومی
+ * «api/server/loading/manifest/{name}» (پاسخ 200 JSON با no-store) پرسیده می‌شود:
+ *   - exists=false  → بدون هیچ درخواست باینری، انیمیشن پیش‌فرض پخش می‌شود (بدون خطا)
+ *   - exists=true   → فایل از آدرس اصلی خوانده و کش می‌شود (بدون خطا)
+ * اگر endpoint manifest در دسترس نباشد (jar سرور قدیمی‌تر)، مثل قبل مستقیماً
+ * تلاش می‌کنیم تا سازگاری با نسخه‌های قدیمی سرور حفظ شود.
  */
 export const resolveLoadingMedia = async (name) => {
   if (!name) {
@@ -74,6 +86,24 @@ export const resolveLoadingMedia = async (name) => {
   if (cached) {
     return toMediaResult(cached, name);
   }
+
+  /* مرحله ۱: پرس‌وجوی سبک وجود فایل (بدون خطای کنسول؛ پاسخ همیشه 200 JSON است) */
+  try {
+    const manifestResponse = await fetch(
+      `api/server/loading/manifest/${encodeURIComponent(name)}?_=${Date.now()}`,
+    );
+    if (manifestResponse.ok) {
+      const manifest = await manifestResponse.json();
+      if (!manifest || manifest.exists !== true) {
+        return null;
+      }
+    }
+    /* endpoint manifest موجود نیست → مانند قبل مستقیماً تلاش می‌کنیم */
+  } catch {
+    /* ادامه با دریافت مستقیم */
+  }
+
+  /* مرحله ۲: دریافت فایل از سرویس‌های سرور (اولی اصلی، دومی جایگزین قدیمی) */
   for (const url of urls) {
     try {
       const response = await fetch(url);
