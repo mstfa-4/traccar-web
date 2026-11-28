@@ -50,6 +50,11 @@ const MainToolbar = ({ onToggleDevices, onToggleFilters, filtersOpen, filterActi
 
   return (
     <Toolbar className={classes.toolbar} disableGutters>
+      <IconButton edge="end" onClick={onToggleDevices}>
+        <Tooltip title={t('deviceListHide')} placement="bottom">
+          <MenuIcon />
+        </Tooltip>
+      </IconButton>
       <IconButton color={filtersOpen ? 'primary' : 'default'} onClick={onToggleFilters}>
         <Tooltip
           title={t(filtersOpen ? 'deviceListHideFilters' : 'deviceListShowFilters')}
@@ -58,11 +63,6 @@ const MainToolbar = ({ onToggleDevices, onToggleFilters, filtersOpen, filterActi
           <Badge color="primary" variant="dot" invisible={!filterActive}>
             <FilterListIcon />
           </Badge>
-        </Tooltip>
-      </IconButton>
-      <IconButton edge="end" onClick={onToggleDevices}>
-        <Tooltip title={t('deviceListHide')} placement="bottom">
-          <MenuIcon />
         </Tooltip>
       </IconButton>
       <IconButton edge="end" onClick={() => navigate('/settings/device')} disabled={deviceReadonly}>
