@@ -8,8 +8,6 @@ import ReportFilter, { updateReportParams } from './components/ReportFilter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
-import ColumnSelect from './components/ColumnSelect';
-import usePersistedState from '../common/util/usePersistedState';
 import { useCatch, useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
@@ -43,11 +41,11 @@ const GeofenceReportPage = () => {
   const devices = useSelector((state) => state.devices.items, deviceEquality(['id', 'name']));
   const geofences = useSelector((state) => state.geofences.items);
 
-  const [columns, setColumns] = usePersistedState('geofenceColumns', [
-    'geofenceId',
-    'startTime',
-    'endTime',
-  ]);
+  /*
+   * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
+   * مخفی می‌ماند و جدول و خروجی اکسل همیشه با تمام ستون‌ها ساخته می‌شوند.
+   */
+  const columns = columnsArray.map(([key]) => key);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -126,7 +124,6 @@ const GeofenceReportPage = () => {
               fullWidth
             />
           </div>
-          <ColumnSelect columns={columns} setColumns={setColumns} columnsArray={columnsArray} />
         </ReportFilter>
       </div>
       <Table>

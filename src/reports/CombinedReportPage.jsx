@@ -17,8 +17,6 @@ import MapGeofence from '../map/MapGeofence';
 import { formatTime } from '../common/util/formatter';
 import { prefixString } from '../common/util/stringUtils';
 import { useAttributePreference } from '../common/util/preferences';
-import usePersistedState from '../common/util/usePersistedState';
-import ColumnSelect from './components/ColumnSelect';
 import MapMarkers from '../map/MapMarkers';
 import MapRouteCoordinates from '../map/MapRouteCoordinates';
 import MapScale from '../map/MapScale';
@@ -54,11 +52,11 @@ const CombinedReportPage = () => {
   );
   const speedUnit = useAttributePreference('speedUnit');
 
-  const [columns, setColumns] = usePersistedState('combinedColumns', [
-    'eventTime',
-    'type',
-    'attributes',
-  ]);
+  /*
+   * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
+   * مخفی می‌ماند و جدول همیشه با تمام ستون‌ها نمایش داده می‌شود.
+   */
+  const columns = columnsArray.map(([key]) => key);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(null);
@@ -162,9 +160,7 @@ const CombinedReportPage = () => {
         )}
         <div className={classes.containerMain}>
           <div className={classes.header}>
-            <ReportFilter onShow={onShow} deviceType="multiple" loading={loading}>
-              <ColumnSelect columns={columns} setColumns={setColumns} columnsArray={columnsArray} />
-            </ReportFilter>
+            <ReportFilter onShow={onShow} deviceType="multiple" loading={loading} />
           </div>
           <Table>
             <TableHead>

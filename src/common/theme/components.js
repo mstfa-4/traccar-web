@@ -103,6 +103,8 @@ export default {
   MuiOutlinedInput: {
     styleOverrides: {
       root: ({ theme }) => ({
+        // متن فیلدها در اندازه‌ی استاندارد ۱۳ پیکسل (requirement #1)
+        fontSize: '0.8125rem',
         backgroundColor: alpha(theme.palette.glass.base, 0.45),
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
@@ -164,7 +166,7 @@ export default {
         },
       }),
       sizeMedium: {
-        height: '40px',
+        height: '36px',
       },
     },
   },
@@ -216,6 +218,8 @@ export default {
         WebkitBackdropFilter: 'blur(8px)',
       }),
       root: ({ theme }) => ({
+        // متن جدول‌ها در اندازه‌ی استاندارد ۱۳ پیکسل (requirement #1)
+        fontSize: '0.8125rem',
         '@media print': {
           color: theme.palette.alwaysDark.main,
         },
@@ -227,6 +231,23 @@ export default {
       root: {
         borderRadius: 14,
         fontWeight: 500,
+        fontSize: '0.75rem',
+      },
+    },
+  },
+  MuiMenuItem: {
+    styleOverrides: {
+      root: {
+        // آیتم‌های منوها و لیست‌های کشویی در اندازه‌ی استاندارد ۱۳ پیکسل (requirement #1)
+        fontSize: '0.8125rem',
+      },
+    },
+  },
+  MuiFormLabel: {
+    styleOverrides: {
+      root: {
+        // برچسب فیلدها در اندازه‌ی استاندارد ۱۳ پیکسل (requirement #1)
+        fontSize: '0.8125rem',
       },
     },
   },

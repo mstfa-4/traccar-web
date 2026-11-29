@@ -5,8 +5,6 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import ReportFilter from './components/ReportFilter';
-import usePersistedState from '../common/util/usePersistedState';
-import ColumnSelect from './components/ColumnSelect';
 import { useAsyncTask, useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
@@ -32,12 +30,11 @@ const AuditPage = () => {
   const { classes } = useReportStyles();
   const t = useTranslation();
 
-  const [columns, setColumns] = usePersistedState('auditColumns', [
-    'actionTime',
-    'userId',
-    'actionType',
-    'objectType',
-  ]);
+  /*
+   * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
+   * مخفی می‌ماند و جدول همیشه با تمام ستون‌ها نمایش داده می‌شود.
+   */
+  const columns = columnsArray.map(([key]) => key);
   const [items, setItems] = useState([]);
   const [users, setUsers] = useState(() => new Map());
   const [loading, setLoading] = useState(false);
@@ -74,9 +71,7 @@ const AuditPage = () => {
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'reportAudit']}>
       <div className={classes.header}>
-        <ReportFilter onShow={onShow} deviceType="none" loading={loading}>
-          <ColumnSelect columns={columns} setColumns={setColumns} columnsArray={columnsArray} />
-        </ReportFilter>
+        <ReportFilter onShow={onShow} deviceType="none" loading={loading} />
       </div>
       <Table>
         <TableHead>

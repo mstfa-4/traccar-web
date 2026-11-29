@@ -14,8 +14,6 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import ReportFilter from './components/ReportFilter';
-import usePersistedState from '../common/util/usePersistedState';
-import ColumnSelect from './components/ColumnSelect';
 import { useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
@@ -67,12 +65,11 @@ const StatisticsPage = () => {
   const { classes } = useReportStyles();
   const t = useTranslation();
 
-  const [columns, setColumns] = usePersistedState('statisticsColumns', [
-    'captureTime',
-    'activeUsers',
-    'activeDevices',
-    'messagesStored',
-  ]);
+  /*
+   * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
+   * مخفی می‌ماند و جدول همیشه با تمام ستون‌ها نمایش داده می‌شود.
+   */
+  const columns = columnsArray.map(([key]) => key);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -94,7 +91,6 @@ const StatisticsPage = () => {
       <div className={classes.header}>
         <ReportFilter onShow={onShow} deviceType="none" loading={loading}>
           <StatisticsTypeSelect />
-          <ColumnSelect columns={columns} setColumns={setColumns} columnsArray={columnsArray} />
         </ReportFilter>
       </div>
       <Table>

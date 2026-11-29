@@ -49,6 +49,12 @@ const useStyles = makeStyles()((theme) => ({
   slider: {
     width: '100%',
   },
+  speedRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: theme.spacing(2),
+  },
   controls: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -74,6 +80,9 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
+// نشانگرهای اسلایدر سرعت پخش: مقادیر ۱ تا ۱۰۰ (هر عدد یک نشان)
+const speedMarks = Array.from({ length: 100 }, (_, i) => ({ value: i + 1 }));
+
 const ReplayPage = () => {
   const t = useTranslation();
   const { classes } = useStyles();
@@ -91,6 +100,12 @@ const ReplayPage = () => {
   const from = searchParams.get('from');
   const to = searchParams.get('to');
   const [playing, setPlaying] = useState(false);
+  /*
+   * سرعت پخش (requirement #3): ضریب سرعت بازپخش؛ مقدار ۱ سرعت پیش‌فرض و فعلی
+   * است و با افزایش آن تا ۱۰۰ فاصله‌ی زمانی بین هر موقعیت کاهش می‌یابد و پخش
+   * سریع‌تر می‌شود. اسلایدر آن همانند اسلایدر تایم‌لاین ساخته شده است.
+   */
+  const [speed, setSpeed] = useState(1);
   const [loading, setLoading] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
 
@@ -114,15 +129,16 @@ const ReplayPage = () => {
 
   useEffect(() => {
     if (playing && positions.length > 0) {
+      // بازه‌ی پایه ۵۰۰ میلی‌ثانیه است؛ ضریب سرعت آن را کوتاه می‌کند (۵۰۰ ÷ سرعت)
       timerRef.current = setInterval(() => {
         setIndex((index) => index + 1);
-      }, 500);
+      }, 500 / speed);
     } else {
       clearInterval(timerRef.current);
     }
 
     return () => clearInterval(timerRef.current);
-  }, [playing, positions]);
+  }, [playing, positions, speed]);
 
   useEffect(() => {
     if (index >= positions.length - 1) {
@@ -253,6 +269,20 @@ const ReplayPage = () => {
                   {formatTime(positions[index].fixTime, 'seconds')}
                 </Typography>
               </div>
+              <div className={classes.speedRow}>
+                <Typography variant="caption">{t('reportPlaybackSpeed')}</Typography>
+                <Typography variant="caption">{speed}</Typography>
+              </div>
+              <Slider
+                className={classes.slider}
+                min={1}
+                max={100}
+                step={null}
+                marks={speedMarks}
+                valueLabelDisplay="auto"
+                value={speed}
+                onChange={(_, value) => setSpeed(value)}
+              />
             </>
           )}
           <div style={{ display: loaded && !filterOpen ? 'none' : 'block' }}>

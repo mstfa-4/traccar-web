@@ -17,9 +17,7 @@ import { useAttributePreference, usePreference } from '../common/util/preference
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
-import ColumnSelect from './components/ColumnSelect';
 import ResizeHandle from './components/ResizeHandle';
-import usePersistedState from '../common/util/usePersistedState';
 import { useCatch, useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import MapMarkers from '../map/MapMarkers';
@@ -64,12 +62,11 @@ const StopReportPage = () => {
   const volumeUnit = useAttributePreference('volumeUnit');
   const coordinateFormat = usePreference('coordinateFormat');
 
-  const [columns, setColumns] = usePersistedState('stopColumns', [
-    'startTime',
-    'endTime',
-    'startOdometer',
-    'address',
-  ]);
+  /*
+   * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
+   * مخفی می‌ماند و جدول و خروجی اکسل همیشه با تمام ستون‌ها ساخته می‌شوند.
+   */
+  const columns = columnsArray.map(([key]) => key);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -179,9 +176,7 @@ const StopReportPage = () => {
               deviceType="multiple"
               loading={loading}
               formats={['xlsx']}
-            >
-              <ColumnSelect columns={columns} setColumns={setColumns} columnsArray={columnsArray} />
-            </ReportFilter>
+            />
           </div>
           <Table>
             <TableHead>

@@ -625,6 +625,7 @@
   "notificatorPushover": "Pushover",
   "notificatorWhatsapp": "WhatsApp",
   "reportReplay": "بازپخش",
+  "reportPlaybackSpeed": "سرعت پخش",
   "reportCombined": "ترکیبی",
   "reportPositions": "موقعیت‌ها",
   "reportEvents": "رویدادها",

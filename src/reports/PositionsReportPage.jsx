@@ -8,7 +8,6 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import PositionValue from '../common/components/PositionValue';
-import ColumnSelect from './components/ColumnSelect';
 import ResizeHandle from './components/ResizeHandle';
 import usePositionAttributes from '../common/attributes/usePositionAttributes';
 import { useCatch, useCatchCallback } from '../reactHelper';
@@ -45,7 +44,11 @@ const PositionsReportPage = () => {
   const readonly = useRestriction('readonly');
 
   const [available, setAvailable] = useState([]);
-  const [columns, setColumns] = useState(['fixTime', 'latitude', 'longitude', 'speed', 'address']);
+  /*
+   * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
+   * مخفی می‌ماند و جدول همیشه با تمام ستون‌های قابل نمایش نمایش داده می‌شود.
+   */
+  const columns = available.map(([key]) => key);
   const [items, setItems] = useState([]);
   const geofenceId = searchParams.has('geofenceId')
     ? parseInt(searchParams.get('geofenceId'))
@@ -172,13 +175,6 @@ const PositionsReportPage = () => {
                   fullWidth
                 />
               </div>
-              <ColumnSelect
-                columns={columns}
-                setColumns={setColumns}
-                columnsArray={available}
-                rawValues
-                disabled={!items.length}
-              />
             </ReportFilter>
           </div>
           <Table>

@@ -20,9 +20,7 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SelectField from '../common/components/SelectField';
 import ReportsMenu from './components/ReportsMenu';
-import ColumnSelect from './components/ColumnSelect';
 import ResizeHandle from './components/ResizeHandle';
-import usePersistedState from '../common/util/usePersistedState';
 import { useCatch, useCatchCallback, useAsyncTask } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import MapView from '../map/core/MapView';
@@ -76,12 +74,11 @@ const TripReportPage = () => {
   const volumeUnit = useAttributePreference('volumeUnit');
   const coordinateFormat = usePreference('coordinateFormat');
 
-  const [columns, setColumns] = usePersistedState('tripColumns', [
-    'startTime',
-    'endTime',
-    'distance',
-    'averageSpeed',
-  ]);
+  /*
+   * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
+   * مخفی می‌ماند و جدول و خروجی اکسل همیشه با تمام ستون‌ها ساخته می‌شوند.
+   */
+  const columns = columnsArray.map(([key]) => key);
   const [tripType, setTripType] = useState(null);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -281,7 +278,6 @@ const TripReportPage = () => {
                   }}
                 />
               </div>
-              <ColumnSelect columns={columns} setColumns={setColumns} columnsArray={columnsArray} />
             </ReportFilter>
           </div>
           <Table>
