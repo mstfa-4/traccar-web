@@ -86,13 +86,8 @@ const MapPositionMarkers = ({
   };
 
   const markers = positions.filter((it) => devices.hasOwnProperty(it.deviceId)).map(buildMarker);
-
-  /*
-   * اندازه‌ی نشانگر هر ردیاب روی نقشه به نصف اندازه‌ی فعلی کاهش می‌یابد؛
-   * حباب خوشه‌ها با همان مقیاس قبلی باقی می‌ماند.
-   */
   const iconScale = useIconScale();
-  const markerScale = iconScale / 2;
+  const markerScale = iconScale / 0.75;
 
   const onClick = useCallback(
     (properties) => onMarkerClick?.(properties.id, properties.deviceId),
