@@ -138,7 +138,11 @@ const LoginPage = () => {
         const user = await response.json();
         generateLoginToken();
         dispatch(sessionActions.updateUser(user));
-        const target = window.sessionStorage.getItem('postLogin') || '/';
+        /*
+         * پس از ورود، کاربر به پیشخوان (SITE/dashboard) ارجاع داده می‌شود؛
+         * اگر مسیر دیگری ذخیره شده باشد به همان مسیر برمی‌گردد.
+         */
+        const target = window.sessionStorage.getItem('postLogin') || '/dashboard';
         window.sessionStorage.removeItem('postLogin');
         navigate(target, { replace: true });
       } else if (response.status === 401 && response.headers.get('WWW-Authenticate') === 'TOTP') {
@@ -165,7 +169,7 @@ const LoginPage = () => {
     if (response.ok) {
       const user = await response.json();
       dispatch(sessionActions.updateUser(user));
-      navigate('/');
+      navigate('/dashboard');
     } else if (response.status === 401) {
       nativePostMessage('logout');
     }

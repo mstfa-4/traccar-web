@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import MainPage from './main/MainPage';
+import DashboardPage from './main/DashboardPage';
+import AlertsPage from './main/AlertsPage';
 import App from './App';
 import Loader from './common/components/Loader';
 import { useAsyncTask } from './reactHelper';
@@ -153,7 +155,15 @@ const Navigation = () => {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/change-server" element={<ChangeServerPage />} />
         <Route path="/" element={<App />}>
-          <Route index element={<MainPage />} />
+          {/*
+           * صفحه نقشه از ریشه سایت (SITE) به مسیر SITE/map منتقل شده و مسیر
+           * ریشه به پیشخوان (SITE/dashboard) هدایت می‌شود که اولین صفحه پس از
+           * ورود کاربر است.
+           */}
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="alerts" element={<AlertsPage />} />
+          <Route path="map" element={<MainPage />} />
 
           <Route path="position/:id" element={<PositionPage />} />
           <Route path="network/:positionId" element={<NetworkPage />} />

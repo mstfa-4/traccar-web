@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -15,6 +15,8 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import SettingsIcon from '@mui/icons-material/Settings';
 import MapIcon from '@mui/icons-material/Map';
 import PersonIcon from '@mui/icons-material/Person';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import NotificationsIcon from '@mui/icons-material/Notifications';
 
 import { sessionActions } from '../../store';
 import { useTranslation } from './LocalizationProvider';
@@ -38,6 +40,30 @@ const BottomMenu = () => {
 
   const [anchorEl, setAnchorEl] = useState(null);
 
+  /*
+   * تعداد اعلان‌های جدید (خوانده‌نشده) برای بج آیکن «اعلانات». با هر تغییر مسیر
+   * و سپس هر 60 ثانیه تازه‌سازی می‌شود؛ در صفحه اعلانات بلافاصله پس از
+   * خوانده‌شدن اعلان‌ها به‌روز می‌شود.
+   */
+  const [alertCount, setAlertCount] = useState(0);
+  const [alertTick, setAlertTick] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('api/alerts?read=false', { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setAlertCount(items.length);
+        }
+      })
+      .catch(() => {});
+    const interval = setInterval(() => setAlertTick((value) => value + 1), 60000);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
+  }, [location.pathname, alertTick]);
+
   const currentSelection = () => {
     if (
       location.pathname === '/settings/account' ||
@@ -51,7 +77,14 @@ const BottomMenu = () => {
     if (location.pathname.startsWith('/reports') || location.pathname === '/replay') {
       return 'reports';
     }
-    if (location.pathname === '/') {
+    if (location.pathname === '/dashboard') {
+      return 'dashboard';
+    }
+    if (location.pathname === '/alerts') {
+      return 'alerts';
+    }
+    /* صفحه نقشه اکنون در مسیر /map است (مسیر قبلی «/» به پیشخوان منتقل شد) */
+    if (location.pathname === '/' || location.pathname.startsWith('/map')) {
       return 'map';
     }
     return null;
@@ -100,8 +133,14 @@ const BottomMenu = () => {
 
   const handleSelection = (event, value) => {
     switch (value) {
+      case 'dashboard':
+        navigate('/dashboard');
+        break;
       case 'map':
-        navigate('/');
+        navigate('/map');
+        break;
+      case 'alerts':
+        navigate('/alerts');
         break;
       case 'reports': {
         if (firstReport == null) {
@@ -139,6 +178,15 @@ const BottomMenu = () => {
   return (
     <Paper square elevation={3}>
       <BottomNavigation value={currentSelection()} onChange={handleSelection} showLabels>
+        {/*
+         * آیتم «پیشخوان» در فوتر سایدبار، پیش از آیتم «نقشه» نمایش داده می‌شود
+         * (صفحه پیشخوان SITE/dashboard اولین صفحه پس از ورود است).
+         */}
+        <BottomNavigationAction
+          label={t('dashboardTitle')}
+          icon={<DashboardIcon />}
+          value="dashboard"
+        />
         <BottomNavigationAction
           label={t('mapTitle')}
           icon={
@@ -162,6 +210,19 @@ const BottomMenu = () => {
             value="settings"
           />
         )}
+        {/*
+         * آیتم «اعلانات» پیش از آیتم «حساب کاربری» نمایش داده می‌شود؛ بج قرمز
+         * تعداد اعلان‌های خوانده‌نشده را نشان می‌دهد.
+         */}
+        <BottomNavigationAction
+          label={t('alertsTitle')}
+          icon={
+            <Badge color="error" badgeContent={alertCount} max={99} invisible={alertCount === 0}>
+              <NotificationsIcon />
+            </Badge>
+          }
+          value="alerts"
+        />
         <BottomNavigationAction label={t('settingsUser')} icon={<PersonIcon />} value="account" />
       </BottomNavigation>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
