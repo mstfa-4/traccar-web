@@ -54,6 +54,12 @@ const canvasTintImage = (image, color) => {
   return canvas;
 };
 
+/*
+ * نشانگر نقشه: وقتی رنگ وضعیت مشخص شده باشد، پس‌زمینه‌ی نشانگر (شکل پین)
+ * با همان رنگ رنگ‌آمیزی می‌شود (بدون پس‌زمینه سفید) و خود آیکن داخل آن سفید
+ * رسم می‌شود تا رنگ وضعیت به‌عنوان پس‌زمینه دیده شود. بدون رنگ، شکل اصلی
+ * بدون تغییر رسم می‌شود (حباب خوشه‌ای و نشانگر دستگاه انتخاب‌شده).
+ */
 export const prepareIcon = (background, icon, color) => {
   const canvas = document.createElement('canvas');
   const width = background?.width ?? 48;
@@ -65,7 +71,13 @@ export const prepareIcon = (background, icon, color) => {
 
   const context = canvas.getContext('2d');
   if (background) {
-    context.drawImage(background, 0, 0, canvas.width, canvas.height);
+    context.drawImage(
+      color ? canvasTintImage(background, color) : background,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
   }
 
   if (icon) {
@@ -74,7 +86,7 @@ export const prepareIcon = (background, icon, color) => {
     const imageWidth = icon.width * scale;
     const imageHeight = icon.height * scale;
     context.drawImage(
-      color ? canvasTintImage(icon, color) : icon,
+      color ? canvasTintImage(icon, '#ffffff') : icon,
       (canvas.width - imageWidth) / 2,
       (canvas.height - imageHeight) / 2,
       imageWidth,

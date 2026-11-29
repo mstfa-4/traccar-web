@@ -15,6 +15,7 @@ import { useReportDisabled } from './common/util/reportPermissions';
 import UpdateController from './UpdateController';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
+const PerformanceReportPage = lazy(() => import('./reports/PerformanceReportPage'));
 const PositionsReportPage = lazy(() => import('./reports/PositionsReportPage'));
 const ServerPage = lazy(() => import('./settings/ServerPage'));
 const UsersPage = lazy(() => import('./settings/UsersPage'));
@@ -231,6 +232,14 @@ const Navigation = () => {
               element={
                 <ReportRoute reportKey="combined">
                   <CombinedReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="performance"
+              element={
+                <ReportRoute reportKey="performance">
+                  <PerformanceReportPage />
                 </ReportRoute>
               }
             />

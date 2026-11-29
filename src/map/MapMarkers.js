@@ -10,10 +10,25 @@ import { findFonts, toMapCoordinates } from './core/mapUtil';
 const onMouseEnter = () => (map.getCanvas().style.cursor = 'pointer');
 const onMouseLeave = () => (map.getCanvas().style.cursor = '');
 
-const MapMarkers = ({ markers, showTitles, cluster, direction, onClick, disabled }) => {
+/*
+ * مقیاس پایه‌ی آیکن دستگاه‌ها بر اساس تنظیمات کاربر (و اندازه‌ی صفحه). با
+ * تغییر تنظیم iconScale هم باید نصف‌کردن اندازه‌ی نشانگرها به‌درستی بماند،
+ * بنابراین به‌صورت هوک جداگانه در اختیار کامپوننت‌های دیگر هم قرار می‌گیرد.
+ */
+export const useIconScale = () => {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
-  const iconScale = useAttributePreference('iconScale', desktop ? 0.75 : 1);
+  return useAttributePreference('iconScale', desktop ? 0.75 : 1);
+};
+
+const MapMarkers = ({ markers, showTitles, cluster, direction, onClick, disabled, scale }) => {
+  const iconScale = useIconScale();
+  /*
+   * اندازه‌ی نشانگر هر ردیاب روی نقشه به نصف اندازه‌ی فعلی کاهش می‌یابد
+   * (requirement #2). حباب خوشه‌ها با همان مقیاس قبلی نمایش داده می‌شود؛
+   * پارامتر scale اجازه‌ی تعیین مقیاس سفارشی برای نشانگرها را می‌دهد.
+   */
+  const markerScale = scale ?? iconScale;
 
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
@@ -44,19 +59,19 @@ const MapMarkers = ({ markers, showTitles, cluster, direction, onClick, disabled
       layout: showTitles
         ? {
             'icon-image': '{image}',
-            'icon-size': iconScale,
+            'icon-size': markerScale,
             'icon-allow-overlap': true,
             'text-field': '{title}',
             'text-allow-overlap': true,
             'text-anchor': 'bottom',
-            'text-offset': [0, -2 * iconScale],
+            'text-offset': [0, -2 * markerScale],
             'text-font': findFonts(map),
             'text-size': 12,
             'symbol-sort-key': ['get', 'id'],
           }
         : {
             'icon-image': '{image}',
-            'icon-size': iconScale,
+            'icon-size': markerScale,
             'icon-allow-overlap': true,
             'symbol-sort-key': ['get', 'id'],
           },
@@ -74,7 +89,7 @@ const MapMarkers = ({ markers, showTitles, cluster, direction, onClick, disabled
       filter: ['all', ['!has', 'point_count'], ['==', 'direction', true]],
       layout: {
         'icon-image': 'direction',
-        'icon-size': iconScale,
+        'icon-size': markerScale,
         'icon-allow-overlap': true,
         'icon-rotate': ['get', 'rotation'],
         'icon-rotation-alignment': 'map',
@@ -103,7 +118,7 @@ const MapMarkers = ({ markers, showTitles, cluster, direction, onClick, disabled
   useMapLayer({
     source: cluster ? { cluster: true, clusterMaxZoom: 14, clusterRadius: 50 } : undefined,
     layers,
-    layersDeps: [showTitles, cluster, direction, iconScale, onMarkerClick, onClusterClick],
+    layersDeps: [showTitles, cluster, direction, markerScale, onMarkerClick, onClusterClick],
     data: {
       type: 'FeatureCollection',
       features: markers.map(

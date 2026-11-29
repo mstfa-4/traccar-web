@@ -14,6 +14,7 @@ import { useSelector } from 'react-redux';
  */
 export const REPORT_TYPES = [
   { key: 'combined', title: 'reportCombined', path: '/reports/combined' },
+  { key: 'performance', title: 'reportPerformance', path: '/reports/performance' },
   { key: 'events', title: 'reportEvents', path: '/reports/events' },
   { key: 'geofences', title: 'sharedGeofences', path: '/reports/geofences' },
   { key: 'trips', title: 'reportTrips', path: '/reports/trips' },

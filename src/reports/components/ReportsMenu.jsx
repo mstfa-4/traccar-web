@@ -7,6 +7,7 @@ import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import PlaceIcon from '@mui/icons-material/Place';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import SpeedIcon from '@mui/icons-material/Speed';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import RouteIcon from '@mui/icons-material/Route';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
@@ -26,6 +27,7 @@ const ReportsMenu = () => {
   const readonly = useRestriction('readonly');
 
   const combinedDisabled = useReportDisabled('combined');
+  const performanceDisabled = useReportDisabled('performance');
   const eventsDisabled = useReportDisabled('events');
   const geofencesDisabled = useReportDisabled('geofences');
   const tripsDisabled = useReportDisabled('trips');
@@ -69,6 +71,14 @@ const ReportsMenu = () => {
             link={buildLink('/reports/combined')}
             icon={<StarIcon />}
             selected={location.pathname === '/reports/combined'}
+          />
+        )}
+        {!performanceDisabled && (
+          <MenuItem
+            title={t('reportPerformance')}
+            link={buildLink('/reports/performance')}
+            icon={<SpeedIcon />}
+            selected={location.pathname === '/reports/performance'}
           />
         )}
         {!eventsDisabled && (

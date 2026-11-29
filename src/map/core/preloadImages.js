@@ -128,10 +128,23 @@ export default async () => {
       ['info', 'success', 'error', 'neutral'].forEach((color) => {
         results.push(
           loadImage(mapIcons[key]).then((icon) => {
+            /*
+             * پس‌زمینه‌ی نشانگر به رنگ وضعیت دستگاه رنگ‌آمیزی می‌شود و آیکن داخل
+             * آن سفید رسم می‌شود (بدون پس‌زمینه سفید).
+             */
             mapImages[`${key}-${color}`] = prepareIcon(background, icon, theme.palette[color].main);
           }),
         );
       });
+      /*
+       * نسخه‌ی مخصوص دستگاه انتخاب‌شده: پس‌زمینه‌ی سفید و آیکن تیره تا دستگاه
+       * انتخاب‌شده روی نقشه قابل تشخیص باشد.
+       */
+      results.push(
+        loadImage(mapIcons[key]).then((icon) => {
+          mapImages[`${key}-selected`] = prepareIcon(background, icon);
+        }),
+      );
       await Promise.all(results);
     }),
   );
