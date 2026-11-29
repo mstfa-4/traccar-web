@@ -151,7 +151,15 @@ const MapView = ({ children }) => {
     const currentEl = containerRef.current;
     currentEl.appendChild(element);
     map.resize();
+    /*
+     * با تغییر اندازه ظرف نقشه (مثلاً باز و بسته شدن سایدبار در صفحه اصلی که
+     * عرض نوار نقشه بین 30vw و تمام‌صفحه تغییر می‌کند) باید map.resize()
+     * فراخوانی شود تا بوم نقشه با اندازه جدید هم‌تراز بماند.
+     */
+    const observer = new ResizeObserver(() => map.resize());
+    observer.observe(currentEl);
     return () => {
+      observer.disconnect();
       currentEl.removeChild(element);
     };
   }, [containerRef]);
