@@ -8,8 +8,11 @@ import { useTranslation } from './common/components/LocalizationProvider';
 const UpdateController = () => {
   const t = useTranslation();
 
+  // این کامپوننت پیش از دریافت پاسخ api/server (و حتی در صفحه ورود) رندر
+  // می‌شود؛ server در آن لحظه null است و دسترسی مستقیم به attributes باعث
+  // خطای زمان اجرا و سفیدشدن کل برنامه می‌شد.
   const updateInterval = useSelector(
-    (state) => state.session.server.attributes.serviceWorkerUpdateInterval || 3600000,
+    (state) => state.session.server?.attributes?.serviceWorkerUpdateInterval || 3600000,
   );
 
   const [waitingWorker, setWaitingWorker] = useState(null);

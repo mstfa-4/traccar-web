@@ -77,7 +77,7 @@ export const mapIconKey = (category) => {
     case 'trolleybus':
       return 'bus';
     default:
-      return mapIcons.hasOwnProperty(category) ? category : 'default';
+      return Object.prototype.hasOwnProperty.call(mapIcons, category) ? category : 'default';
   }
 };
 
@@ -108,7 +108,8 @@ export const eventIcons = {
   unaccompaniedMotion: connectWithoutContactSvg,
 };
 
-export const eventIconKey = (type) => (eventIcons.hasOwnProperty(type) ? type : 'alarm');
+export const eventIconKey = (type) =>
+  Object.prototype.hasOwnProperty.call(eventIcons, type) ? type : 'alarm';
 
 export const mapImages = {};
 

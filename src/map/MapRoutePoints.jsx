@@ -20,8 +20,10 @@ const MapRoutePoints = ({ positions, onClick, showSpeedControl }) => {
     [onClick],
   );
 
-  const maxSpeed = positions.reduce((a, p) => Math.max(a, p.speed), -Infinity);
-  const minSpeed = positions.reduce((a, p) => Math.min(a, p.speed), Infinity);
+  // positions در اولین رندر/گزارش بدون داده می‌تواند undefined باشد.
+  const positionList = positions || [];
+  const maxSpeed = positionList.reduce((a, p) => Math.max(a, p.speed), -Infinity);
+  const minSpeed = positionList.reduce((a, p) => Math.min(a, p.speed), Infinity);
 
   useMapLayer({
     layers: [
@@ -48,7 +50,7 @@ const MapRoutePoints = ({ positions, onClick, showSpeedControl }) => {
     layersDeps: [onMarkerClick],
     data: {
       type: 'FeatureCollection',
-      features: positions.map((position, index) => ({
+      features: positionList.map((position, index) => ({
         type: 'Feature',
         geometry: {
           type: 'Point',
@@ -65,7 +67,7 @@ const MapRoutePoints = ({ positions, onClick, showSpeedControl }) => {
     dataDeps: [positions],
   });
 
-  return showSpeedControl ? <MapSpeedLegend positions={positions} /> : null;
+  return showSpeedControl ? <MapSpeedLegend positions={positionList} /> : null;
 };
 
 export default MapRoutePoints;

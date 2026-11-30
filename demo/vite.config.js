@@ -6,7 +6,7 @@ export default defineConfig((env) => {
   const config = appConfig(env);
   return {
     ...config,
-    server: { host: 'localhost', port: 3000 },
+    server: { host: true, port: 3000, allowedHosts: true },
     plugins: [
       ...config.plugins,
       {

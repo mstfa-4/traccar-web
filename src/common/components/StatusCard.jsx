@@ -132,7 +132,7 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
   const deviceReadonly = useDeviceReadonly();
   const replayDisabled = useReportDisabled('replay');
 
-  const shareDisabled = useSelector((state) => state.session.server.attributes.disableShare);
+  const shareDisabled = useSelector((state) => state.session.server?.attributes?.disableShare);
   const user = useSelector((state) => state.session.user);
   const device = useSelector((state) => state.devices.items[deviceId]);
 
@@ -213,7 +213,8 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
                       .split(',')
                       .filter(
                         (key) =>
-                          position.hasOwnProperty(key) || position.attributes.hasOwnProperty(key),
+                          Object.prototype.hasOwnProperty.call(position, key) ||
+                          Object.prototype.hasOwnProperty.call(position.attributes || {}, key),
                       )
                       .map((key) => (
                         <StatusRow
@@ -222,8 +223,12 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
                           content={
                             <PositionValue
                               position={position}
-                              property={position.hasOwnProperty(key) ? key : null}
-                              attribute={position.hasOwnProperty(key) ? null : key}
+                              property={
+                                Object.prototype.hasOwnProperty.call(position, key) ? key : null
+                              }
+                              attribute={
+                                Object.prototype.hasOwnProperty.call(position, key) ? null : key
+                              }
                             />
                           }
                         />

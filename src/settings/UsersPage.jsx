@@ -174,7 +174,7 @@ const UsersPage = () => {
               <FormControlLabel
                 control={
                   <Switch
-                    value={temporary}
+                    checked={temporary}
                     onChange={(e) => setTemporary(e.target.checked)}
                     size="small"
                   />

@@ -113,7 +113,7 @@ const PositionPage = () => {
                       </TableRow>
                     ))}
                 {item &&
-                  Object.getOwnPropertyNames(item.attributes).map((attribute) => (
+                  Object.getOwnPropertyNames(item.attributes || {}).map((attribute) => (
                     <TableRow key={attribute}>
                       <TableCell>{attribute}</TableCell>
                       <TableCell>

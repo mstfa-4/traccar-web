@@ -199,7 +199,7 @@ export const formatNotificationTitle = (t, notification, includeId) => {
   }
   let title = t(prefixString('event', notification.type));
   if (notification.type === 'alarm') {
-    const alarmString = notification.attributes.alarms;
+    const alarmString = notification.attributes?.alarms;
     if (alarmString) {
       const alarms = alarmString.split(',');
       if (alarms.length > 1) {

@@ -49,7 +49,17 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-const currentPaletteKey = () => {
+const currentPaletteKey = (user) => {
+  /*
+   * پالت اختصاصی کاربر در user.attributes.palette (meta سرور) ذخیره می‌شود
+   * و localStorage فقط کش همان دستگاه است. اگر فقط localStorage خوانده شود،
+   * کاربر روی دستگاه جدید (که کش محلی خالی دارد) به‌اشتباه «فیروزه‌ای» را
+   * انتخاب‌شده می‌بیند در حالی که پالت واقعی او چیز دیگری است.
+   */
+  const fromUser = user?.attributes?.palette;
+  if (fromUser && PALETTES[fromUser]) {
+    return fromUser;
+  }
   const stored = localStorage.getItem('palette');
   return stored && PALETTES[stored] ? stored : 'teal';
 };
@@ -62,13 +72,13 @@ const PaletteSwitcher = ({ color = 'primary' }) => {
   const user = useSelector((state) => state.session.user);
 
   const [anchorEl, setAnchorEl] = useState(null);
-  const [selected, setSelected] = useState(() => currentPaletteKey());
+  const [selected, setSelected] = useState(() => currentPaletteKey(user));
 
   useEffect(() => {
-    const listener = () => setSelected(currentPaletteKey());
+    const listener = () => setSelected(currentPaletteKey(user));
     window.addEventListener(paletteChangeEvent, listener);
     return () => window.removeEventListener(paletteChangeEvent, listener);
-  }, []);
+  }, [user]);
 
   const applyPalette = useCatch(async (key) => {
     await saveUserThemePreferences(dispatch, user, { palette: key });

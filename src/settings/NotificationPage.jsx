@@ -28,8 +28,14 @@ const NotificationPage = () => {
   }));
 
   const testNotificators = useCatch(async () => {
+    // ممکن است user هنوز notificator انتخاب نکرده باشد؛ split روی undefined
+    // پیش‌تر با خطای زمان اجرا همراه بود.
+    const notificators = (item?.notificators || '').split(/[, ]+/).filter(Boolean);
+    if (!notificators.length) {
+      return;
+    }
     await Promise.all(
-      item.notificators.split(/[, ]+/).map(async (notificator) => {
+      notificators.map(async (notificator) => {
         await fetchOrThrow(`api/notifications/test/${notificator}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

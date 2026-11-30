@@ -35,7 +35,7 @@ const EditAttributesCard = ({ attributes, setAttributes, definitions, focusAttri
   const [addDialogShown, setAddDialogShown] = useState(false);
 
   const updateAttribute = (key, value, type, dataType) => {
-    const updatedAttributes = { ...attributes };
+    const updatedAttributes = { ...(attributes || {}) };
     updatedAttributes[key] = attributeToRaw(
       type === 'number' ? Number(value) : value,
       dataType,
@@ -45,7 +45,7 @@ const EditAttributesCard = ({ attributes, setAttributes, definitions, focusAttri
   };
 
   const deleteAttribute = (key) => {
-    const updatedAttributes = { ...attributes };
+    const updatedAttributes = { ...(attributes || {}) };
     delete updatedAttributes[key];
     setAttributes(updatedAttributes);
   };

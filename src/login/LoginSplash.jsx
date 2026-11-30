@@ -65,17 +65,23 @@ const LoginSplash = () => {
 
   useEffect(() => {
     let cancelled = false;
+    let resolved = null;
     if (!serverFileName) {
       return undefined;
     }
     (async () => {
       const result = await resolveLoadingMedia(serverFileName);
       if (!cancelled && result) {
+        resolved = result;
         setMedia(result);
+      } else {
+        // درخواست لغو شده یا نتیجه‌ای نبوده؛ ObjectURL نباید نشت کند
+        result?.revoke?.();
       }
     })();
     return () => {
       cancelled = true;
+      resolved?.revoke?.();
     };
   }, [serverFileName]);
 

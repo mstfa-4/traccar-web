@@ -40,7 +40,8 @@ const columnsArray = [
 ];
 const columnsMap = new Map(columnsArray);
 
-const eventPosition = (item, event) => item.positions.find((p) => p.id === event.positionId);
+const eventPosition = (item, event) =>
+  (item.positions || []).find((p) => p.id === event.positionId);
 
 const CombinedReportPage = () => {
   const { classes } = useReportStyles();
@@ -62,17 +63,17 @@ const CombinedReportPage = () => {
   const [selected, setSelected] = useState(null);
 
   const allEvents = useMemo(
-    () => items.flatMap((item) => item.events.map((event) => ({ item, event }))),
+    () => items.flatMap((item) => (item.events || []).map((event) => ({ item, event }))),
     [items],
   );
   const pagination = useTablePagination(allEvents);
 
-  const itemsCoordinates = useMemo(() => items.flatMap((item) => item.route), [items]);
+  const itemsCoordinates = useMemo(() => items.flatMap((item) => item.route || []), [items]);
 
   const selectedPosition = selected && eventPosition(selected.item, selected.event);
 
   const markers = items.flatMap((item) =>
-    item.events
+    (item.events || [])
       .map((event) => ({ event, position: eventPosition(item, event) }))
       .filter(({ position }) => position != null)
       .map(({ event, position }) => ({
@@ -138,7 +139,7 @@ const CombinedReportPage = () => {
                 {items.map((item) => (
                   <MapRouteCoordinates
                     key={item.deviceId}
-                    name={devices[item.deviceId].name}
+                    name={devices[item.deviceId]?.name || item.deviceId}
                     coordinates={item.route}
                     deviceId={item.deviceId}
                   />
@@ -176,7 +177,7 @@ const CombinedReportPage = () => {
             <TableBody>
               {!loading ? (
                 pagination.pageItems.map(({ item, event }, index) => (
-                  <TableRow key={event.id}>
+                  <TableRow key={`${item.deviceId}_${event.id}`}>
                     <RowNumberCell value={pagination.rowNumber(index)} />
                     <TableCell className={classes.columnAction} padding="none">
                       {(event.positionId &&

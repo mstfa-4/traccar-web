@@ -59,8 +59,8 @@ const UserPage = () => {
   const server = useSelector((state) => state.session.server);
   const registrationEnabled = useSelector((state) => state.session.server.registration);
   const openIdForced = useSelector((state) => state.session.server.openIdForce);
-  const totpEnable = useSelector((state) => state.session.server.attributes.totpEnable);
-  const totpForce = useSelector((state) => state.session.server.attributes.totpForce);
+  const totpEnable = useSelector((state) => state.session.server.attributes?.totpEnable);
+  const totpForce = useSelector((state) => state.session.server.attributes?.totpForce);
 
   const mapStyles = useMapStyles();
   const commonUserAttributes = useCommonUserAttributes(t);
@@ -121,13 +121,15 @@ const UserPage = () => {
 
   useEffect(() => {
     if (item && attribute) {
-      if (!item.attributes.hasOwnProperty(attribute)) {
-        setItem({ ...item, attributes: { ...item.attributes, [attribute]: '' } });
-
-        const newParams = new URLSearchParams(searchParams);
-        newParams.delete('attribute');
-        setSearchParams(newParams, { replace: true });
+      // attribute از آدرس (پس از کلیک روی سبک نقشه‌ی ناموجود) فقط یک بار
+      // باید اعمال شود و در هر حالت از آدرس حذف گردد؛ قبلاً اگر ویژگی از قبل
+      // وجود داشت پارامتر در آدرس باقی می‌ماند و شرط هر رندر دوباره اجرا می‌شد.
+      if (!Object.prototype.hasOwnProperty.call(item.attributes || {}, attribute)) {
+        setItem({ ...item, attributes: { ...(item.attributes || {}), [attribute]: '' } });
       }
+      const newParams = new URLSearchParams(searchParams);
+      newParams.delete('attribute');
+      setSearchParams(newParams, { replace: true });
     }
   }, [item, searchParams, setSearchParams, attribute]);
 

@@ -22,8 +22,20 @@ export const interpolateTurbo = (value) => {
   ];
 };
 
+/*
+ * رنگ‌آمیزی بر اساس سرعت. اگر همه سرعت‌ها یکسان باشند (maxSpeed === minSpeed)
+ * یا هیچ موقعیتی وجود نداشته باشد (min/max برابر ±Infinity)، تقسیم به NaN
+ * می‌رسید و رشته `rgb(NaN, NaN, NaN)` ساخته می‌شد که MapLibre آن را رد
+ * می‌کند و کل لایه مسیر نمایش داده نمی‌شد. در این حالت‌ها مقدار خنثی (وسط
+ * طیف) استفاده می‌شود.
+ */
 const getSpeedColor = (speed, minSpeed, maxSpeed) => {
-  const normalizedSpeed = (speed - minSpeed) / (maxSpeed - minSpeed);
+  const range = maxSpeed - minSpeed;
+  let normalizedSpeed = 0.5;
+  const numericSpeed = Number(speed);
+  if (Number.isFinite(range) && range > 0 && Number.isFinite(numericSpeed)) {
+    normalizedSpeed = (numericSpeed - minSpeed) / range;
+  }
 
   const [r, g, b] = interpolateTurbo(normalizedSpeed);
 

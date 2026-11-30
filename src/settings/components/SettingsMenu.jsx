@@ -31,8 +31,8 @@ const SettingsMenu = () => {
   const admin = useAdministrator();
   const manager = useManager();
   const userId = useSelector((state) => state.session.user.id);
-  const supportLink = useSelector((state) => state.session.server.attributes.support);
-  const billingLink = useSelector((state) => state.session.user.attributes.billingLink);
+  const supportLink = useSelector((state) => state.session.server?.attributes?.support);
+  const billingLink = useSelector((state) => state.session.user?.attributes?.billingLink);
 
   const features = useFeatures();
 

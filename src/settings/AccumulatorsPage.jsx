@@ -29,8 +29,8 @@ const AccumulatorsPage = () => {
     if (position && !item) {
       setItem({
         deviceId: parseInt(deviceId, 10),
-        hours: position.attributes.hours || 0,
-        totalDistance: position.attributes.totalDistance || 0,
+        hours: position.attributes?.hours || 0,
+        totalDistance: position.attributes?.totalDistance || 0,
       });
     }
   }, [deviceId, position, item]);

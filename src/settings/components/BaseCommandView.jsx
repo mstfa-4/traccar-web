@@ -126,9 +126,9 @@ const BaseCommandView = ({
                 key={key}
                 control={
                   <Checkbox
-                    checked={item.attributes[key]}
+                    checked={item.attributes?.[key] || false}
                     onChange={(e) => {
-                      const updateItem = { ...item, attributes: { ...item.attributes } };
+                      const updateItem = { ...item, attributes: { ...(item.attributes || {}) } };
                       updateItem.attributes[key] = e.target.checked;
                       setItem(updateItem);
                     }}
@@ -142,9 +142,9 @@ const BaseCommandView = ({
             <TextField
               key={key}
               type={type === 'number' ? 'number' : 'text'}
-              value={item.attributes[key]}
+              value={item.attributes?.[key] ?? ''}
               onChange={(e) => {
-                const updateItem = { ...item, attributes: { ...item.attributes } };
+                const updateItem = { ...item, attributes: { ...(item.attributes || {}) } };
                 updateItem.attributes[key] =
                   type === 'number' ? Number(e.target.value) : e.target.value;
                 setItem(updateItem);

@@ -109,8 +109,13 @@ const PreferencesPage = () => {
   });
 
   const handleReboot = useCatch(async () => {
+    // fetch فقط در خطای شبکه reject می‌شود؛ نسخه قبلی همین‌جا بی‌قیدوشرط
+    // throw می‌کرد و حتی وقتی سرور درخواست راه‌اندازی مجدد را می‌پذیرفت،
+    // پیام خطا نشان داده می‌شد.
     const response = await fetch('api/server/reboot', { method: 'POST' });
-    throw Error(response.statusText);
+    if (!response.ok) {
+      throw Error(response.statusText || t('errorGeneral'));
+    }
   });
 
   return (
@@ -130,7 +135,11 @@ const PreferencesPage = () => {
                   <InputLabel>{t('settingsAppearance')}</InputLabel>
                   <Select
                     label={t('settingsAppearance')}
-                    value={attributes.palette || 'teal'}
+                    value={
+                      Object.prototype.hasOwnProperty.call(PALETTES, attributes.palette)
+                        ? attributes.palette
+                        : 'teal'
+                    }
                     onChange={(e) => setAttributes({ ...attributes, palette: e.target.value })}
                   >
                     {paletteKeys.map((key) => (
@@ -173,10 +182,15 @@ const PreferencesPage = () => {
                       ]
                     }
                     onChange={(e, child) => {
-                      const clicked = mapStyles.find((s) => s.id === child.props.value);
+                      // mapStyles ممکن است پیش از بارگذاری سبک‌ها خالی باشد؛
+                      // دسترسی مستقیم به clicked.available خطا می‌داد.
+                      const clicked = mapStyles?.find((s) => s.id === child?.props?.value);
+                      if (!clicked) {
+                        return;
+                      }
                       if (clicked.available) {
                         setAttributes({ ...attributes, activeMapStyles: e.target.value.join(',') });
-                      } else if (clicked.id !== 'custom') {
+                      } else if (clicked.id !== 'custom' && clicked.attribute) {
                         const query = new URLSearchParams({ attribute: clicked.attribute });
                         navigate(`/settings/user/${user.id}?${query.toString()}`);
                       }
@@ -201,13 +215,16 @@ const PreferencesPage = () => {
                     label={t('mapOverlay')}
                     value={attributes.selectedMapOverlay?.split(',') || []}
                     onChange={(e, child) => {
-                      const clicked = mapOverlays.find((o) => o.id === child.props.value);
+                      const clicked = mapOverlays?.find((o) => o.id === child?.props?.value);
+                      if (!clicked) {
+                        return;
+                      }
                       if (clicked.available) {
                         setAttributes({
                           ...attributes,
                           selectedMapOverlay: e.target.value.join(','),
                         });
-                      } else if (clicked.id !== 'custom') {
+                      } else if (clicked.id !== 'custom' && clicked.attribute) {
                         const query = new URLSearchParams({ attribute: clicked.attribute });
                         navigate(`/settings/user/${user.id}?${query.toString()}`);
                       }
@@ -302,7 +319,9 @@ const PreferencesPage = () => {
                     control={
                       <Checkbox
                         checked={
-                          attributes.hasOwnProperty('mapFollow') ? attributes.mapFollow : false
+                          Object.prototype.hasOwnProperty.call(attributes, 'mapFollow')
+                            ? attributes.mapFollow
+                            : false
                         }
                         onChange={(e) =>
                           setAttributes({ ...attributes, mapFollow: e.target.checked })
@@ -315,7 +334,9 @@ const PreferencesPage = () => {
                     control={
                       <Checkbox
                         checked={
-                          attributes.hasOwnProperty('mapCluster') ? attributes.mapCluster : true
+                          Object.prototype.hasOwnProperty.call(attributes, 'mapCluster')
+                            ? attributes.mapCluster
+                            : true
                         }
                         onChange={(e) =>
                           setAttributes({ ...attributes, mapCluster: e.target.checked })
@@ -328,7 +349,9 @@ const PreferencesPage = () => {
                     control={
                       <Checkbox
                         checked={
-                          attributes.hasOwnProperty('mapOnSelect') ? attributes.mapOnSelect : true
+                          Object.prototype.hasOwnProperty.call(attributes, 'mapOnSelect')
+                            ? attributes.mapOnSelect
+                            : true
                         }
                         onChange={(e) =>
                           setAttributes({ ...attributes, mapOnSelect: e.target.checked })

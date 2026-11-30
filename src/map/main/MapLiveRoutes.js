@@ -22,7 +22,7 @@ const MapLiveRoutes = ({ deviceIds }) => {
   const visibleIds = deviceIds
     .filter(() => type !== 'none')
     .filter((id) => (type === 'selected' ? id === selectedDeviceId : true))
-    .filter((id) => history.hasOwnProperty(id))
+    .filter((id) => Object.prototype.hasOwnProperty.call(history, id))
     .filter((id) => devices[id]);
 
   useMapLayer({

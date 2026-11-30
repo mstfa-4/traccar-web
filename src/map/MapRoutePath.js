@@ -22,21 +22,23 @@ const MapRoutePath = ({ positions }) => {
   const mapLineWidth = useAttributePreference('mapLineWidth', 2);
   const mapLineOpacity = useAttributePreference('mapLineOpacity', 1);
 
-  const minSpeed = positions.map((p) => p.speed).reduce((a, b) => Math.min(a, b), Infinity);
-  const maxSpeed = positions.map((p) => p.speed).reduce((a, b) => Math.max(a, b), -Infinity);
+  // positions در اولین رندر می‌تواند undefined باشد (پیش از پاسخ گزارش).
+  const positionList = positions || [];
+  const minSpeed = positionList.map((p) => p.speed).reduce((a, b) => Math.min(a, b), Infinity);
+  const maxSpeed = positionList.map((p) => p.speed).reduce((a, b) => Math.max(a, b), -Infinity);
   const features = [];
-  for (let i = 0; i < positions.length - 1; i += 1) {
+  for (let i = 0; i < positionList.length - 1; i += 1) {
     features.push({
       type: 'Feature',
       geometry: {
         type: 'LineString',
         coordinates: [
-          toMapCoordinates(positions[i].longitude, positions[i].latitude),
-          toMapCoordinates(positions[i + 1].longitude, positions[i + 1].latitude),
+          toMapCoordinates(positionList[i].longitude, positionList[i].latitude),
+          toMapCoordinates(positionList[i + 1].longitude, positionList[i + 1].latitude),
         ],
       },
       properties: {
-        color: reportColor || getSpeedColor(positions[i + 1].speed, minSpeed, maxSpeed),
+        color: reportColor || getSpeedColor(positionList[i + 1].speed, minSpeed, maxSpeed),
         width: mapLineWidth,
         opacity: mapLineOpacity,
       },

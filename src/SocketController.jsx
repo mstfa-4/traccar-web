@@ -56,13 +56,13 @@ const SocketController = () => {
         events.some(
           (e) =>
             soundEvents.includes(e.type) ||
-            (e.type === 'alarm' && soundAlarms.includes(e.attributes.alarm)),
+            (e.type === 'alarm' && soundAlarms.includes(e.attributes?.alarm)),
         )
       ) {
         playAlarm();
       }
       events.forEach((event) => {
-        if (event.attributes.message) {
+        if (event.attributes?.message) {
           dispatch(
             messagesActions.push({
               message: event.attributes.message,
@@ -128,7 +128,17 @@ const SocketController = () => {
     };
 
     socket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
+      // پیام نامعتبر (مثلاً پاسخ HTML پروکسی به ارتقای سوکت) نباید هندلر
+      // پیام‌ها را با استثنای JSON.parse بشکند.
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+      if (!data || typeof data !== 'object') {
+        return;
+      }
       if (data.devices) {
         dispatch(devicesActions.update(data.devices));
       }

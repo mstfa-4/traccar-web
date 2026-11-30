@@ -37,7 +37,7 @@ const PositionValue = ({ position, property, attribute }) => {
   const device = useSelector((state) => state.devices.items[position.deviceId]);
 
   const key = property || attribute;
-  const value = property ? position[property] : position.attributes[attribute];
+  const value = property ? position[property] : position.attributes?.[attribute];
 
   const distanceUnit = useAttributePreference('distanceUnit');
   const altitudeUnit = useAttributePreference('altitudeUnit');
@@ -114,7 +114,7 @@ const PositionValue = ({ position, property, attribute }) => {
     case 'video':
     case 'audio':
       return (
-        <Link href={`api/media/${device.uniqueId}/${value}`} target="_blank">
+        <Link href={`api/media/${device?.uniqueId ?? position.deviceId}/${value}`} target="_blank">
           {value}
         </Link>
       );

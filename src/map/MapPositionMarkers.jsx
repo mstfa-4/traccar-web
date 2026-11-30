@@ -65,7 +65,7 @@ const MapPositionMarkers = ({
      * (پس‌زمینه سفید و آیکن تیره) تغییر می‌کند تا روی نقشه قابل تشخیص باشد.
      */
     const color = showStatus
-      ? position.attributes.color || getDeviceStatusColor(resolveDeviceStatus(device, position))
+      ? position.attributes?.color || getDeviceStatusColor(resolveDeviceStatus(device, position))
       : 'neutral';
     const selected = device.id === selectedDeviceId;
     const titles = { name: device.name, fixTime: formatTime(position.fixTime, 'seconds') };
@@ -85,7 +85,9 @@ const MapPositionMarkers = ({
     };
   };
 
-  const markers = positions.filter((it) => devices.hasOwnProperty(it.deviceId)).map(buildMarker);
+  const markers = positions
+    .filter((it) => Object.prototype.hasOwnProperty.call(devices, it.deviceId))
+    .map(buildMarker);
   const iconScale = useIconScale();
   const markerScale = iconScale / 1.2;
 

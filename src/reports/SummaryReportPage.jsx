@@ -100,7 +100,7 @@ const SummaryReportPage = () => {
     const rows = [];
     const deviceHeader = t('sharedDevice');
     items.forEach((item) => {
-      const row = { [deviceHeader]: devices[item.deviceId].name };
+      const row = { [deviceHeader]: devices[item.deviceId]?.name || item.deviceId };
       columns.forEach((key) => {
         const header = t(columnsMap.get(key));
         row[header] = formatValue(item, key);
@@ -127,7 +127,7 @@ const SummaryReportPage = () => {
     const value = item[key];
     switch (key) {
       case 'deviceId':
-        return devices[value].name;
+        return devices[value]?.name || value;
       case 'startTime':
         return formatTime(value, 'date');
       case 'startOdometer':
@@ -193,7 +193,7 @@ const SummaryReportPage = () => {
             pagination.pageItems.map((item, index) => (
               <TableRow key={`${item.deviceId}_${Date.parse(item.startTime)}`}>
                 <RowNumberCell value={pagination.rowNumber(index)} />
-                <TableCell>{devices[item.deviceId].name}</TableCell>
+                <TableCell>{devices[item.deviceId]?.name || item.deviceId}</TableCell>
                 {columns.map((key) => (
                   <TableCell key={key}>{formatValue(item, key)}</TableCell>
                 ))}

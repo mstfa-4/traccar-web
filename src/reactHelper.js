@@ -12,6 +12,18 @@ export const usePrevious = (value) => {
   return ref.current;
 };
 
+const toErrorMessage = (error) => {
+  // هر چیزی غیر از Error هم ممکن است throw شود (رشته، آبجکت، undefined)؛
+  // در همه حالت‌ها باید پیامی قابل نمایش در Snackbar وجود داشته باشد.
+  if (typeof error === 'string' && error) {
+    return error;
+  }
+  if (error && typeof error.message === 'string' && error.message) {
+    return error.message;
+  }
+  return 'Unexpected error';
+};
+
 export const useAsyncTask = (effect, deps) => {
   const dispatch = useDispatch();
   useEffect(() => {
@@ -22,8 +34,8 @@ export const useAsyncTask = (effect, deps) => {
         cleanup = result;
       })
       .catch((error) => {
-        if (error.name !== 'AbortError') {
-          dispatch(messagesActions.push(error.message));
+        if (error?.name !== 'AbortError') {
+          dispatch(messagesActions.push(toErrorMessage(error)));
         }
       });
     return () => {
@@ -37,7 +49,7 @@ export const useAsyncTask = (effect, deps) => {
 export const useCatch = (method) => {
   const dispatch = useDispatch();
   return (...parameters) => {
-    method(...parameters).catch((error) => dispatch(messagesActions.push(error.message)));
+    method(...parameters).catch((error) => dispatch(messagesActions.push(toErrorMessage(error))));
   };
 };
 
@@ -45,7 +57,7 @@ export const useCatchCallback = (method, deps) => {
   const dispatch = useDispatch();
   return useCallback(
     (...parameters) => {
-      method(...parameters).catch((error) => dispatch(messagesActions.push(error.message)));
+      method(...parameters).catch((error) => dispatch(messagesActions.push(toErrorMessage(error))));
     },
     // eslint-disable-next-line @eslint-react/exhaustive-deps
     deps,

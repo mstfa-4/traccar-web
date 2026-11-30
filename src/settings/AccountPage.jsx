@@ -102,6 +102,11 @@ const AccountPage = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  /*
+   * مقدار نمایش‌داده‌شده ابتدا از ویژگی‌های کاربر (meta سرور) خوانده می‌شود و
+   * localStorage فقط نقش کش محلی/fallback را دارد؛ در غیر این صورت روی دستگاه
+   * جدید، انتخاب واقعی کاربر درست نمایش داده نمی‌شد.
+   */
   const [paletteState, setPaletteState] = useState(() => localStorage.getItem('palette'));
   const [modeState, setModeState] = useState(() => getStoredThemeMode());
 
@@ -116,7 +121,12 @@ const AccountPage = () => {
     };
   }, []);
 
-  const resolvedPalette = resolvePaletteKey(server, paletteState || undefined);
+  const userPalette = user?.attributes?.palette;
+  const userMode = user?.attributes?.themeMode;
+  const effectivePaletteState = userPalette && PALETTES[userPalette] ? userPalette : paletteState;
+  const effectiveModeState = userMode === 'dark' || userMode === 'light' ? userMode : modeState;
+
+  const resolvedPalette = resolvePaletteKey(server, effectivePaletteState || undefined);
 
   const notify = (key) =>
     dispatch(
@@ -239,7 +249,7 @@ const AccountPage = () => {
               <InputLabel>{t('themeMode')}</InputLabel>
               <Select
                 label={t('themeMode')}
-                value={modeState}
+                value={effectiveModeState}
                 onChange={(e) => handleSaveThemeMode(e.target.value)}
               >
                 {themeModes.map((mode) => (

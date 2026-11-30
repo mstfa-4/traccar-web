@@ -35,19 +35,29 @@ const SharePage = () => {
 
   useAsyncTask(
     async ({ signal }) => {
-      const response = await fetch(`api/share/${type}?${type}Id=${id}`, { signal });
-      if (response.ok) {
-        setShare(await response.json());
-      } else if (response.status !== 404) {
-        throw new Error(await response.text());
+      // setLoading در finally قرار گرفته تا در صورت خطای غیر ۴۰۴ هم دکمه‌های
+      // فرم برای همیشه غیرفعال نمانند.
+      try {
+        const response = await fetch(`api/share/${type}?${type}Id=${id}`, { signal });
+        if (response.ok) {
+          setShare(await response.json());
+        } else if (response.status !== 404) {
+          throw new Error(await response.text());
+        }
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     },
     [id, type],
   );
 
   const handleShare = useCatchCallback(async () => {
-    const expirationTime = dayjs(expiration).toISOString();
+    // dayjs روی ورودی نامعتبر (رشته خالی/تاریخ ناقص) استثنا می‌دهد و
+    // toISOString روی Date نامعتبر RangeError می‌دهد؛ مقدار پیش‌فرض یک هفته.
+    const parsedExpiration = dayjs(expiration);
+    const expirationTime = (
+      parsedExpiration.isValid() ? parsedExpiration : dayjs().add(1, 'week')
+    ).toISOString();
     const response = await fetchOrThrow(`api/share/${type}`, {
       method: 'POST',
       body: new URLSearchParams(`${type}Id=${id}&expiration=${expirationTime}`),

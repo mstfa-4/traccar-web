@@ -97,8 +97,24 @@ const MapView = ({ children }) => {
   const maxZoom = useAttributePreference('web.maxZoom');
 
   const styles = useMemo(() => {
-    const filtered = mapStyles.filter((s) => s.available && activeMapStyles.includes(s.id));
-    return filtered.length ? filtered : mapStyles.filter((s) => s.id === 'osm');
+    /*
+     * مقایسه با includes روی رشته، تطبیق زیررشته‌ای انجام می‌داد (مثلاً سبک
+     * «osm» با فهرست فعالی که «openFreeMap» دارد…) و می‌توانست سبک‌های
+     * ناخواسته را فعال کند. فهرست به‌صورت مجموعه‌ی شناسه‌ها مقایسه می‌شود.
+     */
+    const active = new Set(
+      String(activeMapStyles || '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    );
+    const filtered = mapStyles.filter((s) => s.available && active.has(s.id));
+    const fallback = mapStyles.filter((s) => s.available && s.id === 'osm');
+    return filtered.length
+      ? filtered
+      : fallback.length
+        ? fallback
+        : mapStyles.filter((s) => s.available);
   }, [mapStyles, activeMapStyles]);
 
   useAsyncTask(async () => {
@@ -128,7 +144,11 @@ const MapView = ({ children }) => {
   useEffect(() => {
     const style = styles.find((s) => s.id === selectedStyleId);
     if (!style) {
-      setSelectedStyleId(styles[0].id);
+      // در نبود هیچ سبک فعالی (تنظیمات ناسازگار کاربر/سرور) نباید styles[0]
+      // استثنا بدهد؛ نقشه با همان سبک فعلی باقی می‌ماند.
+      if (styles.length) {
+        setSelectedStyleId(styles[0].id);
+      }
       return;
     }
     updateReadyValue(false);

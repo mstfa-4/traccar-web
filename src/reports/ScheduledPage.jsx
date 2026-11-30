@@ -87,7 +87,7 @@ const ScheduledPage = () => {
                 <RowNumberCell value={pagination.rowNumber(index)} />
                 <TableCell>{formatType(item.type)}</TableCell>
                 <TableCell>{item.description}</TableCell>
-                <TableCell>{calendars[item.calendarId].name}</TableCell>
+                <TableCell>{calendars[item.calendarId]?.name || item.calendarId}</TableCell>
                 <TableCell className={classes.columnAction} padding="none">
                   <IconButton size="small" onClick={() => setRemovingId(item.id)}>
                     <DeleteIcon fontSize="small" />

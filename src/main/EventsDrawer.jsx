@@ -42,7 +42,7 @@ const EventsDrawer = ({ open, onClose }) => {
     formatNotificationTitle(t, {
       type: event.type,
       attributes: {
-        alarms: event.attributes.alarm,
+        alarms: event.attributes?.alarm,
       },
     });
 
