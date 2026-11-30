@@ -131,37 +131,27 @@ export const bodyBackground = (resolvedKey, mode) => {
       : PALETTES[resolvedKey] || PALETTES[defaultPaletteKey];
   const { primary, secondary } = colors;
   if (mode === 'dark') {
-    const base = mixColors('#0B1220', primary.dark, 0.14);
-    const baseEnd = mixColors('#101A2B', primary.dark, 0.12);
+    const base = mixColors('#0B1220', primary.dark, 0.24);
+    const baseEnd = mixColors('#0D1526', primary.dark, 0.16);
     return {
       color: base,
       image: [
-        `radial-gradient(1000px 620px at 90% -12%, ${alphaColor(
-          secondary.main,
-          0.12,
-        )}, transparent 66%)`,
-        `radial-gradient(900px 620px at -12% 28%, ${alphaColor(
-          primary.light,
-          0.09,
-        )}, transparent 66%)`,
-        `linear-gradient(180deg, ${base} 0%, ${baseEnd} 100%)`,
+        `radial-gradient(1100px 720px at 88% -10%, ${alphaColor(secondary.main, 0.2)}, transparent 62%)`,
+        `radial-gradient(900px 640px at -12% 24%, ${alphaColor(primary.light, 0.14)}, transparent 64%)`,
+        `radial-gradient(980px 700px at 52% 118%, ${alphaColor(primary.main, 0.2)}, transparent 64%)`,
+        `linear-gradient(180deg, ${mixColors(base, secondary.dark, 0.06)} 0%, ${baseEnd} 100%)`,
       ].join(', '),
     };
   }
-  const base = mixColors('#F4F7FB', primary.light, 0.035);
-  const baseEnd = mixColors('#EEF3F8', secondary.light, 0.035);
+  const base = mixColors('#EEF2F8', primary.light, 0.12);
+  const baseEnd = mixColors('#E6EDF7', primary.light, 0.16);
   return {
     color: base,
     image: [
-      `radial-gradient(1000px 620px at 90% -12%, ${alphaColor(
-        secondary.light,
-        0.11,
-      )}, transparent 66%)`,
-      `radial-gradient(900px 620px at -12% 28%, ${alphaColor(
-        primary.light,
-        0.075,
-      )}, transparent 68%)`,
-      `linear-gradient(180deg, ${base} 0%, ${baseEnd} 100%)`,
+      `radial-gradient(1100px 720px at 88% -10%, ${alphaColor(secondary.light, 0.22)}, transparent 62%)`,
+      `radial-gradient(900px 640px at -12% 24%, ${alphaColor(primary.light, 0.16)}, transparent 64%)`,
+      `radial-gradient(980px 700px at 52% 118%, ${alphaColor(primary.main, 0.18)}, transparent 64%)`,
+      `linear-gradient(180deg, ${mixColors('#F7F9FD', primary.light, 0.1)} 0%, ${baseEnd} 100%)`,
     ].join(', '),
   };
 };

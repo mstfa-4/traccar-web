@@ -21,20 +21,15 @@ import BackIcon from './BackIcon';
 
 const useStyles = makeStyles()((theme, { miniVariant }) => ({
   root: {
-    minHeight: '100vh',
-    '@supports (height: 100dvh)': { minHeight: '100dvh' },
+    height: '100%',
     display: 'flex',
-    minWidth: 0,
-    background: 'transparent',
     [theme.breakpoints.down('md')]: {
       flexDirection: 'column',
     },
   },
   desktopDrawer: {
-    width: miniVariant ? theme.spacing(8) : theme.dimensions.drawerWidthDesktop,
-    minWidth: miniVariant ? theme.spacing(8) : theme.dimensions.drawerWidthDesktop,
+    width: miniVariant ? theme.spacing(7) : theme.dimensions.drawerWidthDesktop,
     overflowX: 'hidden',
-    overflowY: 'auto',
     transition: theme.transitions.create('width', {
       easing: theme.transitions.easing.sharp,
       duration: theme.transitions.duration.enteringScreen,
@@ -42,12 +37,6 @@ const useStyles = makeStyles()((theme, { miniVariant }) => ({
     ...(miniVariant && {
       '& .MuiListItemButton-root': {
         minHeight: 48,
-        justifyContent: 'center',
-        marginInline: 6,
-      },
-      '& .MuiListItemIcon-root': {
-        minWidth: 0,
-        justifyContent: 'center',
       },
       '& .MuiListItemText-root': {
         display: 'none',
@@ -59,30 +48,22 @@ const useStyles = makeStyles()((theme, { miniVariant }) => ({
   },
   mobileDrawer: {
     width: theme.dimensions.drawerWidthTablet,
-    maxWidth: 'calc(100vw - 40px)',
     '@media print': {
       display: 'none',
     },
   },
   mobileToolbar: {
-    zIndex: 5,
-    position: 'sticky',
-    top: 0,
-    flexShrink: 0,
+    zIndex: 1,
     '@media print': {
       display: 'none',
     },
   },
   content: {
-    flex: '1 1 auto',
-    minWidth: 0,
-    minHeight: 0,
+    flexGrow: 1,
     alignItems: 'stretch',
     display: 'flex',
     flexDirection: 'column',
     overflowY: 'auto',
-    overflowX: 'hidden',
-    overscrollBehavior: 'contain',
   },
 }));
 
@@ -94,7 +75,7 @@ const PageTitle = ({ breadcrumbs }) => {
 
   if (desktop) {
     return (
-      <Typography variant="h6" noWrap sx={{ fontWeight: 800, letterSpacing: '-0.02em' }}>
+      <Typography variant="h6" noWrap>
         {t(breadcrumbs[0])}
       </Typography>
     );
@@ -102,11 +83,11 @@ const PageTitle = ({ breadcrumbs }) => {
   return (
     <Breadcrumbs>
       {breadcrumbs.slice(0, -1).map((breadcrumb) => (
-        <Typography variant="body2" color="text.secondary" key={breadcrumb}>
+        <Typography variant="h6" color="inherit" key={breadcrumb}>
           {t(breadcrumb)}
         </Typography>
       ))}
-      <Typography variant="subtitle1" color="text.primary" fontWeight={800}>
+      <Typography variant="h6" color="textPrimary">
         {t(breadcrumbs[breadcrumbs.length - 1])}
       </Typography>
     </Breadcrumbs>
