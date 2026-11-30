@@ -76,7 +76,12 @@ const App = () => {
         }
         if (response.ok) {
           dispatch(sessionActions.updateUser(await response.json()));
-        } else if (response.status === 401) {
+        } else if (response.status === 401 || response.status === 404) {
+          // ۴۰۱ یعنی نشست منقضی شده و ۴۰۴ یعنی اصلاً نشستی وجود ندارد؛ سرور
+          // Traccar برای استعلام نشستِ کاربرِ واردنشده عمداً ۴۰۴ برمی‌گرداند
+          // (SessionResource.get). در هر دو حالت باید به صفحه ورود رفت، وگرنه
+          // این حلقه‌ی retry هر ۳ ثانیه تکرار می‌شود و کاربر برای همیشه روی
+          // Loader گیر می‌کند.
           window.sessionStorage.setItem('postLogin', location.pathname + location.search);
           navigate(newServer ? '/register' : '/login', { replace: true });
         } else {
