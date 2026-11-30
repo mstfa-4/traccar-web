@@ -103,37 +103,47 @@ const Navigation = () => {
 
       const newParams = new URLSearchParams(searchParams);
 
-      if (searchParams.has('locale')) {
-        setLocalLanguage(searchParams.get('locale'));
-        newParams.delete('locale');
-      }
-
-      if (searchParams.has('token')) {
-        const token = searchParams.get('token');
-        await fetch(`api/session?token=${encodeURIComponent(token)}`, { signal });
-        newParams.delete('token');
-      }
-
-      if (searchParams.has('uniqueId')) {
-        const response = await fetchOrThrow(
-          `api/devices?uniqueId=${searchParams.get('uniqueId')}`,
-          { signal },
-        );
-        const items = await response.json();
-        if (items.length > 0) {
-          dispatch(devicesActions.selectId(items[0].id));
+      /*
+       * پارامترهای آدرس در finally پاک می‌شوند. قبلاً اگر یکی از درخواست‌ها
+       * (مثلاً توکن اشتراک نامعتبر) شکست می‌خورد، setSearchParams اجرا نمی‌شد،
+       * hasQueryParams همچنان true می‌ماند و صفحه برای همیشه روی Loader
+       * گیر می‌کرد. همچنین پاسخ درخواست توکن بررسی می‌شود تا خطا به کاربر
+       * نمایش داده شود (fetchOrThrow) و توکن در آدرس باقی نماند.
+       */
+      try {
+        if (searchParams.has('locale')) {
+          setLocalLanguage(searchParams.get('locale'));
+          newParams.delete('locale');
         }
-        newParams.delete('uniqueId');
-      }
 
-      if (searchParams.has('openid')) {
-        if (searchParams.get('openid') === 'success') {
-          generateLoginToken();
+        if (searchParams.has('token')) {
+          await fetchOrThrow(`api/session?token=${encodeURIComponent(searchParams.get('token'))}`, {
+            signal,
+          });
+          newParams.delete('token');
         }
-        newParams.delete('openid');
-      }
 
-      setSearchParams(newParams, { replace: true });
+        if (searchParams.has('uniqueId')) {
+          const response = await fetchOrThrow(
+            `api/devices?uniqueId=${searchParams.get('uniqueId')}`,
+            { signal },
+          );
+          const items = await response.json();
+          if (items.length > 0) {
+            dispatch(devicesActions.selectId(items[0].id));
+          }
+          newParams.delete('uniqueId');
+        }
+
+        if (searchParams.has('openid')) {
+          if (searchParams.get('openid') === 'success') {
+            generateLoginToken();
+          }
+          newParams.delete('openid');
+        }
+      } finally {
+        setSearchParams(newParams, { replace: true });
+      }
     },
     [hasQueryParams, searchParams, setSearchParams, dispatch, setLocalLanguage],
   );

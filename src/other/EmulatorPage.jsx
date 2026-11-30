@@ -77,7 +77,9 @@ const EmulatorPage = () => {
   const positions = useSelector((state) => state.session.positions);
 
   const handleClick = useCatch(async (latitude, longitude) => {
-    if (deviceId) {
+    // دستگاه انتخاب‌شده می‌تواند بعد از بارگذاری اولیه حذف/فیلتر شود؛
+    // پیش‌تر devices[deviceId].uniqueId در این حالت خطا می‌داد.
+    if (deviceId && devices[deviceId]) {
       if (window.location.protocol === 'https:') {
         const params = new URLSearchParams();
         params.append('id', devices[deviceId].uniqueId);

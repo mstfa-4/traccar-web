@@ -31,12 +31,24 @@ const { reducer, actions } = createSlice({
       state.logs.push(...action.payload);
     },
     updatePositions(state, action) {
+      // موقعیت‌ها ممکن است پیش از تکمیل بارگذاری نشست (user/server) برسند؛
+      // قبلاً این حالت با خطای «Cannot read properties of null» ردیوسر را
+      // می‌شکست.
       const liveRoutes =
-        state.user.attributes.mapLiveRoutes || state.server.attributes.mapLiveRoutes || 'none';
-      const liveRoutesLimit =
-        state.user.attributes['web.liveRouteLength'] ||
-        state.server.attributes['web.liveRouteLength'] ||
+        state.user?.attributes?.mapLiveRoutes || state.server?.attributes?.mapLiveRoutes || 'none';
+      /*
+       * مقدار ویژگی ممکن است رشته باشد یا با ۰/مقدار منفی تنظیم شود؛ در آن
+       * حالت `route.slice(1 - limit)` طول تاریخچه را واقعاً محدود نمی‌کرد و
+       * آرایه بی‌پایان رشد می‌کرد. حداقل ۱ و حداکثر ۱۰۰۰ در نظر گرفته می‌شود.
+       */
+      const rawLiveRoutesLimit =
+        state.user?.attributes?.['web.liveRouteLength'] ??
+        state.server?.attributes?.['web.liveRouteLength'] ??
         10;
+      const liveRoutesLimit = Math.min(
+        Math.max(Math.floor(Number(rawLiveRoutesLimit)) || 10, 1),
+        1000,
+      );
       action.payload.forEach((position) => {
         state.positions[position.deviceId] = position;
         if (liveRoutes !== 'none') {

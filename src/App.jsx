@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useMediaQuery, useTheme } from '@mui/material';
@@ -37,8 +38,15 @@ const App = () => {
 
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
+  /*
+   * شمارنده تلاش مجدد برای دریافت نشست هنگام خطای موقت شبکه/سرور؛ با تغییر
+   * مقدار آن effect نشست دوباره اجرا می‌شود.
+   */
+
+  const [sessionRetry, setSessionRetry] = useState(0);
+
   const newServer = useSelector((state) => state.session.server.newServer);
-  const termsUrl = useSelector((state) => state.session.server.attributes.termsUrl);
+  const termsUrl = useSelector((state) => state.session.server.attributes?.termsUrl);
   const user = useSelector((state) => state.session.user);
 
   const acceptTerms = useCatch(async () => {
@@ -53,23 +61,38 @@ const App = () => {
   useAsyncTask(
     async ({ signal }) => {
       if (!user) {
-        const response = await fetch('api/session', { signal });
+        let response;
+        try {
+          response = await fetch('api/session', { signal });
+        } catch (error) {
+          // خطای شبکه‌ای هنگام شروع برنامه نباید کاربر را برای همیشه روی
+          // Loader نگه دارد؛ با تأخیر کوتاه دوباره تلاش می‌شود.
+          if (error.name !== 'AbortError') {
+            setTimeout(() => setSessionRetry((value) => value + 1), 3000);
+          }
+          return null;
+        }
         if (response.ok) {
           dispatch(sessionActions.updateUser(await response.json()));
-        } else {
+        } else if (response.status === 401) {
           window.sessionStorage.setItem('postLogin', location.pathname + location.search);
           navigate(newServer ? '/register' : '/login', { replace: true });
+        } else {
+          // خطای موقت سرور (5xx) — تلاش مجدد با تأخیر
+          setTimeout(() => setSessionRetry((value) => value + 1), 3000);
         }
       }
       return null;
     },
-    [user, dispatch, navigate, newServer, location.pathname, location.search],
+    // sessionRetry عمداً در وابستگی‌هاست تا پس از خطای موقت، دریافت نشست دوباره اجرا شود
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
+    [user, dispatch, navigate, newServer, location.pathname, location.search, sessionRetry],
   );
 
   if (user == null) {
     return <Loader />;
   }
-  if (termsUrl && !user.attributes.termsAccepted) {
+  if (termsUrl && !user.attributes?.termsAccepted) {
     return <TermsDialog open onCancel={() => navigate('/login')} onAccept={() => acceptTerms()} />;
   }
   return (

@@ -61,13 +61,27 @@ const GeofencesPage = () => {
   const [selectedGeofenceId, setSelectedGeofenceId] = useState();
 
   const handleFile = (event) => {
-    const files = Array.from(event.target.files);
-    const [file] = files;
+    const [file] = Array.from(event.target.files || []);
+    if (!file) {
+      return;
+    }
+    // مقدار input پس از انتخاب پاک می‌شود تا انتخاب مجدد همان فایل هم رویداد
+    // change ایجاد کند (قبلاً بارگذاری دوباره همان فایل نادیده گرفته می‌شد).
+    event.target.value = '';
     const reader = new FileReader();
     reader.onload = async () => {
       const xml = new DOMParser().parseFromString(reader.result, 'text/xml');
-      const segment = xml.getElementsByTagName('trkseg')[0];
-      const coordinates = Array.from(segment.getElementsByTagName('trkpt'))
+      // فایل GPX ممکن است چند trkseg داشته باشد یا هیچ trkpt معتبری نداشته
+      // باشد؛ قبلاً نبود trkseg باعث استثنای همگام و بسته‌شدن بی‌صدای صفحه
+      // (بدون پیام خطا) می‌شد.
+      const points = Array.from(xml.getElementsByTagName('trkpt')).filter(
+        (point) => point.getAttribute('lat') && point.getAttribute('lon'),
+      );
+      if (points.length < 2) {
+        dispatch(messagesActions.push(t('sharedNoData')));
+        return;
+      }
+      const coordinates = points
         .map((point) => `${point.getAttribute('lat')} ${point.getAttribute('lon')}`)
         .join(', ');
       const area = `LINESTRING (${coordinates})`;
@@ -85,7 +99,7 @@ const GeofencesPage = () => {
       }
     };
     reader.onerror = (event) => {
-      dispatch(messagesActions.push(event.target.error));
+      dispatch(messagesActions.push(event.target?.error?.message || t('errorGeneral')));
     };
     reader.readAsText(file);
   };

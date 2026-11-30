@@ -90,7 +90,7 @@ export const deviceCategoryCounts = (devices, positions, nowMs = Date.now()) => 
   counts.all = items.length;
   items.forEach((device) => {
     const category = classifyDevice(device, positions[device.id], nowMs);
-    if (counts.hasOwnProperty(category)) {
+    if (Object.prototype.hasOwnProperty.call(counts, category)) {
       counts[category] += 1;
     }
   });
