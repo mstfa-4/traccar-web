@@ -66,7 +66,8 @@ const MapMarkers = ({ markers, showTitles, cluster, direction, onClick, disabled
             'text-anchor': 'bottom',
             'text-offset': [0, -2 * markerScale],
             'text-font': findFonts(map),
-            'text-size': 12,
+            // نوشته نام دستگاه روی نقشه کوچک‌تر شده است (requirement #2)
+            'text-size': 10,
             'symbol-sort-key': ['get', 'id'],
           }
         : {
@@ -108,7 +109,8 @@ const MapMarkers = ({ markers, showTitles, cluster, direction, onClick, disabled
         'icon-allow-overlap': true,
         'text-field': '{point_count_abbreviated}',
         'text-font': findFonts(map),
-        'text-size': 14,
+        // عدد شمارش خوشه‌ها کوچک‌تر شده است (requirement #2)
+        'text-size': 11,
         'text-allow-overlap': true,
       },
       on: { mouseenter: onMouseEnter, mouseleave: onMouseLeave, click: onClusterClick },

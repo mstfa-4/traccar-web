@@ -43,7 +43,8 @@ const MapRouteCoordinates = ({ name, coordinates, deviceId }) => {
         layout: {
           'text-field': '{name}',
           'text-font': findFonts(map),
-          'text-size': 12,
+          // نوشته نام مسیر کوچک‌تر شده است (requirement #2)
+          'text-size': 10,
         },
         paint: {
           'text-halo-color': 'white',

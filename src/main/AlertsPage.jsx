@@ -148,13 +148,51 @@ const AlertsPage = () => {
     // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [timestamp]);
 
+  /*
+   * علامت‌گذاری اعلان‌ها با مقاوم‌سازی شبکه‌ای (requirement #4):
+   *  ۱) آدرس به‌صورت مطلق از document.baseURI ساخته می‌شود تا در هر صفحه‌ای
+   *     با هر مسیری آدرس نهایی درست ساخته شود؛
+   *  ۲) خطاهای شبکه‌ای گذرا (TypeError: Failed to fetch) یک بار با فاصله
+   *     کوتاه دوباره تلاش می‌شوند؛
+   *  ۳) اگر تلاش دوم هم شکست بخورد، به‌جای پیام خام «Failed to fetch» پیام
+   *     فارسی روشنی نمایش داده می‌شود؛
+   *  ۴) پاسخ‌های ناموفق سرور (مثل 404 وقتی نقطه پایانی روی سرور موجود نیست)
+   *     با کد وضعیت و پیام متنی سرور (در صورت JSON بودن) نمایش داده می‌شوند.
+   */
+  const postAlertRequest = async (path) => {
+    const url = new URL(path, document.baseURI).href;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (attempt > 0) {
+        // مکث کوتاه پیش از تلاش مجدد برای خطای شبکه‌ای گذرا
+        await new Promise((resolve) => setTimeout(resolve, 800));
+      }
+      let response;
+      try {
+        response = await fetch(url, { method: 'POST', credentials: 'same-origin' });
+      } catch {
+        // خطای شبکه‌ای؛ در تلاش بعدی دوباره درخواست می‌شود
+        continue;
+      }
+      if (response.ok) {
+        return;
+      }
+      const detail = (await response.text()).trim();
+      throw new Error(
+        `${t('alertMarkRequestFailed')} (HTTP ${response.status})${
+          detail && !detail.startsWith('<') ? ` — ${detail.slice(0, 140)}` : ''
+        }`,
+      );
+    }
+    throw new Error(t('alertNetworkError'));
+  };
+
   const markRead = useCatch(async (alertId) => {
-    await fetchOrThrow(`api/alerts/${alertId}/read`, { method: 'POST' });
+    await postAlertRequest(`api/alerts/${alertId}/read`);
     setTimestamp(Date.now());
   });
 
   const markAllRead = useCatch(async () => {
-    await fetchOrThrow('api/alerts/readall', { method: 'POST' });
+    await postAlertRequest('api/alerts/readall');
     setTimestamp(Date.now());
   });
 

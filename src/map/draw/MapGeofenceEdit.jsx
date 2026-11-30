@@ -46,7 +46,8 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
             layout: {
               'text-field': '{user_name}',
               'text-font': findFonts(map),
-              'text-size': 12,
+              // نوشته نام حصار در ویرایشگر کوچک‌تر شده است (requirement #2)
+              'text-size': 10,
             },
             paint: {
               'text-halo-color': 'white',

@@ -32,7 +32,8 @@ const MapRoutePoints = ({ positions, onClick, showSpeedControl }) => {
         },
         layout: {
           'text-font': findFonts(map),
-          'text-size': 12,
+          // نوشته جهت نقاط مسیر کوچک‌تر شده است (requirement #2)
+          'text-size': 10,
           'text-field': '▲',
           'text-allow-overlap': true,
           'text-rotate': ['get', 'rotation'],

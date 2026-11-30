@@ -150,7 +150,8 @@ const PoiMap = () => {
             0.5,
           ],
           'text-font': findFonts(map),
-          'text-size': 12,
+          // نوشته نام POI کوچک‌تر شده است (requirement #2)
+          'text-size': 10,
         },
         paint: {
           'text-halo-color': 'white',

@@ -10,6 +10,7 @@ import { useAttributePreference, usePreference } from '../../common/util/prefere
 import usePersistedState from '../../common/util/usePersistedState';
 import { mapImages } from './preloadImages';
 import useMapStyles from './useMapStyles';
+import { scaleMapStyleTextSize } from './mapUtil';
 import { useAsyncTask } from '../../reactHelper';
 
 const element = document.createElement('div');
@@ -134,6 +135,14 @@ const MapView = ({ children }) => {
     map.coordinateSystem = style.coordinateSystem;
     map.setStyle(style.style, { diff: false });
     map.setTransformRequest(style.transformRequest);
+    /*
+     * نوشته‌های استایل پایه (نام خیابان‌ها، شهرها و POIها) با هر بارگذاری
+     * استایل کوچک می‌شوند تا متن روی نقشه یکدست کوچک‌تر باشد (requirement #2).
+     * این شنونده فقط لایه‌های همان استایل پایه را پردازش می‌کند؛ لایه‌های خود
+     * برنامه پس از رویداد styledata اضافه می‌شوند و مقادیر مستقل دارند.
+     */
+    const scaleBaseText = () => scaleMapStyleTextSize(map, 0.8);
+    map.on('style.load', scaleBaseText);
     let timeoutId;
     const waiting = () => {
       if (!map.loaded()) {
@@ -144,7 +153,10 @@ const MapView = ({ children }) => {
       }
     };
     map.once('styledata', waiting);
-    return () => clearTimeout(timeoutId);
+    return () => {
+      clearTimeout(timeoutId);
+      map.off('style.load', scaleBaseText);
+    };
   }, [styles, selectedStyleId, setSelectedStyleId]);
 
   useLayoutEffect(() => {
@@ -153,7 +165,7 @@ const MapView = ({ children }) => {
     map.resize();
     /*
      * با تغییر اندازه ظرف نقشه (مثلاً باز و بسته شدن سایدبار در صفحه اصلی که
-     * عرض نوار نقشه بین 30vw و تمام‌صفحه تغییر می‌کند) باید map.resize()
+     * عرض نوار نقشه بین calc(75vw - 24px) و تمام‌صفحه تغییر می‌کند) باید map.resize()
      * فراخوانی شود تا بوم نقشه با اندازه جدید هم‌تراز بماند.
      */
     const observer = new ResizeObserver(() => map.resize());

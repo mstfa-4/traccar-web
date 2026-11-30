@@ -69,7 +69,8 @@ const MapRuler = ({ positions, onActiveChange }) => {
       layout: {
         'text-field': ['get', 'label'],
         'text-font': findFonts(map),
-        'text-size': 12,
+        // نوشته مسافت خط‌کش کوچک‌تر شده است (requirement #2)
+        'text-size': 10,
         'text-allow-overlap': true,
         'text-anchor': 'bottom',
         'text-offset': [0, -0.8],

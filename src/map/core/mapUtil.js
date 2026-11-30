@@ -33,6 +33,49 @@ export const loadImage = (url) =>
     image.src = url;
   });
 
+/*
+ * کاهش اندازه نوشته‌های استایل پایه نقشه (requirement #2): در استایل‌های
+ * برداری (مانند openFreeMap و LocationIQ) اندازه متن همه لایه‌های symbol پس
+ * از بارگذاری استایل با ضریب یکسان کوچک می‌شود؛ اندازه‌ها به‌صورت عدد یا
+ * عبارت interpolate مبتنی بر zoom هستند و در هر دو حالت مقادیر مقیاس می‌شوند.
+ * استایل‌های رستری (مانند Google و OSM) نوشته‌ها را داخل تصویر کاشی‌ها دارند
+ * و از این طریق قابل تغییر نیستند. لایه‌های متنی خود برنامه (نام دستگاه‌ها،
+ * خوشه‌ها، حصارها و ...) با مقادیر کوچک‌تر تعریف شده‌اند و توسط این تابع
+ * پردازش نمی‌شوند؛ بنابراین دو بار کوچک نمی‌شوند.
+ */
+const scaleTextSizeValue = (value, factor) => {
+  if (typeof value === 'number') {
+    return Math.max(1, Math.round(value * factor));
+  }
+  if (Array.isArray(value) && value[0] === 'interpolate') {
+    const scaled = [...value];
+    for (let i = 4; i < scaled.length; i += 2) {
+      if (typeof scaled[i] === 'number') {
+        scaled[i] = Math.max(1, Math.round(scaled[i] * factor));
+      }
+    }
+    return scaled;
+  }
+  return value;
+};
+
+export const scaleMapStyleTextSize = (mapInstance, factor = 0.8) => {
+  try {
+    const style = mapInstance.getStyle();
+    (style.layers ?? []).forEach((layer) => {
+      if (layer.type === 'symbol' && layer.layout?.['text-size'] !== undefined) {
+        mapInstance.setLayoutProperty(
+          layer.id,
+          'text-size',
+          scaleTextSizeValue(layer.layout['text-size'], factor),
+        );
+      }
+    });
+  } catch (error) {
+    console.warn('scaleMapStyleTextSize failed', error);
+  }
+};
+
 const canvasTintImage = (image, color) => {
   const canvas = document.createElement('canvas');
   canvas.width = image.width * devicePixelRatio;
