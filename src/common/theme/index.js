@@ -12,21 +12,20 @@ export default (server, paletteKey, direction, mode = 'light') =>
       createTheme({
         typography: {
           fontFamily,
-          // اندازه‌ی استاندارد و فشرده‌ی متن‌ها (requirement #1): پایه‌ی ۱۳ پیکسل
-          // برای متن بدنه، سایدبار، فیلدها و دکمه‌ها در صفحات تنظیمات و گزارش‌ها
-          fontSize: 13,
+          // خوانایی متون و داده‌ها در صفحات مدیریتی و نمایشگرهای کوچک
+          fontSize: 14,
           h1: { fontWeight: 700 },
           h2: { fontWeight: 700 },
           h3: { fontWeight: 700 },
           h4: { fontWeight: 700 },
           h5: { fontWeight: 700 },
-          h6: { fontWeight: 700, fontSize: '0.9375rem' },
-          subtitle1: { fontWeight: 600, fontSize: '0.8125rem' },
-          subtitle2: { fontWeight: 600, fontSize: '0.75rem' },
-          body1: { fontSize: '0.8125rem' },
-          body2: { fontSize: '0.8125rem' },
-          caption: { fontSize: '0.7rem' },
-          button: { textTransform: 'none', fontWeight: 600, fontSize: '0.8125rem' },
+          h6: { fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.015em' },
+          subtitle1: { fontWeight: 700, fontSize: '0.9rem' },
+          subtitle2: { fontWeight: 700, fontSize: '0.8rem' },
+          body1: { fontSize: '0.875rem', lineHeight: 1.65 },
+          body2: { fontSize: '0.84rem', lineHeight: 1.6 },
+          caption: { fontSize: '0.74rem', lineHeight: 1.5 },
+          button: { textTransform: 'none', fontWeight: 700, fontSize: '0.84rem' },
         },
         shape: {
           borderRadius: 14,

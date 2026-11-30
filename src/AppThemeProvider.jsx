@@ -63,6 +63,7 @@ const AppThemeProvider = ({ children }) => {
 
   // پس‌زمینه کل صفحه (لایه aurora ثابت body::before) متناسب با پالت و تم انتخابی به‌روزرسانی می‌شود
   useEffect(() => {
+    document.documentElement.style.colorScheme = mode;
     const background = bodyBackground(paletteKey, mode);
     document.body.style.setProperty('--app-bg-color', background.color);
     document.body.style.setProperty('--app-bg-image', background.image);

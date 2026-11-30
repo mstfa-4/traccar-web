@@ -9,7 +9,15 @@ export default makeStyles()((theme) => ({
     paddingRight: theme.spacing(1),
   },
   container: {
-    marginTop: theme.spacing(2),
+    marginTop: theme.spacing(2.5),
+    marginBottom: theme.spacing(3),
+    width: '100%',
+    maxWidth: '1440px',
+    '@media (max-width: 600px)': {
+      marginTop: theme.spacing(1.5),
+      marginBottom: theme.spacing(2),
+      paddingInline: theme.spacing(1.5),
+    },
   },
   /*
    * شبکه‌ی کارت‌های فرم (requirement #2): کارت‌های دارای فیلد به‌جای پشته‌ی
@@ -19,8 +27,8 @@ export default makeStyles()((theme) => ({
    */
   cardsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(min(400px, 100%), 1fr))',
-    gap: theme.spacing(2),
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))',
+    gap: theme.spacing(2.25),
     alignItems: 'stretch',
     '& > .MuiCard-root': {
       height: '100%',
@@ -31,12 +39,31 @@ export default makeStyles()((theme) => ({
     },
   },
   buttons: {
-    marginTop: theme.spacing(2),
+    marginTop: theme.spacing(2.5),
     marginBottom: theme.spacing(2),
     display: 'flex',
-    justifyContent: 'space-evenly',
+    justifyContent: 'flex-end',
+    gap: theme.spacing(1.25),
     '& > *': {
-      flexBasis: '33%',
+      minWidth: 124,
+    },
+    '@media (max-width: 600px)': {
+      position: 'sticky',
+      bottom: 0,
+      zIndex: 3,
+      marginInline: theme.spacing(-1.5),
+      marginBottom: theme.spacing(-2),
+      padding: theme.spacing(1.5),
+      background:
+        theme.palette.mode === 'dark'
+          ? 'rgba(15, 23, 42, 0.94)'
+          : 'rgba(247, 249, 252, 0.94)',
+      backdropFilter: 'blur(14px)',
+      borderTop: `1px solid ${theme.palette.divider}`,
+      '& > *': {
+        flex: '1 1 0',
+        minWidth: 0,
+      },
     },
   },
   details: {
