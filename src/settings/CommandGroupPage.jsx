@@ -23,7 +23,7 @@ import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { messagesActions } from '../store';
 
-const CommandDevicePage = () => {
+const CommandGroupPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { classes } = useSettingsStyles();
@@ -69,7 +69,7 @@ const CommandDevicePage = () => {
               </Select>
             </FormControl>
             <TextField
-              value={item.attributes.data}
+              value={item.attributes?.data || ''}
               onChange={(e) =>
                 setItem({ ...item, attributes: { ...item.attributes, data: e.target.value } })
               }
@@ -96,7 +96,7 @@ const CommandDevicePage = () => {
               color="primary"
               variant="contained"
               onClick={handleSend}
-              disabled={!item.attributes.data}
+              disabled={!item.attributes?.data}
             >
               {t('commandSend')}
             </Button>
@@ -107,4 +107,4 @@ const CommandDevicePage = () => {
   );
 };
 
-export default CommandDevicePage;
+export default CommandGroupPage;

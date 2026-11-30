@@ -21,12 +21,19 @@ const formatCalendarTime = (time, tzid = Intl.DateTimeFormat().resolvedOptions()
 const calendarTimeZone = (line) => line.match(/TZID=([^:;]+)/)?.[1];
 
 const parseRule = (rule) => {
+  // قاعده معیوب یا ناقص (مثلاً فایل ICS دستی‌ساخته) نباید رندر صفحه را بشکند.
+  if (typeof rule !== 'string' || !rule.startsWith('RRULE:')) {
+    return { frequency: 'DAILY' };
+  }
   if (rule.endsWith('COUNT=1')) {
     return { frequency: 'ONCE' };
   }
   const fragments = rule.split(';');
-  const frequency = fragments[0].substring(11);
-  const by = fragments.length > 1 ? fragments[1].split('=')[1].split(',') : null;
+  const frequency = fragments[0].substring('RRULE:FREQ='.length);
+  const by =
+    fragments.length > 1 && fragments[1].includes('=')
+      ? fragments[1].split('=')[1].split(',')
+      : null;
   return { frequency, by };
 };
 
@@ -71,13 +78,32 @@ const CalendarPage = () => {
   const [item, setItem] = useState();
   const [file, setFile] = useState(null);
 
-  const decoded = item && item.data && window.atob(item.data);
+  /*
+   * داده ذخیره‌شده همیشه base64 معتبر نیست (مثلاً ویرایش دستی یا آپلود فایل
+   * نامعتبر)؛ atob در چنین حالتی استثنا می‌دهد و کل صفحه سفید می‌شد.
+   */
+  let decoded = null;
+  if (item?.data) {
+    try {
+      decoded = window.atob(item.data);
+    } catch {
+      decoded = null;
+    }
+  }
 
-  const simple = decoded && decoded.indexOf('//Traccar//') > 0;
+  /*
+   * فقط وقتی داده با ساختار تقویم ساده‌ی خودمان مطابقت دارد (شامل نشانه
+   * PRODID و دست‌کم ۹ خط) حالت «ساده» فعال می‌شود؛ پیش‌تر هر داده‌ای که
+   * نشانه را داشته باشد کافی بود و در نبود خطوط کافی، خواندن lines[5..7]
+   * باعث خطای زمان اجرا می‌شد.
+   */
+  const lines = decoded ? decoded.split('\n') : null;
 
-  const lines = decoded && decoded.split('\n');
+  const simple = Boolean(
+    lines && lines.length > 7 && decoded.indexOf('//Traccar//') > 0 && /^RRULE:/.test(lines[7]),
+  );
 
-  const rule = simple && parseRule(lines[7]);
+  const rule = simple ? parseRule(lines[7]) : null;
   const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const fromTimeZone = simple ? calendarTimeZone(lines[5]) : null;
   const toTimeZone = simple ? calendarTimeZone(lines[6]) : null;

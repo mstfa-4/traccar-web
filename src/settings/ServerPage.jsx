@@ -141,7 +141,7 @@ const ServerPage = () => {
                   <InputLabel>{t('settingsSpeedUnit')}</InputLabel>
                   <Select
                     label={t('settingsSpeedUnit')}
-                    value={item.attributes.speedUnit || 'kn'}
+                    value={item.attributes?.speedUnit || 'kn'}
                     onChange={(e) =>
                       setItem({
                         ...item,
@@ -158,7 +158,7 @@ const ServerPage = () => {
                   <InputLabel>{t('settingsDistanceUnit')}</InputLabel>
                   <Select
                     label={t('settingsDistanceUnit')}
-                    value={item.attributes.distanceUnit || 'km'}
+                    value={item.attributes?.distanceUnit || 'km'}
                     onChange={(e) =>
                       setItem({
                         ...item,
@@ -175,7 +175,7 @@ const ServerPage = () => {
                   <InputLabel>{t('settingsAltitudeUnit')}</InputLabel>
                   <Select
                     label={t('settingsAltitudeUnit')}
-                    value={item.attributes.altitudeUnit || 'm'}
+                    value={item.attributes?.altitudeUnit || 'm'}
                     onChange={(e) =>
                       setItem({
                         ...item,
@@ -191,7 +191,7 @@ const ServerPage = () => {
                   <InputLabel>{t('settingsVolumeUnit')}</InputLabel>
                   <Select
                     label={t('settingsVolumeUnit')}
-                    value={item.attributes.volumeUnit || 'ltr'}
+                    value={item.attributes?.volumeUnit || 'ltr'}
                     onChange={(e) =>
                       setItem({
                         ...item,
@@ -205,7 +205,7 @@ const ServerPage = () => {
                   </Select>
                 </FormControl>
                 <SelectField
-                  value={item.attributes.timezone}
+                  value={item.attributes?.timezone}
                   onChange={(e) =>
                     setItem({
                       ...item,

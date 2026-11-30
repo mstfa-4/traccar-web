@@ -70,7 +70,7 @@ const GeofencePage = () => {
             <FormControlLabel
               control={
                 <Checkbox
-                  checked={item.attributes.hide}
+                  checked={item.attributes?.hide || false}
                   onChange={(e) =>
                     setItem({
                       ...item,

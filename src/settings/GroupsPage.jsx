@@ -29,7 +29,7 @@ const GroupsPage = () => {
   const t = useTranslation();
 
   const limitCommands = useRestriction('limitCommands');
-  const shareDisabled = useSelector((state) => state.session.server.attributes.disableShare);
+  const shareDisabled = useSelector((state) => state.session.server?.attributes?.disableShare);
   const user = useSelector((state) => state.session.user);
 
   const [reloadKey, reload] = useReducer((k) => k + 1, 0);

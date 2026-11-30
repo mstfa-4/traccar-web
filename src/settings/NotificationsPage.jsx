@@ -91,7 +91,7 @@ const NotificationsPage = () => {
                 <TableCell>{item.description}</TableCell>
                 <TableCell>{t(prefixString('event', item.type))}</TableCell>
                 <TableCell>{formatBoolean(item.always, t)}</TableCell>
-                <TableCell>{formatList('alarm', item.attributes.alarms)}</TableCell>
+                <TableCell>{formatList('alarm', item.attributes?.alarms)}</TableCell>
                 <TableCell>{formatList('notificator', item.notificators)}</TableCell>
                 <TableCell className={classes.columnAction} padding="none">
                   <CollectionActions
