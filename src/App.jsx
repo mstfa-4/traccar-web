@@ -63,7 +63,9 @@ const App = () => {
       if (!user) {
         let response;
         try {
-          response = await fetch('api/session', { signal });
+          // دریافت نشست هرگز از کش مرورگر معتبر نیست؛ پاسخ ذخیره‌شده‌ی ۴۰۱/۴۰۴
+          // می‌توانست کاربر وارد‌شده را به اشتباه به صفحه ورود منتقل کند.
+          response = await fetch('api/session', { signal, cache: 'no-store' });
         } catch (error) {
           // خطای شبکه‌ای هنگام شروع برنامه نباید کاربر را برای همیشه روی
           // Loader نگه دارد؛ با تأخیر کوتاه دوباره تلاش می‌شود.

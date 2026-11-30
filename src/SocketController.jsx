@@ -34,6 +34,12 @@ const SocketController = () => {
 
   const socketRef = useRef();
   const reconnectTimeoutRef = useRef();
+  /*
+   * شمارنده‌ی نسل اتصال سوکت: چون باز کردن سوکت اکنون پس از دریافت توکن به‌صورت
+   * غیرهمزمان انجام می‌شود، این شمارنده تضمین می‌کند درخواستِ اتصال قدیمی‌تر
+   * نتواند سوکتی باقی‌مانده از تلاش قبلی را جایگزین کند یا پس از cleanup باز شود.
+   */
+  const connectGenerationRef = useRef(0);
 
   const clearReconnectTimeout = useCallback(() => {
     if (reconnectTimeoutRef.current) {
@@ -89,69 +95,120 @@ const SocketController = () => {
     if (socketRef.current && socketRef.current.readyState !== WebSocket.CLOSED) {
       socketRef.current.close();
     }
-    const url = new URL('api/socket', document.baseURI);
-    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-    const socket = new WebSocket(url);
-    socketRef.current = socket;
+    const generation = (connectGenerationRef.current += 1);
 
-    socket.onopen = () => {
-      dispatch(sessionActions.updateSocket(true));
-      socket.send(JSON.stringify({ logs: includeLogsRef.current }));
-    };
-
-    socket.onclose = async (event) => {
-      dispatch(sessionActions.updateSocket(false));
-      if (event.code === logoutCode) return;
+    const openSocket = async () => {
+      const url = new URL('api/socket', document.baseURI);
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+      /*
+       * مقاوم‌سازی هندشیک سوکت در محیط CDN: اگر CDN/پراکسی هدر کوکی را در
+       * درخواست ارتقای WebSocket حذف کند، احراز هویت مبتنی بر کوکی شکست می‌خورد.
+       * سرور از قبل پارامتر «token» را در AsyncSocketServlet می‌پذیرد؛ بنابراین
+       * پیش از اتصال یک توکن نشست از api/session/token گرفته می‌شود و به‌صورت
+       * کوئری‌پارامتر ارسال می‌شود. اگر دریافت توکن ناموفق بود، اتصال همانند
+       * گذشته فقط با کوکی تلاش می‌شود (رفتار قبلی حفظ شده است).
+       */
       try {
-        const devicesResponse = await fetch('api/devices');
-        if (socketRef.current !== socket) return;
-        if (devicesResponse.ok) {
-          dispatch(devicesActions.update(await devicesResponse.json()));
+        const tokenResponse = await fetch('api/session/token', {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+        });
+        if (connectGenerationRef.current !== generation) {
+          return;
         }
-        const positionsResponse = await fetch('api/positions');
-        if (socketRef.current !== socket) return;
-        if (positionsResponse.ok) {
-          dispatch(sessionActions.updatePositions(await positionsResponse.json()));
-        }
-        if (devicesResponse.status === 401 || positionsResponse.status === 401) {
-          navigate('/login');
+        if (tokenResponse.ok) {
+          const token = (await tokenResponse.text()).trim();
+          if (token) {
+            url.searchParams.set('token', token);
+          }
         }
       } catch {
-        // ignore errors
+        // دریافت توکن شکست خورد؛ اتصال با احراز هویت کوکی ادامه می‌یابد
       }
-      if (socketRef.current !== socket) return;
-      clearReconnectTimeout();
-      reconnectTimeoutRef.current = setTimeout(() => {
-        reconnectTimeoutRef.current = null;
-        connectSocketRef.current?.();
-      }, 60000);
+      if (connectGenerationRef.current !== generation) {
+        return;
+      }
+      const socket = new WebSocket(url);
+      socketRef.current = socket;
+
+      socket.onopen = () => {
+        dispatch(sessionActions.updateSocket(true));
+        socket.send(JSON.stringify({ logs: includeLogsRef.current }));
+      };
+
+      socket.onclose = async (event) => {
+        dispatch(sessionActions.updateSocket(false));
+        if (event.code === logoutCode) return;
+        try {
+          const devicesResponse = await fetch('api/devices', { cache: 'no-store' });
+          if (socketRef.current !== socket) return;
+          if (devicesResponse.ok) {
+            dispatch(devicesActions.update(await devicesResponse.json()));
+          }
+          const positionsResponse = await fetch('api/positions', { cache: 'no-store' });
+          if (socketRef.current !== socket) return;
+          if (positionsResponse.ok) {
+            dispatch(sessionActions.updatePositions(await positionsResponse.json()));
+          }
+          if (devicesResponse.status === 401 || positionsResponse.status === 401) {
+            /*
+             * پاسخ ۴۰۱ لزوماً به معنای پایان نشست نیست؛ اگر لبه‌ی CDN (سیاست
+             * «SMART» لبه‌های WCDN) یا کش مرورگر یک ۴۰۱ قدیمی را برای
+             * /api/devices نگه داشته باشد، کاربرِ واقعاً واردشده هم باید
+             * پیش از خروج اجباری استعلام تازه بگیرد. نشست مستقیماً از سرور
+             * بررسی می‌شود: فقط در صورت ۴۰۴ (بدون نشست) یا ۴۰۱ قطعی کاربر به
+             * صفحه ورود منتقل می‌شود؛ خطاهای موقت (۵xx و...) باعث خروج نمی‌شوند.
+             */
+            const sessionResponse = await fetch('api/session', { cache: 'no-store' });
+            if (socketRef.current !== socket) return;
+            if (sessionResponse.status === 404 || sessionResponse.status === 401) {
+              navigate('/login');
+              return;
+            }
+            if (sessionResponse.ok) {
+              // نشست سالم است؛ ۴۰۱ قبلی پاسخ کش‌شده بوده است و فقط اتصال مجدد لازم است
+            }
+          }
+        } catch {
+          // ignore errors
+        }
+        if (socketRef.current !== socket) return;
+        clearReconnectTimeout();
+        reconnectTimeoutRef.current = setTimeout(() => {
+          reconnectTimeoutRef.current = null;
+          connectSocketRef.current?.();
+        }, 60000);
+      };
+
+      socket.onmessage = (event) => {
+        // پیام نامعتبر (مثلاً پاسخ HTML پروکسی به ارتقای سوکت) نباید هندلر
+        // پیام‌ها را با استثنای JSON.parse بشکند.
+        let data;
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (!data || typeof data !== 'object') {
+          return;
+        }
+        if (data.devices) {
+          dispatch(devicesActions.update(data.devices));
+        }
+        if (data.positions) {
+          dispatch(sessionActions.updatePositions(data.positions));
+        }
+        if (data.events) {
+          handleEventsRef.current(data.events);
+        }
+        if (data.logs) {
+          dispatch(sessionActions.updateLogs(data.logs));
+        }
+      };
     };
 
-    socket.onmessage = (event) => {
-      // پیام نامعتبر (مثلاً پاسخ HTML پروکسی به ارتقای سوکت) نباید هندلر
-      // پیام‌ها را با استثنای JSON.parse بشکند.
-      let data;
-      try {
-        data = JSON.parse(event.data);
-      } catch {
-        return;
-      }
-      if (!data || typeof data !== 'object') {
-        return;
-      }
-      if (data.devices) {
-        dispatch(devicesActions.update(data.devices));
-      }
-      if (data.positions) {
-        dispatch(sessionActions.updatePositions(data.positions));
-      }
-      if (data.events) {
-        handleEventsRef.current(data.events);
-      }
-      if (data.logs) {
-        dispatch(sessionActions.updateLogs(data.logs));
-      }
-    };
+    openSocket();
   }, [clearReconnectTimeout, dispatch, navigate]);
 
   connectSocketRef.current = connectSocket;
@@ -171,6 +228,7 @@ const SocketController = () => {
         connectSocket();
         return () => {
           clearReconnectTimeout();
+          connectGenerationRef.current += 1;
           socketRef.current?.close(logoutCode);
         };
       }
@@ -183,7 +241,7 @@ const SocketController = () => {
     async (message) => {
       const eventId = message.data.eventId;
       if (eventId) {
-        const response = await fetch(`api/events/${eventId}`);
+        const response = await fetch(`api/events/${eventId}`, { cache: 'no-store' });
         if (response.ok) {
           const event = await response.json();
           const eventWithMessage = {
