@@ -70,8 +70,18 @@ const ChartReportPage = () => {
   const values = items
     .map((it) => selectedTypes.map((type) => it[type]).filter((value) => value != null))
     .flat();
-  const minValue = values.length ? Math.min(...values) : 0;
-  const maxValue = values.length ? Math.max(...values) : 100;
+  /*
+   * Math.min(...values) برای گزارش‌های بزرگ (صدها هزار مقدار) با خطای
+   * «Maximum call stack size exceeded» صفحه را از کار می‌انداخت؛ reduce
+   * بدون پخش آرایه در آرگومان‌ها کار می‌کند.
+   */
+  const { minValue, maxValue } = values.reduce(
+    (acc, value) => ({
+      minValue: Math.min(acc.minValue, value),
+      maxValue: Math.max(acc.maxValue, value),
+    }),
+    values.length ? { minValue: Infinity, maxValue: -Infinity } : { minValue: 0, maxValue: 100 },
+  );
   const valueRange = maxValue - minValue;
 
   const onShow = useCatchCallback(
@@ -112,7 +122,17 @@ const ChartReportPage = () => {
             keySet.delete(key);
           }
         });
-        setTypes([...keyList, ...keySet]);
+        const nextTypes = [...keyList, ...keySet];
+        setTypes(nextTypes);
+        /*
+         * با بارگذاری گزارش جدید، نوع‌های انتخاب‌شده باید به نوع‌های موجود
+         * محدود شوند؛ در غیر این صورت «speed» (یا هر نوع قبلی) که در داده
+         * جدید نیست، یک سری خالی/بی‌معنا در نمودار می‌ساخت.
+         */
+        setSelectedTypes((previous) => {
+          const allowed = previous.filter((type) => nextTypes.includes(type));
+          return allowed.length ? allowed : nextTypes.slice(0, 1);
+        });
         setItems(formattedPositions);
         setPositions(positions);
         setSelectedItem(null);

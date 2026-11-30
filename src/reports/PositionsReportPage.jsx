@@ -212,8 +212,8 @@ const PositionsReportPage = () => {
                       <TableCell key={key}>
                         <PositionValue
                           position={item}
-                          property={item.hasOwnProperty(key) ? key : null}
-                          attribute={item.hasOwnProperty(key) ? null : key}
+                          property={Object.prototype.hasOwnProperty.call(item, key) ? key : null}
+                          attribute={Object.prototype.hasOwnProperty.call(item, key) ? null : key}
                         />
                       </TableCell>
                     ))}

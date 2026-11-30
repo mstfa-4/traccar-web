@@ -105,7 +105,7 @@ const StatisticsPage = () => {
         <TableBody>
           {!loading ? (
             pagination.pageItems.map((item, index) => (
-              <TableRow key={item.id}>
+              <TableRow key={item.id ?? item.captureTime ?? index}>
                 <RowNumberCell value={pagination.rowNumber(index)} />
                 {columns.map((key) => (
                   <TableCell key={key}>

@@ -73,7 +73,7 @@ const GeofenceReportPage = () => {
   const onExport = useCatch(async () => {
     const sheets = new Map();
     items.forEach((item) => {
-      const deviceName = devices[item.deviceId].name;
+      const deviceName = devices[item.deviceId]?.name || item.deviceId;
       if (!sheets.has(deviceName)) {
         sheets.set(deviceName, []);
       }

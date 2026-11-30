@@ -21,7 +21,7 @@ const columnsArray = [
   ['address', 'positionAddress'],
   ['userId', 'settingsUser'],
   ['actionType', 'sharedActionType'],
-  ['objectType', 'sharedQbjectType'],
+  ['objectType', 'sharedObjectType'],
   ['objectId', 'deviceIdentifier'],
 ];
 const columnsMap = new Map(columnsArray);

@@ -151,7 +151,7 @@ const EventReportPage = () => {
   const onExport = useCatch(async () => {
     const sheets = new Map();
     items.forEach((item) => {
-      const deviceName = devices[item.deviceId].name;
+      const deviceName = devices[item.deviceId]?.name || item.deviceId;
       if (!sheets.has(deviceName)) {
         sheets.set(deviceName, []);
       }
@@ -185,7 +185,7 @@ const EventReportPage = () => {
     const value = item[key];
     switch (key) {
       case 'deviceId':
-        return devices[value].name;
+        return devices[value]?.name || value;
       case 'eventTime':
         return formatTime(value, 'seconds');
       case 'type':
@@ -328,7 +328,7 @@ const EventReportPage = () => {
                         ))) ||
                         ''}
                     </TableCell>
-                    <TableCell>{devices[item.deviceId].name}</TableCell>
+                    <TableCell>{devices[item.deviceId]?.name || item.deviceId}</TableCell>
                     {columns.map((key) => (
                       <TableCell key={key}>{formatValue(item, key)}</TableCell>
                     ))}
