@@ -24,7 +24,9 @@ const toMediaResult = async (response, name) => {
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const kind = isVideoFile(name) || blob.type.startsWith('video/') ? 'video' : 'image';
-  return { url, kind };
+  // revoke برای آزادسازی حافظه؛ هر resolve یک ObjectURL جدید می‌سازد و بدون
+  // revoke، بلاب تا بسته‌شدن تب در حافظه می‌ماند.
+  return { url, kind, revoke: () => URL.revokeObjectURL(url) };
 };
 
 const cacheResponse = async (url, response) => {
@@ -84,7 +86,11 @@ export const resolveLoadingMedia = async (name) => {
   const urls = loadingStorageUrls(name);
   const cached = await readCached(urls);
   if (cached) {
-    return toMediaResult(cached, name);
+    try {
+      return await toMediaResult(cached, name);
+    } catch {
+      // بدنه کش‌شده خراب است؛ ادامه با دریافت مجدد از سرور
+    }
   }
 
   /* مرحله ۱: پرس‌وجوی سبک وجود فایل (بدون خطای کنسول؛ پاسخ همیشه 200 JSON است) */
@@ -108,8 +114,10 @@ export const resolveLoadingMedia = async (name) => {
     try {
       const response = await fetch(url);
       if (response.ok) {
+        // cacheResponse ابتدا از پاسخ clone می‌گیرد، بنابراین بدنه اصلی
+        // هنوز برای ساخت blob در دسترس است.
         await cacheResponse(url, response);
-        return toMediaResult(response, name);
+        return await toMediaResult(response, name);
       }
     } catch {
       // تلاش برای آدرس بعدی

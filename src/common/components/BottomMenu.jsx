@@ -41,28 +41,32 @@ const BottomMenu = () => {
   const [anchorEl, setAnchorEl] = useState(null);
 
   /*
-   * تعداد اعلان‌های جدید (خوانده‌نشده) برای بج آیکن «اعلانات». با هر تغییر مسیر
-   * و سپس هر 60 ثانیه تازه‌سازی می‌شود؛ در صفحه اعلانات بلافاصله پس از
-   * خوانده‌شدن اعلان‌ها به‌روز می‌شود.
+   * تعداد اعلان‌های خوانده‌نشده (بج آیکن «اعلانات») با هر تغییر مسیر و سپس هر
+   * ۶۰ ثانیه تازه می‌شود. تایمر مستقل از مسیر است تا با هر ناوبری بازنشانی
+   * نشود و پاسخ نامعتبر (JSON غیرآرایه یا خطای شبکه) هرگز استثنا ندهد.
    */
   const [alertCount, setAlertCount] = useState(0);
-  const [alertTick, setAlertTick] = useState(0);
   useEffect(() => {
+    let cancelled = false;
     const controller = new AbortController();
-    fetch('api/alerts?read=false', { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : []))
-      .then((items) => {
-        if (!controller.signal.aborted) {
-          setAlertCount(items.length);
-        }
-      })
-      .catch(() => {});
-    const interval = setInterval(() => setAlertTick((value) => value + 1), 60000);
+    const loadCount = () => {
+      fetch('api/alerts?read=false', { signal: controller.signal })
+        .then((response) => (response.ok ? response.json() : []))
+        .then((items) => {
+          if (!cancelled) {
+            setAlertCount(Array.isArray(items) ? items.length : 0);
+          }
+        })
+        .catch(() => {});
+    };
+    loadCount();
+    const interval = setInterval(loadCount, 60000);
     return () => {
+      cancelled = true;
       controller.abort();
       clearInterval(interval);
     };
-  }, [location.pathname, alertTick]);
+  }, [location.pathname]);
 
   const currentSelection = () => {
     if (

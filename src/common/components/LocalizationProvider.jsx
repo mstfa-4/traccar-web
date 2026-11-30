@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useMemo, Suspense } from 'react';
+import { createContext, use, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import dayjs from 'dayjs';
 import Loader from './Loader';
@@ -55,9 +55,20 @@ export const LocalizationProvider = ({ children }) => {
   const user = useSelector((state) => state.session.user);
   const serverLanguage = useSelector((state) => state.session.server?.attributes?.language);
 
+  /*
+   * ذخیره یک‌باره‌ی زبان برای هر کاربر. useSelector در هر به‌روزرسانی نشست
+   * (مثلاً تغییر تم) شیء جدید برمی‌گرداند؛ بدون این محافظ برای کاربر readonly
+   * (که PUT او رد می‌شود) درخواست ناموفق با هر تغییر نشست تکرار می‌شد.
+   */
+  const attemptedLanguageRef = useRef(null);
+
   useAsyncTask(
     async ({ signal }) => {
-      if (user && !user.attributes.language && !serverLanguage) {
+      if (user && attemptedLanguageRef.current === user.id) {
+        return;
+      }
+      if (user && !user.attributes?.language && !serverLanguage) {
+        attemptedLanguageRef.current = user.id;
         const response = await fetchOrThrow(`api/users/${user.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },

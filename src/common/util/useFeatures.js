@@ -6,10 +6,12 @@ const get = (server, user, key) => {
     if (user.administrator) {
       return false;
     }
+    const serverAttributes = server.attributes || {};
+    const userAttributes = user.attributes || {};
     if (server.forceSettings) {
-      return server.attributes[key] || user.attributes[key] || false;
+      return serverAttributes[key] || userAttributes[key] || false;
     }
-    return user.attributes[key] || server.attributes[key] || false;
+    return userAttributes[key] || serverAttributes[key] || false;
   }
   return false;
 };

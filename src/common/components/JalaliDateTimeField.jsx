@@ -255,39 +255,30 @@ const JalaliDateTimeField = ({
     return selected.isValid() ? selected : null;
   };
 
-  const selectDay = (jd) => {
-    const selected = applyPickerTime(jd);
-    if (!selected) {
-      return;
+  /*
+   * ساعتِ مقدار نهایی را تعیین می‌کند:
+   *  - فیلد بدون انتخاب ساعت (hideTime یا type=date): همیشه fixedTime؛
+   *  - فیلد با ورودی ساعت: ساعتی که کاربر در picker تایپ کرده است (نه ساعت
+   *    فعلی سیستم). قبلاً دکمه «امروز» ساعت تایپ‌شده را با ساعت فعلی بازنویسی
+   *    می‌کرد و کاربر متوجه نمی‌شد چرا زمان انتخاب‌شده تغییر کرد.
+   */
+  const withPickedTime = (date) => {
+    if (!date || !date.isValid()) {
+      return date;
     }
-    onChange(selected.toISOString());
-    setText(valueToText(selected.toISOString(), withTimeUI));
-    previousTextRef.current = valueToText(selected.toISOString(), withTimeUI);
-    closePicker();
+    if (!withTimeUI) {
+      return applyFixedTimeOfDay(date, fixedTime);
+    }
+    const digits = normalizeDigits(pickerTime);
+    if (digits.length >= 4) {
+      const hh = Math.min(Number(digits.slice(0, 2)), 23);
+      const mm = Math.min(Number(digits.slice(2, 4)), 59);
+      return date.hour(hh).minute(mm).second(0).millisecond(0);
+    }
+    return date;
   };
 
-  const selectToday = () => {
-    const now = new Date();
-    const j = toJalaali(now);
-    setView({ jy: j.jy, jm: j.jm });
-    if (withTimeUI) {
-      setPickerTime(`${pad(now.getHours())}:${pad(now.getMinutes())}`);
-    }
-    const g = toGregorian(j.jy, j.jm, j.jd);
-    const base = value && dayjs(value).isValid() ? dayjs(value) : dayjs();
-    const selected = applyFixedTimeOfDay(
-      dayjs(
-        new Date(
-          g.gy,
-          g.gm - 1,
-          g.gd,
-          withTime ? now.getHours() : base.hour(),
-          withTime ? now.getMinutes() : base.minute(),
-          0,
-        ),
-      ),
-      fixedTime,
-    );
+  const commitValue = (selected) => {
     if (!selected || !selected.isValid()) {
       return;
     }
@@ -297,15 +288,26 @@ const JalaliDateTimeField = ({
     closePicker();
   };
 
+  const selectDay = (jd) => {
+    commitValue(applyPickerTime(jd));
+  };
+
+  const selectToday = () => {
+    const now = dayjs();
+    const j = toJalaali(now.toDate());
+    setView({ jy: j.jy, jm: j.jm });
+    const g = toGregorian(j.jy, j.jm, j.jd);
+    // «امروز» فقط تاریخ را عوض می‌کند و ساعتِ واردشده (یا fixedTime) حفظ می‌شود.
+    commitValue(withPickedTime(dayjs(new Date(g.gy, g.gm - 1, g.gd))));
+  };
+
   const selectNow = () => {
-    const selected = dayjs();
-    if (!selected.isValid()) {
-      return;
+    const now = dayjs();
+    if (withTimeUI) {
+      setPickerTime(`${pad(now.hour())}:${pad(now.minute())}`);
     }
-    onChange(selected.toISOString());
-    setText(valueToText(selected.toISOString(), withTimeUI));
-    previousTextRef.current = valueToText(selected.toISOString(), withTimeUI);
-    closePicker();
+    // «اکنون» یعنی تاریخ و ساعت فعلی؛ fixedTime فقط برای فیلدهای بدون ساعت معنا دارد.
+    commitValue(withTime ? now : applyFixedTimeOfDay(now, fixedTime));
   };
 
   const shiftView = (months) => {
