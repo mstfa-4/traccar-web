@@ -28,7 +28,7 @@ export default (server, paletteKey, mode = 'light') => {
   const dark = mode === 'dark';
   const { primary, secondary } = colors;
 
-  const glassBase = dark ? mixColors('#0F172A', primary.dark, 0.24) : '#FFFFFF';
+  const glassBase = dark ? mixColors('#111B2D', primary.dark, 0.12) : '#FFFFFF';
 
   return {
     mode: dark ? 'dark' : 'light',
@@ -65,29 +65,29 @@ export default (server, paletteKey, mode = 'light') => {
     },
     background: {
       default: dark
-        ? mixColors('#0B1220', primary.dark, 0.24)
-        : mixColors('#EEF2F8', primary.light, 0.12),
+        ? mixColors('#0B1220', primary.dark, 0.16)
+        : mixColors('#F3F6FA', primary.light, 0.045),
       paper: dark
-        ? alphaColor(mixColors('#101828', primary.dark, 0.22), 0.62)
-        : 'rgba(255, 255, 255, 0.62)',
+        ? mixColors('#111B2D', primary.dark, 0.12)
+        : '#FFFFFF',
     },
     // رنگ پایه پنل‌های شیشه‌ای (کاغذها، سایدبارها، منوها و ...) برای استفاده در components.js
     glass: {
       base: glassBase,
-      hairline: dark ? 'rgba(255, 255, 255, 0.12)' : alphaColor('#FFFFFF', 0.65),
-      shadow: dark ? '0 8px 32px rgba(0, 0, 0, 0.35)' : '0 8px 32px rgba(15, 23, 42, 0.08)',
-      shadowLarge: dark ? '0 24px 60px rgba(0, 0, 0, 0.5)' : '0 24px 60px rgba(15, 23, 42, 0.16)',
+      hairline: dark ? 'rgba(255, 255, 255, 0.11)' : '#E3E9F1',
+      shadow: dark ? '0 8px 28px rgba(0, 0, 0, 0.28)' : '0 6px 22px rgba(15, 23, 42, 0.055)',
+      shadowLarge: dark ? '0 24px 60px rgba(0, 0, 0, 0.44)' : '0 20px 54px rgba(15, 23, 42, 0.14)',
     },
     divider: dark
       ? alphaColor(mixColors('#94A3B8', secondary.light, 0.25), 0.22)
       : alphaColor(mixColors('#64748B', primary.dark, 0.35), 0.28),
     text: {
       primary: dark
-        ? mixColors('#F1F5F9', primary.light, 0.12)
-        : mixColors('#0F172A', primary.dark, 0.22),
+        ? '#F1F5F9'
+        : '#172235',
       secondary: dark
-        ? mixColors('#CBD5E1', primary.light, 0.18)
-        : mixColors('#475569', primary.dark, 0.18),
+        ? '#B8C4D5'
+        : '#5B687C',
       disabled: dark ? '#64748B' : '#94A3B8',
     },
     action: {
