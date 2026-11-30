@@ -57,7 +57,8 @@ const MapRouteCoordinates = ({ name, coordinates, deviceId }) => {
       type: 'Feature',
       geometry: {
         type: 'LineString',
-        coordinates: coordinates.map(([longitude, latitude]) =>
+        // مسیر خالی (نبود موقعیت برای دستگاه) نباید رندر نقشه را بشکند.
+        coordinates: (coordinates || []).map(([longitude, latitude]) =>
           toMapCoordinates(longitude, latitude),
         ),
       },

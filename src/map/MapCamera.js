@@ -20,7 +20,9 @@ const MapCamera = ({ latitude, longitude, positions, coordinates }) => {
           duration: 0,
         });
       }
-    } else {
+    } else if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      // بدون مختصات معتبر (مثلاً position بدون latitude/longitude) نباید
+      // نقشه به مرکز NaN جابه‌جا شود؛ MapLibre در این حالت خطا می‌دهد.
       map.jumpTo({
         center: toMapCoordinates(longitude, latitude),
         zoom: Math.max(map.getZoom(), 10),

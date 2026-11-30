@@ -1,7 +1,7 @@
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
 import * as maplibregl from 'maplibre-gl';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Tooltip from '@mui/material/Tooltip';
 
 import { useDispatch, useSelector } from 'react-redux';
@@ -149,21 +149,32 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
     });
   }, [geofences, draw, theme]);
 
+  const fittedGeofenceRef = useRef();
+
   useEffect(() => {
-    if (selectedGeofenceId) {
-      const feature = draw.get(selectedGeofenceId);
-      let { coordinates } = feature.geometry;
-      if (Array.isArray(coordinates[0][0])) {
-        [coordinates] = coordinates;
-      }
-      const bounds = coordinates.reduce(
+    if (!selectedGeofenceId) {
+      fittedGeofenceRef.current = undefined;
+      return;
+    }
+    if (fittedGeofenceRef.current === selectedGeofenceId) {
+      return;
+    }
+    // اگر حصار انتخاب‌شده هنوز در لایه رسم بارگذاری نشده باشد (مثلاً در اولین
+    // رندر یا بعد از تازه‌سازی همگام‌سازی‌شده)، draw.get مقدار undefined
+    // برمی‌گرداند؛ قبلاً این حالت باعث خطای «Cannot destructure» می‌شد.
+    const feature = draw.get(selectedGeofenceId);
+    const coordinates = feature?.geometry?.coordinates;
+    if (coordinates?.length) {
+      const flat = Array.isArray(coordinates[0][0]) ? coordinates[0] : coordinates;
+      const bounds = flat.reduce(
         (bounds, coordinate) => bounds.extend(coordinate),
-        new maplibregl.LngLatBounds(coordinates[0], coordinates[1]),
+        new maplibregl.LngLatBounds(flat[0], flat[1]),
       );
       const canvas = map.getCanvas();
       map.fitBounds(bounds, { padding: Math.min(canvas.width, canvas.height) * 0.1 });
+      fittedGeofenceRef.current = selectedGeofenceId;
     }
-  }, [selectedGeofenceId, draw]);
+  }, [selectedGeofenceId, draw, geofences]);
 
   return (
     <Tooltip

@@ -157,6 +157,29 @@ export const reverseCoordinates = (it) => {
 };
 
 export const geofenceToFeature = (theme, item) => {
+  const properties = {
+    name: item.name,
+    color: item.attributes?.color || theme.palette.geometry.main,
+    width: item.attributes?.mapLineWidth || 2,
+    opacity: item.attributes?.mapLineOpacity || 1,
+  };
+  const emptyFeature = () => ({
+    id: item.id,
+    type: 'Feature',
+    geometry: { type: 'Polygon', coordinates: [] },
+    properties,
+  });
+
+  /*
+   * حصار بدون ناحیه (area خالی/null) یا با WKT نامعتبر در ویرایشگر نقشه
+   * قابل نمایش نیست؛ قبلاً item.area.indexOf و عبور null از parse باعث
+   * استثنای زمان اجرا و از کار افتادن کل نقشه/ویرایشگر می‌شد. اکنون یک
+   * Polygon تهی برگردانده می‌شود تا فهرست و لایه‌های نقشه پایدار بمانند.
+   */
+  if (!item.area) {
+    return emptyFeature();
+  }
+
   let geometry;
   if (item.area.indexOf('CIRCLE') > -1) {
     const coordinates = item.area
@@ -171,7 +194,12 @@ export const geofenceToFeature = (theme, item) => {
     );
     geometry = polygon.geometry;
   } else {
-    geometry = reverseCoordinates(parse(item.area));
+    // wellknown برای WKT نامعتبر null برمی‌گرداند (بدون پرتاب استثنا).
+    const parsed = parse(item.area);
+    if (!parsed || !parsed.coordinates) {
+      return emptyFeature();
+    }
+    geometry = reverseCoordinates(parsed);
     if (map.coordinateSystem) {
       geometry = transformGeometry(geometry, gcoord.WGS84, coordinateSystem(map.coordinateSystem));
     }
@@ -180,12 +208,7 @@ export const geofenceToFeature = (theme, item) => {
     id: item.id,
     type: 'Feature',
     geometry,
-    properties: {
-      name: item.name,
-      color: item.attributes.color || theme.palette.geometry.main,
-      width: item.attributes.mapLineWidth || 2,
-      opacity: item.attributes.mapLineOpacity || 1,
-    },
+    properties,
   };
 };
 
@@ -197,7 +220,10 @@ export const geometryToArea = (geometry) => {
 };
 
 export const findFonts = (map) => {
-  const { glyphs } = map.getStyle();
+  // getStyle() قبل از بارگذاری کامل سبک می‌تواند undefined برگرداند و
+  // برخی سبک‌های سفارشی فیلد glyphs ندارند؛ در این حالت‌ها قبلاً برنامه با
+  // خطای «Cannot read properties of undefined (reading 'startsWith')» متوقف می‌شد.
+  const glyphs = map.getStyle()?.glyphs || '';
   if (glyphs.startsWith('https://tiles.openfreemap.org')) {
     return ['Noto Sans Regular'];
   }

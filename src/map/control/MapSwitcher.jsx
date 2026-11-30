@@ -29,10 +29,13 @@ const collectTitles = () => {
 };
 
 const applyVisibility = (hidden) => {
+  // مقدار ذخیره‌شده ممکن است آرایه نباشد (نسخه قبلی برنامه یا ویرایش دستی)؛
+  // پیش‌تر hidden.includes استثنا می‌داد و نقشه سفید می‌شد.
+  const hiddenList = Array.isArray(hidden) ? hidden : [];
   map.getStyle()?.layers?.forEach((layer) => {
     const title = layer.metadata?.['traccar:title'];
     if (title) {
-      const visibility = hidden.includes(title) ? 'none' : 'visible';
+      const visibility = hiddenList.includes(title) ? 'none' : 'visible';
       if ((map.getLayoutProperty(layer.id, 'visibility') || 'visible') !== visibility) {
         map.setLayoutProperty(layer.id, 'visibility', visibility);
       }
@@ -126,15 +129,21 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
         <MenuItem
           key={title}
           onClick={() =>
-            setHidden((previous) =>
-              previous.includes(title)
-                ? previous.filter((value) => value !== title)
-                : [...previous, title],
-            )
+            setHidden((previous) => {
+              const previousList = Array.isArray(previous) ? previous : [];
+              return previousList.includes(title)
+                ? previousList.filter((value) => value !== title)
+                : [...previousList, title];
+            })
           }
         >
           <ListItemText>{title}</ListItemText>
-          <Switch edge="end" size="small" checked={!hidden.includes(title)} onChange={() => {}} />
+          <Switch
+            edge="end"
+            size="small"
+            checked={!Array.isArray(hidden) || !hidden.includes(title)}
+            onChange={() => {}}
+          />
         </MenuItem>
       ))}
       <Divider />
