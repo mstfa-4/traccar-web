@@ -64,12 +64,13 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
       <MapScale />
       <MapCurrentLocation />
       <MapGeocoder />
-      {/*
-       * با چیدمان جدید، نوار نقشه (30vw) و سایدبار دو پنل مجزای کنار هم هستند
-       * و نقشه دیگر زیر سایدبار پنهان نمی‌شود؛ بنابراین فقط یک فاصله کوچک
-       * (12 پیکسل) برای دیده شدن لبه‌ها و کنترل‌های سمت آغاز نقشه کافی است.
-       */}
-      {desktop && !features.disableDeviceList && <MapPadding start={theme.spacing(1.5)} />}
+      {desktop && !features.disableDeviceList && (
+        <MapPadding
+          start={
+            parseInt(theme.dimensions.drawerWidthDesktop, 10) + parseInt(theme.spacing(1.5), 10)
+          }
+        />
+      )}
     </>
   );
 };

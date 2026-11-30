@@ -49,12 +49,6 @@ const useStyles = makeStyles()((theme) => ({
   slider: {
     width: '100%',
   },
-  /* برچسب بالای اسلایدرها (تایم لاین و سرعت پخش)؛ هم‌تراز با مقدار کنارشان */
-  sliderLabel: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
   speedRow: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -65,7 +59,6 @@ const useStyles = makeStyles()((theme) => ({
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: theme.spacing(1),
   },
   formControlLabel: {
     height: '100%',
@@ -244,14 +237,6 @@ const ReplayPage = () => {
               <Typography variant="subtitle1" align="center">
                 {deviceName}
               </Typography>
-              {/*
-               * برچسب «تایم لاین» بالای اسلایدر تایم‌لاین نمایش داده می‌شود تا
-               * کاربرد اسلایدر مشخص باشد؛ ترتیب فیلدها: برچسب تایم لاین →
-               * اسلایدر تایم‌لاین → برچسب و اسلایدر سرعت پخش → دکمه‌های پلی.
-               */}
-              <div className={classes.sliderLabel}>
-                <Typography variant="caption">{t('reportTimeline')}</Typography>
-              </div>
               <Slider
                 className={classes.slider}
                 max={positions.length - 1}
@@ -259,25 +244,6 @@ const ReplayPage = () => {
                 marks={positions.map((_, index) => ({ value: index }))}
                 value={index}
                 onChange={(_, index) => setIndex(index)}
-              />
-              {/*
-               * سرعت پخش بلافاصله زیر اسلایدر تایم‌لاین و بالای دکمه‌های پلی
-               * قرار گرفته است: برچسب «سرعت پخش» با مقدار انتخابی سمت دیگر ردیف
-               * و زیر آن اسلایدر ۱ تا ۱۰۰ (مقدار ۱ = سرعت عادی، ۱۰۰ = سریع‌ترین).
-               */}
-              <div className={classes.speedRow}>
-                <Typography variant="caption">{t('reportPlaybackSpeed')}</Typography>
-                <Typography variant="caption">{speed}</Typography>
-              </div>
-              <Slider
-                className={classes.slider}
-                min={1}
-                max={100}
-                step={null}
-                marks={speedMarks}
-                valueLabelDisplay="auto"
-                value={speed}
-                onChange={(_, value) => setSpeed(value)}
               />
               <div className={classes.controls}>
                 <Typography variant="caption">{`${index + 1}/${positions.length}`}</Typography>
@@ -303,6 +269,20 @@ const ReplayPage = () => {
                   {formatTime(positions[index].fixTime, 'seconds')}
                 </Typography>
               </div>
+              <div className={classes.speedRow}>
+                <Typography variant="caption">{t('reportPlaybackSpeed')}</Typography>
+                <Typography variant="caption">{speed}</Typography>
+              </div>
+              <Slider
+                className={classes.slider}
+                min={1}
+                max={100}
+                step={null}
+                marks={speedMarks}
+                valueLabelDisplay="auto"
+                value={speed}
+                onChange={(_, value) => setSpeed(value)}
+              />
             </>
           )}
           <div style={{ display: loaded && !filterOpen ? 'none' : 'block' }}>

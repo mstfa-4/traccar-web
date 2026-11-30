@@ -46,36 +46,38 @@ const CATEGORY_TRANSLATIONS = {
 };
 
 const SEARCHABLE_COLUMNS = [
+  { field: 'uniqueId', translation: 'deviceImei' },
+  { field: 'model', translation: 'deviceModel' },
+  { field: 'phone', translation: 'sharedPhone' },
   { field: 'name', translation: 'sharedName' },
   { field: 'group', translation: 'deviceGroup' },
 ];
 
 /*
- * ستون‌های IMEI، مدل و تلفن باکس جستجو ندارند و از جدول حذف شده‌اند
- * (requirement #1)؛ جستجوی ستونی فقط برای «نام» و «گروه» وجود دارد و فیلتر
- * «وضعیت» سر جای خودش باقی است. ستون‌های جدول اکنون: ردیف - نام - گروه - وضعیت.
- *
- * عرض جدول دستگاه‌ها تمام‌عرض پنل سایدبار است؛ عرض پنل خودش بر اساس
- * devicePanelWidthDesktop در تم محاسبه می‌شود به‌گونه‌ای که نوار نقشه در صفحه
- * اصلی دقیقاً 30vw (30 درصد عرض صفحه نمایش کاربر) باقی بماند و مابقی صفحه به
- * سایدبار (جدول + ستون فیلترها) برسد. جدول و ردیف صفحه‌بندی همیشه تمام عرض
- * آزادشده را پر می‌کنند؛ با باز و بسته شدن ستون فیلترها (rail) عرض جدول به
- * صورت خودکار کم و زیاد می‌شود.
+ * عرض جدول دستگاه‌ها دقیقاً 40vw (40 درصد عرض صفحه نمایش کاربر) است؛ حداقل و
+ * حداکثر عرض هر دو برابر همان مقدار تنظیم شده‌اند (requirement #1). چیدمان
+ * ستون‌ها از حالت fixed به auto تغییر کرده است تا عرض هر ستون به نسبت محتوای
+ * آن توزیع شود (requirement #2) و محتوای طولانی به خط بعدی منتقل شود.
  * در نمایشگرهای موبایل/تبلت (زیر md) جدول به‌صورت تمام‌عرض باقی می‌ماند.
  *
  * ستون فیلترها (rail) در چیدمان RTL به‌عنوان اولین فرزند flex پیش از پنل جدول
  * رندر می‌شود تا در سمت راست جدول و قبل از ستون «ردیف» و بقیه ستون‌ها قرار
- * بگیرد. باز و بسته کردن ستون فیلترها از طریق آیکن فیلترهای نوار ابزار
- * (MainToolbar) انجام می‌شود؛ به همین دلیل دکمه شناور داخلی حذف شده است.
+ * بگیرد (requirement #4). باز و بسته کردن ستون فیلترها از طریق آیکن فیلترهای
+ * نوار ابزار (MainToolbar) انجام می‌شود؛ به همین دلیل دکمه شناور داخلی حذف
+ * شده است.
  *
- * دکمه‌های فیلتر بر اساس وضعیتی که نشان می‌دهند رنگ می‌گیرند: نقطه رنگی هر
- * دکمه همیشه با رنگ وضعیت متناظر (هماهنگ با ستون «وضعیت» جدول) نمایش داده
- * می‌شود و با انتخاب فیلتر، کل دکمه با همان رنگ پر می‌شود.
+ * دکمه‌های فیلتر بر اساس وضعیتی که نشان می‌دهند رنگ می‌گیرند (requirement #2):
+ * نقطه رنگی هر دکمه همیشه با رنگ وضعیت متناظر (هماهنگ با ستون «وضعیت» جدول)
+ * نمایش داده می‌شود و با انتخاب فیلتر، کل دکمه با همان رنگ پر می‌شود.
+ *
+ * وقتی ستون فیلترها (rail) بسته می‌شود، جدول و ردیف صفحه‌بندی با کلاس‌های
+ * tableExpanded و footerTableExpanded تمام عرض آزادشده را اشغال می‌کنند تا
+ * فضای خالی باقی نماند؛ با باز شدن دوباره فیلترها، عرض به 40vw برمی‌گردد.
  */
 const TABLE_WIDTH_STYLES = {
-  width: '100%',
-  minWidth: 0,
-  maxWidth: '100%',
+  width: '40vw',
+  minWidth: '40vw',
+  maxWidth: '40vw',
 };
 
 const useStyles = makeStyles()((theme) => ({
@@ -113,6 +115,11 @@ const useStyles = makeStyles()((theme) => ({
     },
   },
   /* پس از table تعریف شده تا در cascade emotion بر آن پیروز شود */
+  tableExpanded: {
+    width: '100%',
+    minWidth: '100%',
+    maxWidth: '100%',
+  },
   headerCell: {
     fontWeight: 600,
     whiteSpace: 'normal',
@@ -158,6 +165,19 @@ const useStyles = makeStyles()((theme) => ({
   rowNumberCell: {
     color: theme.palette.text.secondary,
     fontVariantNumeric: 'tabular-nums',
+  },
+  imeiCell: {
+    fontVariantNumeric: 'tabular-nums',
+    fontSize: '0.72rem',
+    direction: 'ltr',
+    textAlign: 'end',
+    overflowWrap: 'anywhere',
+  },
+  phoneCell: {
+    fontVariantNumeric: 'tabular-nums',
+    direction: 'ltr',
+    textAlign: 'end',
+    fontSize: '0.72rem',
   },
   statusCell: {
     display: 'flex',
@@ -270,6 +290,11 @@ const useStyles = makeStyles()((theme) => ({
     },
   },
   /* پس از footerTable تعریف شده تا در cascade emotion بر آن پیروز شود */
+  footerTableExpanded: {
+    width: '100%',
+    minWidth: '100%',
+    maxWidth: '100%',
+  },
   emptyCell: {
     color: theme.palette.text.secondary,
     textAlign: 'center',
@@ -278,7 +303,7 @@ const useStyles = makeStyles()((theme) => ({
 }));
 
 const DeviceTable = ({ devices, category, onCategoryChange, filtersOpen, onFiltersToggle }) => {
-  const { classes } = useStyles();
+  const { classes, cx } = useStyles();
   const dispatch = useDispatch();
   const t = useTranslation();
   const theme = useTheme();
@@ -312,9 +337,14 @@ const DeviceTable = ({ devices, category, onCategoryChange, filtersOpen, onFilte
   /*
    * دسته فیلتر فعال و وضعیت باز/بسته ستون فیلترها در صفحه اصلی (MainPage)
    * نگه داشته می‌شوند تا فیلتر انتخابی علاوه بر جدول، روی نقشه نیز اعمال شود
-   * و آیکن فیلترهای نوار ابزار بتواند ستون فیلترها را باز و بسته کند.
+   * (requirement #3) و آیکن فیلترهای نوار ابزار بتواند ستون فیلترها را باز و
+   * بسته کند (requirement #4).
    */
+  const expandTable = !tablet && !filtersOpen;
   const [columnSearch, setColumnSearch] = useState({
+    uniqueId: '',
+    model: '',
+    phone: '',
     name: '',
     group: '',
     status: '',
@@ -446,10 +476,17 @@ const DeviceTable = ({ devices, category, onCategoryChange, filtersOpen, onFilte
       )}
       <Box className={classes.tablePane}>
         <Box className={classes.tableScroll}>
-          <Table className={classes.table} size="small" stickyHeader>
+          <Table
+            className={cx(classes.table, expandTable && classes.tableExpanded)}
+            size="small"
+            stickyHeader
+          >
             <TableHead>
               <TableRow>
                 <TableCell className={classes.headerCell}>{t('sharedRowNumber')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('deviceImei')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('deviceModel')}</TableCell>
+                <TableCell className={classes.headerCell}>{t('sharedPhone')}</TableCell>
                 <TableCell className={classes.headerCell}>{t('sharedName')}</TableCell>
                 <TableCell className={classes.headerCell}>{t('deviceGroup')}</TableCell>
                 <TableCell className={classes.headerCell}>{t('deviceStatus')}</TableCell>
@@ -517,6 +554,13 @@ const DeviceTable = ({ devices, category, onCategoryChange, filtersOpen, onFilte
                     <TableCell className={`${classes.bodyCell} ${classes.rowNumberCell}`}>
                       {pagination.rowNumber(index)}
                     </TableCell>
+                    <TableCell className={`${classes.bodyCell} ${classes.imeiCell}`}>
+                      {device.uniqueId}
+                    </TableCell>
+                    <TableCell className={classes.bodyCell}>{device.model}</TableCell>
+                    <TableCell className={`${classes.bodyCell} ${classes.phoneCell}`}>
+                      {device.phone}
+                    </TableCell>
                     <TableCell className={classes.bodyCell}>{device.name}</TableCell>
                     <TableCell className={classes.bodyCell}>{groupName(device)}</TableCell>
                     <TableCell className={classes.bodyCell}>
@@ -533,7 +577,7 @@ const DeviceTable = ({ devices, category, onCategoryChange, filtersOpen, onFilte
               })}
               {pagination.pageItems.length === 0 && (
                 <TableRow>
-                  <TableCell className={classes.emptyCell} colSpan={4}>
+                  <TableCell className={classes.emptyCell} colSpan={7}>
                     {t('sharedNoData')}
                   </TableCell>
                 </TableRow>
@@ -541,10 +585,13 @@ const DeviceTable = ({ devices, category, onCategoryChange, filtersOpen, onFilte
             </TableBody>
           </Table>
         </Box>
-        <Table className={classes.footerTable} size="small">
+        <Table
+          className={cx(classes.footerTable, expandTable && classes.footerTableExpanded)}
+          size="small"
+        >
           <tfoot>
             <PaginationFooterRow
-              colSpan={4}
+              colSpan={7}
               page={pagination.page}
               totalPages={pagination.totalPages}
               pageSize={pagination.pageSize}

@@ -46,25 +46,6 @@ const useStyles = makeStyles()((theme) => ({
     },
   },
   /*
-   * نوار نقشه در صفحه اصلی دقیقاً 30vw (30 درصد عرض صفحه نمایش کاربر) است و
-   * کل ارتفاع صفحه را در سمت پایان (چپ در RTL) می‌پوشاند. پنل سایدبار (جدول
-   * دستگاه‌ها + ستون فیلترها) مابقی صفحه را در سمت آغاز (راست در RTL) اشغال
-   * می‌کند؛ به این ترتیب نقشه دیگر زیر سایدبار پنهان نمی‌شود و عرض آن دقیقاً
-   * 30 درصد صفحه نمایش است. با بسته شدن سایدبار در دسکتاپ، نوار نقشه برای
-   * پر کردن فضای آزادشده به‌صورت خودکار تمام‌عرض می‌شود.
-   */
-  mapPanel: {
-    position: 'fixed',
-    top: 0,
-    bottom: 0,
-    insetInlineEnd: 0,
-    width: theme.dimensions.mapPanelWidthDesktop,
-    zIndex: 1,
-  },
-  mapPanelFull: {
-    width: '100%',
-  },
-  /*
    * بسته‌شدن کامل سایدبار با محو شدن نرم (requirement #2): پس از پایان انیمیشن،
    * visibility: hidden باعث می‌شود کل پنل شامل نوار ابزار، لیست دستگاه‌ها و منوی
    * پایین غیرقابل تعامل و نامرئی شود. دکمه شناور بازگشت (sidebarReopen) جایگزین می‌شود.
@@ -194,22 +175,14 @@ const MainPage = () => {
 
   return (
     <div className={classes.root}>
-      {/*
-       * نوار نقشه در دسکتاپ داخل کلاس mapPanel قرار می‌گیرد تا عرض آن دقیقاً
-       * 30vw (30 درصد عرض صفحه نمایش کاربر) باشد؛ با بسته شدن سایدبار تمام‌عرض
-       * می‌شود (کلاس mapPanelFull). در موبایل نقشه مانند قبل زیر لیست دستگاه‌ها
-       * و تمام‌عرض رندر می‌شود.
-       */}
       {desktop && (
-        <div className={cx(classes.mapPanel, !devicesOpen && classes.mapPanelFull)}>
-          <Suspense fallback={null}>
-            <MainMap
-              filteredPositions={filteredPositions}
-              selectedPosition={selectedPosition}
-              onEventsClick={onEventsClick}
-            />
-          </Suspense>
-        </div>
+        <Suspense fallback={null}>
+          <MainMap
+            filteredPositions={filteredPositions}
+            selectedPosition={selectedPosition}
+            onEventsClick={onEventsClick}
+          />
+        </Suspense>
       )}
       {/*
        * در دسکتاپ با کلیک روی دکمه جمع‌کردن (آیکن منو در ابتدای سمت پایانی نوار
