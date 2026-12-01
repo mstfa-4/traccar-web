@@ -70,16 +70,23 @@ export const formatStatus = (value, t) => t(prefixString('deviceStatus', value))
  */
 export const formatDeviceStatus = (status, t) => t(prefixString('deviceStatus', status));
 
+/*
+ * رنگ وضعیت دستگاه (requirement #1 و #3):
+ *  روشن (درحال حرکت) → سبز (success)، روشن (درجا) → نارنجی (warning)،
+ *  ارتباط دارد ولی خاموش است → قرمز (error)،
+ *  آفلاین بیش از ۲۴ ساعت → خاکستری (neutral).
+ * کلیدها از resolveDeviceStatus در src/main/deviceCategories.js دریافت می‌شود.
+ */
 export const getDeviceStatusColor = (status) => {
   switch (status) {
     case 'moving':
       return 'success';
     case 'idle':
-      return 'info';
+      return 'warning';
     case 'off':
-      return 'neutral';
-    case 'offline':
       return 'error';
+    case 'offline':
+      return 'neutral';
     default:
       return 'neutral';
   }

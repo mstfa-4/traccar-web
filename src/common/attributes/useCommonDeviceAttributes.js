@@ -3,6 +3,10 @@ import { useMemo } from 'react';
 export default (t) =>
   useMemo(
     () => ({
+      coding: {
+        name: t('deviceCoding'),
+        type: 'string',
+      },
       speedLimit: {
         name: t('attributeSpeedLimit'),
         type: 'number',

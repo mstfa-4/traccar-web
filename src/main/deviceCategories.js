@@ -7,14 +7,14 @@ import dayjs from 'dayjs';
  *  ۲) درحال حرکت    — وضعیت برابر «روشن (درحال حرکت)»
  *  ۳) درجا          — وضعیت برابر «روشن (درجا)»
  *  ۴) خاموش         — اتصال برقرار بوده و دستگاه فقط خاموش است
- *  ۵) آفلاین        — ارتباط با سرور بیش از ۴۸ ساعت قطع شده است
- *  ۶) بدون موقعیت   — طی ۴۸ ساعت گذشته هیچ موقعیتی برای سرور ارسال نشده است
+ *  ۵) آفلاین        — ارتباط با سرور بیش از ۲۴ ساعت قطع شده است
+ *  ۶) بدون موقعیت   — طی ۲۴ ساعت گذشته هیچ موقعیتی برای سرور ارسال نشده است
  *  ۷) بدون موقعیت اولیه — تاکنون حتی یک رکورد موقعیت برای سرور ارسال نشده است
  *
  * دسته‌ها انحصاری هستند و بر اساس اولویت زیر تعیین می‌شوند:
  *  1) neverPositioned  — بدون موقعیت اولیه: هنوز هیچ رکورد موقعیتی دریافت نشده است
- *  2) disconnected     — آفلاین: آخرین ارتباط با سرور بیش از ۴۸ ساعت قبل بوده است
- *  3) noPosition       — بدون موقعیت: ارتباط برقرار است ولی آخرین موقعیت قدیمی‌تر از ۴۸ ساعت است
+ *  2) disconnected     — آفلاین: آخرین ارتباط با سرور بیش از ۲۴ ساعت قبل بوده است
+ *  3) noPosition       — بدون موقعیت: ارتباط برقرار است ولی آخرین موقعیت قدیمی‌تر از ۲۴ ساعت است
  *  4) moving           — درحال حرکت
  *  5) engineOff        — خاموش
  *  6) idle             — درجا
@@ -25,7 +25,7 @@ import dayjs from 'dayjs';
  * هماهنگ بمانند.
  */
 
-export const OFFLINE_THRESHOLD_HOURS = 48;
+export const OFFLINE_THRESHOLD_HOURS = 24;
 
 const THRESHOLD_MS = OFFLINE_THRESHOLD_HOURS * 3600 * 1000;
 
@@ -40,18 +40,19 @@ export const deviceCategoryKeys = [
 ];
 
 /*
- * رنگ مناسب هر دکمه فیلتر بر اساس وضعیتی که نشان می‌دهد (requirement #2).
+ * رنگ مناسب هر دکمه فیلتر بر اساس وضعیتی که نشان می‌دهد (requirement #1).
  * رنگ‌ها با نقطه رنگی ستون «وضعیت» در جدول دستگاه‌ها هماهنگ هستند:
- *  all → رنگ اصلی تم، moving → سبز، idle → آبی، engineOff → خاکستری،
- *  disconnected → قرمز، noPosition → کهربایی، neverPositioned → رنگ ثانویه تم
+ *  all → رنگ اصلی تم، moving → سبز، idle → نارنجی، engineOff → قرمز،
+ *  disconnected → خاکستری (آفلاین بیش از ۲۴ ساعت)، noPosition → آبی،
+ *  neverPositioned → رنگ ثانویه تم
  */
 export const deviceCategoryColorKeys = {
   all: 'primary',
   moving: 'success',
-  idle: 'info',
-  engineOff: 'neutral',
-  disconnected: 'error',
-  noPosition: 'warning',
+  idle: 'warning',
+  engineOff: 'error',
+  disconnected: 'neutral',
+  noPosition: 'info',
   neverPositioned: 'secondary',
 };
 
@@ -62,7 +63,7 @@ export const classifyDevice = (device, position, nowMs = Date.now()) => {
     return 'neverPositioned';
   }
   const lastUpdate = device.lastUpdate ? dayjs(device.lastUpdate).valueOf() : null;
-  // آفلاین: آخرین ارتباط با سرور بیش از ۴۸ ساعت قبل بوده است
+  // آفلاین: آخرین ارتباط با سرور بیش از ۲۴ ساعت قبل بوده است
   if (lastUpdate == null || nowMs - lastUpdate > THRESHOLD_MS) {
     return 'disconnected';
   }
@@ -105,9 +106,9 @@ export const categoryMatches = (device, position, category, nowMs = Date.now()) 
  * وضعیت‌ها به چهار حالت زیر محدود می‌شوند:
  *  moving  — روشن (درحال حرکت): دستگاه آنلاین است و در حال حرکت است
  *  idle    — روشن (درجا): دستگاه آنلاین است ولی حرکت نمی‌کند
- *  off     — خاموش: سوییچ/موتور بسته است یا دستگاه در ۴۸ ساعت اخیر ارتباط داشته
+ *  off     — خاموش: سوییچ/موتور بسته است یا دستگاه در ۲۴ ساعت اخیر ارتباط داشته
  *            ولی اکنون داده‌ای ارسال نمی‌کند
- *  offline — آفلاین: ارتباط دستگاه به‌کلی پیش از ۴۸ ساعت قطع شده است (یا هرگز
+ *  offline — آفلاین: ارتباط دستگاه به‌کلی پیش از ۲۴ ساعت قطع شده است (یا هرگز
  *            ارتباطی برقرار نشده است)
  */
 export const deviceStatusKeys = ['moving', 'idle', 'off', 'offline'];
@@ -126,6 +127,6 @@ export const resolveDeviceStatus = (device, position, nowMs = Date.now()) => {
     }
     return 'idle';
   }
-  // ارتباط در ۴۸ ساعت اخیر بوده ولی اکنون دستگاه داده‌ای نمی‌فرستد
+  // ارتباط در ۲۴ ساعت اخیر بوده ولی اکنون دستگاه داده‌ای نمی‌فرستد
   return 'off';
 };

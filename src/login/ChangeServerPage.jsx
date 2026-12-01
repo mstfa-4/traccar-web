@@ -24,7 +24,7 @@ import { setZXingModuleOverrides } from 'zxing-wasm/reader';
  * از مسیر لوکال همون اپ خوانده می‌شود.
  */
 setZXingModuleOverrides({
-  locateFile: (path, prefix) => new URL('zxing/' + path, document.baseURI).href,
+  locateFile: (path) => new URL('zxing/' + path, document.baseURI).href,
 });
 
 const currentServer = document.baseURI;

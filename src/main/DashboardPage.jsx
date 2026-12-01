@@ -243,6 +243,7 @@ const DashboardPage = () => {
           device.model,
           device.phone,
           device.name,
+          device.attributes?.coding,
           groupName(device),
         ]
           .join(' ')
@@ -348,6 +349,7 @@ const DashboardPage = () => {
               <TableCell className={classes.headerCell}>{t('dashboardModel')}</TableCell>
               <TableCell className={classes.headerCell}>{t('sharedPhone')}</TableCell>
               <TableCell className={classes.headerCell}>{t('dashboardVehicleName')}</TableCell>
+              <TableCell className={classes.headerCell}>{t('deviceCoding')}</TableCell>
               <TableCell className={classes.headerCell}>{t('deviceGroup')}</TableCell>
               <TableCell className={classes.headerCell}>{t('deviceStatus')}</TableCell>
               <TableCell className={classes.headerCell} />
@@ -371,6 +373,7 @@ const DashboardPage = () => {
                     {device.phone}
                   </TableCell>
                   <TableCell className={classes.bodyCell}>{device.name}</TableCell>
+                  <TableCell className={classes.bodyCell}>{device.attributes?.coding}</TableCell>
                   <TableCell className={classes.bodyCell}>{groupName(device)}</TableCell>
                   <TableCell className={classes.bodyCell}>
                     <span className={classes.statusCell}>
@@ -397,7 +400,7 @@ const DashboardPage = () => {
             })}
             {pagination.pageItems.length === 0 && (
               <TableRow>
-                <TableCell className={classes.emptyCell} colSpan={8}>
+                <TableCell className={classes.emptyCell} colSpan={9}>
                   {t('sharedNoData')}
                 </TableCell>
               </TableRow>
@@ -409,7 +412,7 @@ const DashboardPage = () => {
         <Table size="small">
           <tfoot>
             <PaginationFooterRow
-              colSpan={8}
+              colSpan={9}
               page={pagination.page}
               totalPages={pagination.totalPages}
               pageSize={pagination.pageSize}

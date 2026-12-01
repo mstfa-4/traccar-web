@@ -499,7 +499,12 @@ const DeviceTable = ({ devices, category, onCategoryChange, filtersOpen, onFilte
             <TableBody>
               {pagination.pageItems.map((device, index) => {
                 const deviceStatus = resolveDeviceStatus(device, positions[device.id]);
-                const statusColor = getDeviceStatusColor(deviceStatus);
+                /*
+                 * دستگاه انتخاب‌شده در جدول سایدبار با نقطه‌ی آبی نمایش داده
+                 * می‌شود (requirement #1)؛ در غیر این صورت رنگ وضعیت دستگاه.
+                 */
+                const statusColor =
+                  selectedDeviceId === device.id ? 'info' : getDeviceStatusColor(deviceStatus);
                 const disabled = !admin && device.disabled;
                 return (
                   <TableRow

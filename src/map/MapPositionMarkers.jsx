@@ -17,6 +17,7 @@ const MapPositionMarkers = ({
   selectedPosition,
   titleField,
   disabled,
+  hideTitles,
 }) => {
   const devices = useSelector((state) => state.devices.items);
   const deviceIcons = useDeviceIcons();
@@ -57,28 +58,27 @@ const MapPositionMarkers = ({
     /*
      * پس‌زمینه‌ی نشانگر (شکل پین) بر اساس وضعیت یکپارچه دستگاه رنگ‌آمیزی می‌شود
      * (بدون پس‌زمینه سفید) و آیکن داخل آن سفید است؛ رنگ‌ها هماهنگ با ستون
-     * وضعیت سایدبار:
-     *   روشن (درحال حرکت) = سبز (success)، روشن (درجا) = آبی (info)،
-     *   خاموش = خاکستری (neutral)، آفلاین (قطع بیش از ۴۸ ساعت) = قرمز (error).
+     * وضعیت سایدبار (requirement #1):
+     *   روشن (درحال حرکت) = سبز (success)، روشن (درجا) = نارنجی (warning)،
+     *   خاموش (ارتباط دارد) = قرمز (error)، آفلاین بیش از ۲۴ ساعت = خاکستری (neutral).
+     * دستگاه انتخاب‌شده همیشه با نشانگر آبی (info) نمایش داده می‌شود.
      * اگر دستگاه رنگ اختصاصی در attribute داشته باشد، همان اولویت دارد.
-     * برای دستگاهی که در سایدبار انتخاب شده است، نشانگر به نسخه‌ی سفید
-     * (پس‌زمینه سفید و آیکن تیره) تغییر می‌کند تا روی نقشه قابل تشخیص باشد.
      */
     const color = showStatus
       ? position.attributes?.color || getDeviceStatusColor(resolveDeviceStatus(device, position))
       : 'neutral';
     const selected = device.id === selectedDeviceId;
+    const colorKey = selected ? 'info' : color;
     const titles = { name: device.name, fixTime: formatTime(position.fixTime, 'seconds') };
+    const customIcon = deviceIcons[device.id];
     return {
       id: position.id,
       deviceId: position.deviceId,
       latitude: position.latitude,
       longitude: position.longitude,
-      image:
-        deviceIcons[device.id] ||
-        (selected
-          ? `${mapIconKey(device.category)}-selected`
-          : `${mapIconKey(device.category)}-${color}`),
+      image: customIcon
+        ? `${customIcon}#${colorKey}`
+        : `${mapIconKey(device.category)}-${colorKey}`,
       title: titles[titleField || 'name'],
       rotation: position.course,
       direction: showDirection,
@@ -98,9 +98,15 @@ const MapPositionMarkers = ({
 
   return (
     <>
+      {/*
+       * در صفحه نقشه (MainPage) نام دستگاه روی نقشه نمایش داده نمی‌شود
+       * (requirement #2): با prop حذف عنوان‌ها فقط آیکن رنگ‌شده‌ی وضعیت دیده
+       * می‌شود. صفحات گزارش و رویداد با titleField="fixTime" همچنان زمان را
+       * نشان می‌دهند (hideTitles پیش‌فرض false است).
+       */}
       <MapMarkers
         markers={markers.filter((it) => it.deviceId !== selectedDeviceId)}
-        showTitles
+        showTitles={!hideTitles}
         direction
         cluster={mapCluster}
         scale={markerScale}
@@ -109,7 +115,7 @@ const MapPositionMarkers = ({
       />
       <MapMarkers
         markers={markers.filter((it) => it.deviceId === selectedDeviceId)}
-        showTitles
+        showTitles={!hideTitles}
         direction
         scale={markerScale}
         onClick={onClick}

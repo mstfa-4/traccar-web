@@ -101,9 +101,11 @@ const canvasTintImage = (image, color) => {
  * نشانگر نقشه: وقتی رنگ وضعیت مشخص شده باشد، پس‌زمینه‌ی نشانگر (شکل پین)
  * با همان رنگ رنگ‌آمیزی می‌شود (بدون پس‌زمینه سفید) و خود آیکن داخل آن سفید
  * رسم می‌شود تا رنگ وضعیت به‌عنوان پس‌زمینه دیده شود. بدون رنگ، شکل اصلی
- * بدون تغییر رسم می‌شود (حباب خوشه‌ای و نشانگر دستگاه انتخاب‌شده).
+ * بدون تغییر رسم می‌شود (حباب خوشه‌ای). پارامتر tintIcon برای آیکن‌های
+ * اختصاصی دستگاه است (requirement #1): با مقدار false آیکن بدون تغییر رنگ
+ * داخل پین رنگ‌شده‌ی وضعیت قرار می‌گیرد تا تصویر اختصاصی قابل تشخیص بماند.
  */
-export const prepareIcon = (background, icon, color) => {
+export const prepareIcon = (background, icon, color, tintIcon = true) => {
   const canvas = document.createElement('canvas');
   const width = background?.width ?? 48;
   const height = background?.height ?? 48;
@@ -129,7 +131,7 @@ export const prepareIcon = (background, icon, color) => {
     const imageWidth = icon.width * scale;
     const imageHeight = icon.height * scale;
     context.drawImage(
-      color ? canvasTintImage(icon, '#ffffff') : icon,
+      color && tintIcon ? canvasTintImage(icon, '#ffffff') : icon,
       (canvas.width - imageWidth) / 2,
       (canvas.height - imageHeight) / 2,
       imageWidth,

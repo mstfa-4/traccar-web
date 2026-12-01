@@ -56,7 +56,9 @@ const DevicePage = () => {
     }
   });
 
-  const validate = () => item && item.name && item.uniqueId && !uploading;
+  // نام، کدینگ (اجباری — requirement #4) و شناسه دستگاه باید پر شده باشند
+  const validate = () =>
+    item && item.name && item.uniqueId && Boolean(item.attributes?.coding?.trim()) && !uploading;
 
   return (
     <EditItemView
@@ -80,6 +82,23 @@ const DevicePage = () => {
               value={item.name || ''}
               onChange={(event) => setItem({ ...item, name: event.target.value })}
               label={t('sharedName')}
+            />
+            {/*
+             * فیلد اجباری «کدینگ» بلافاصله پس از فیلد نام (requirement #4).
+             * مقدار در attributes دستگاه (کدینگ=coding) ذخیره می‌شود، در ستون
+             * پیشخوان پس از «نام خودرو» نمایش داده می‌شود و در جستجوی پیشخوان
+             * نیز جستجو می‌شود.
+             */}
+            <TextField
+              value={item.attributes?.coding || ''}
+              onChange={(event) =>
+                setItem({
+                  ...item,
+                  attributes: { ...item.attributes, coding: event.target.value },
+                })
+              }
+              label={t('deviceCoding')}
+              required
             />
             <TextField
               value={item.uniqueId || ''}

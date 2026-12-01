@@ -1,4 +1,3 @@
-import { grey } from '@mui/material/colors';
 import { createTheme } from '@mui/material';
 import { loadImage, prepareIcon } from './mapUtil';
 
@@ -113,10 +112,21 @@ export const eventIconKey = (type) =>
 
 export const mapImages = {};
 
+/*
+ * رنگ‌های وضعیت برای رنگ‌آمیزی پس‌زمینه‌ی نشانگرها (requirement #1):
+ * سبز (درحال حرکت)، نارنجی (درجا)، قرمز (خاموش)، خاکستری (آفلاین) و
+ * آبی (دستگاه انتخاب‌شده). مقادیر با پالت روشن تم (palette.js) یکسان هستند.
+ */
+export const mapStatusColors = {
+  success: { main: '#16A34A' },
+  warning: { main: '#D97706' },
+  error: { main: '#DC2626' },
+  neutral: { main: '#64748B' },
+  info: { main: '#0284C7' },
+};
+
 const theme = createTheme({
-  palette: {
-    neutral: { main: grey[500] },
-  },
+  palette: mapStatusColors,
 });
 
 export default async () => {
@@ -126,7 +136,7 @@ export default async () => {
   await Promise.all(
     Object.keys(mapIcons).map(async (key) => {
       const results = [];
-      ['info', 'success', 'error', 'neutral'].forEach((color) => {
+      Object.keys(mapStatusColors).forEach((color) => {
         results.push(
           loadImage(mapIcons[key]).then((icon) => {
             /*
@@ -137,15 +147,6 @@ export default async () => {
           }),
         );
       });
-      /*
-       * نسخه‌ی مخصوص دستگاه انتخاب‌شده: پس‌زمینه‌ی سفید و آیکن تیره تا دستگاه
-       * انتخاب‌شده روی نقشه قابل تشخیص باشد.
-       */
-      results.push(
-        loadImage(mapIcons[key]).then((icon) => {
-          mapImages[`${key}-selected`] = prepareIcon(background, icon);
-        }),
-      );
       await Promise.all(results);
     }),
   );

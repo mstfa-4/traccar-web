@@ -52,6 +52,8 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
           onMarkerClick={onMarkerClick}
           selectedPosition={selectedPosition}
           showStatus
+          /* نام دستگاه‌ها روی نقشه نمایش داده نمی‌شود (requirement #2) */
+          hideTitles
           disabled={rulerActive}
         />
         <MapDefaultCamera filteredPositions={filteredPositions} />

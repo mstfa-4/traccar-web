@@ -1,7 +1,7 @@
 import { useTheme, useMediaQuery } from '@mui/material';
 import { useSelector } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
-import Logo from '../resources/images/logo.png';
+import Logo from '../resources/images/logo.svg';
 
 const useStyles = makeStyles()((theme) => ({
   image: {
