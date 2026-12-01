@@ -113,6 +113,10 @@ const SocketController = () => {
           method: 'POST',
           credentials: 'same-origin',
           cache: 'no-store',
+          // هدر Content-Type فرم الزامی است: endpoint «session/token»
+          // پارامتر فرم دارد و Jersey درخواست بدون Content-Type را با
+          // IllegalStateException رد می‌کرد که به ۴۰۰ نشان داده می‌شد.
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         });
         if (connectGenerationRef.current !== generation) {
           return;

@@ -2,6 +2,33 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
+import libertyStyle from './libertyStyle.json';
+
+/*
+ * تمام فونت‌های نقشه (گلیف‌های SDF) به‌صورت لوکال از خود وب اپ سرو می‌شوند
+ * (پوشه public/fonts) تا هیچ درخواستی به CDNهای خارجی مثل cdn.traccar.com
+ * ارسال نشود. فایل‌های pbf با فونت DejaVu Sans ساخته شده‌اند که علاوه بر
+ * لاتین/سیریلیک، پوشش کامل عربی و فارسی (شامل Arabic Presentation Forms)
+ * را دارند.
+ */
+/*
+ * ساخت URL با الحاق رشته انجام می‌شود چون سازندهٔ URL مرورگر، آکولادهای
+ * {fontstack} و {range} را percent-encode می‌کند و maplibre توکن‌ها را
+ * دیگر پیدا نمی‌کند.
+ */
+const localGlyphs = new URL('fonts/', document.baseURI).href + '{fontstack}/{range}.pbf';
+
+/*
+ * سبک «آزادی» (liberty) به‌صورت باندل‌شده در خود اپ قرار گرفته است؛ فونت‌ها
+ * (گلیف‌ها) و sprite آیکون‌های آن به منابع لوکال همین اپ اشاره می‌کنند.
+ * کاشی‌های دادهٔ نقشه همچنان از منبع تعریف‌شده در همان سبک خوانده می‌شوند و
+ * در صورت نیاز قابل تغییر به تایل‌سرور داخلی (مثلاً pmtiles روی همان سرور) است.
+ */
+const libertyStyleLocal = {
+  ...libertyStyle,
+  glyphs: localGlyphs,
+  sprite: new URL('sprites/ofm', document.baseURI).href,
+};
 
 const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme }) => {
   const source = {
@@ -19,7 +46,7 @@ const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme }) => {
     sources: {
       custom: source,
     },
-    glyphs: 'https://cdn.traccar.com/map/fonts/{fontstack}/{range}.pbf',
+    glyphs: localGlyphs,
     layers: [
       {
         id: 'custom',
@@ -50,7 +77,7 @@ export default () => {
       {
         id: 'openFreeMap',
         title: t('mapOpenFreeMap'),
-        style: 'https://tiles.openfreemap.org/styles/liberty',
+        style: libertyStyleLocal,
         available: true,
       },
       {

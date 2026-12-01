@@ -17,6 +17,7 @@ import { map } from '../core/MapView';
 import { toMapCoordinates } from '../core/mapUtil';
 import { messagesActions } from '../../store';
 import { useTranslation } from '../../common/components/LocalizationProvider';
+import { useAttributePreference } from '../../common/util/preferences';
 
 const useStyles = makeStyles()((theme) => ({
   button: {
@@ -46,13 +47,23 @@ const MapGeocoder = () => {
   const dispatch = useDispatch();
   const t = useTranslation();
   const { classes, cx } = useStyles();
+  /*
+   * نشانی سرویس جستجوی مکان کاملاً از طریق ویژگی سرور (attributes) قابل
+   * تنظیم است؛ اگر مدیر مقدار «geocoderUrl» را خالی کند، این کنترل کلاً
+   * رندر نمی‌شود و هیچ درخواست خارجی انجام نخواهد شد. می‌توان آن را به
+   * سرویس ژئوکدینگ داخلی/خود میزبان نیز اشاره داد.
+   */
+  const geocoderUrl = useAttributePreference(
+    'geocoderUrl',
+    'https://nominatim.openstreetmap.org/search',
+  );
   const [anchorEl, setAnchorEl] = useState(null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!query.trim()) {
+    if (!query.trim() || !geocoderUrl) {
       setResults([]);
       setLoading(false);
       return;
@@ -61,7 +72,7 @@ const MapGeocoder = () => {
     const timeoutId = setTimeout(async () => {
       setLoading(true);
       try {
-        const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=geojson&addressdetails=1`;
+        const url = `${geocoderUrl}?q=${encodeURIComponent(query)}&format=geojson&addressdetails=1`;
         const response = await fetch(url, { signal: controller.signal });
         const data = await response.json();
         setResults(data.features || []);
@@ -77,7 +88,7 @@ const MapGeocoder = () => {
       controller.abort();
       clearTimeout(timeoutId);
     };
-  }, [query, dispatch]);
+  }, [query, dispatch, geocoderUrl]);
 
   useEffect(() => {
     let element;
@@ -111,6 +122,10 @@ const MapGeocoder = () => {
     setQuery('');
     setResults([]);
   };
+
+  if (!geocoderUrl) {
+    return null;
+  }
 
   return (
     <Popover

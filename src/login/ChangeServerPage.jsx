@@ -18,6 +18,15 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import Loader from '../common/components/Loader';
 import { messagesActions } from '../store';
 
+import { setZXingModuleOverrides } from 'zxing-wasm/reader';
+/*
+ * فایل wasm اسکانر QR به‌جای CDN خارجی (fastly.jsdelivr.net)
+ * از مسیر لوکال همون اپ خوانده می‌شود.
+ */
+setZXingModuleOverrides({
+  locateFile: (path, prefix) => new URL('zxing/' + path, document.baseURI).href,
+});
+
 const currentServer = document.baseURI;
 
 const officialServers = [

@@ -224,9 +224,6 @@ export const findFonts = (map) => {
   // برخی سبک‌های سفارشی فیلد glyphs ندارند؛ در این حالت‌ها قبلاً برنامه با
   // خطای «Cannot read properties of undefined (reading 'startsWith')» متوقف می‌شد.
   const glyphs = map.getStyle()?.glyphs || '';
-  if (glyphs.startsWith('https://tiles.openfreemap.org')) {
-    return ['Noto Sans Regular'];
-  }
   if (glyphs.startsWith('https://api.os.uk')) {
     return ['Source Sans Pro Regular'];
   }

@@ -42,6 +42,23 @@ export default defineConfig(() => ({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
           {
+            // فایل‌های گلیف فونت نقشه (pbf لوکال) بعد از اولین دریافت، همیشه
+            // از کش سرویس‌ورکر خوانده می‌شوند تا حتی در حالت آفلاین هم متن‌های
+            // روی نقشه درست رندر شوند.
+            urlPattern: /\/fonts\/.+\.pbf$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'map-glyph-fonts',
+              expiration: {
+                maxEntries: 512,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
             // Cache-First for every image request: once fetched, the browser
             // keeps serving the local copy without hitting the network again.
             urlPattern: ({ request, url }) =>
