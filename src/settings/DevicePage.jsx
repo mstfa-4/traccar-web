@@ -32,6 +32,24 @@ const DevicePage = () => {
   const [showQr, setShowQr] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  /*
+   * نگارش مقاوم مقدار «کدینگ» (رفع باگ ذخیره‌نشدن کدینگ):
+   * مقدار این فیلد همیشه به‌صورت رشته خوانده و نوشته می‌شود تا در هر وضعیتی
+   * (بودن/نبودن آبجکت attributes، عددی بودن مقدار قبلی یا رشته‌بودن آن) رفتار
+   * فیلد و اعتبارسنجی پایدار بماند؛ قبلاً اگر attributes تعریف‌نشده بود یا
+   * مقدار غیررشته‌ای ذخیره شده بود، اعتبارسنجی (trim روی غیررشته) خطا می‌داد
+   * و دکمه ذخیره غیرفعال می‌ماند.
+   */
+  const getCoding = (current) => {
+    const value = current?.attributes?.coding;
+    return value == null ? '' : String(value);
+  };
+
+  const setCoding = (current, value) => ({
+    ...current,
+    attributes: { ...(current.attributes || {}), coding: value },
+  });
+
   const handleFileInput = useCatch(async (newFile, type) => {
     const attribute = type === 'icon' ? 'deviceIcon' : 'deviceImage';
     if (newFile && item?.id) {
@@ -58,7 +76,11 @@ const DevicePage = () => {
 
   // نام، کدینگ (اجباری — requirement #4) و شناسه دستگاه باید پر شده باشند
   const validate = () =>
-    item && item.name && item.uniqueId && Boolean(item.attributes?.coding?.trim()) && !uploading;
+    Boolean(item) &&
+    Boolean(item.name?.trim()) &&
+    Boolean(item.uniqueId?.trim()) &&
+    getCoding(item).trim().length > 0 &&
+    !uploading;
 
   return (
     <EditItemView
@@ -85,18 +107,13 @@ const DevicePage = () => {
             />
             {/*
              * فیلد اجباری «کدینگ» بلافاصله پس از فیلد نام (requirement #4).
-             * مقدار در attributes دستگاه (کدینگ=coding) ذخیره می‌شود، در ستون
-             * پیشخوان پس از «نام خودرو» نمایش داده می‌شود و در جستجوی پیشخوان
-             * نیز جستجو می‌شود.
+             * مقدار در attributes دستگاه (کدینگ=coding) ذخیره می‌شود؛ این فیلد
+             * تنها نقطه ویرایش کدینگ است و در بخش «ویژگی‌ها» تکرار نمی‌شود تا
+             * حذف یا بازنویسی تصادفی مقدار ممکن نشود (رفع باگ ذخیره‌نشدن).
              */}
             <TextField
-              value={item.attributes?.coding || ''}
-              onChange={(event) =>
-                setItem({
-                  ...item,
-                  attributes: { ...item.attributes, coding: event.target.value },
-                })
-              }
+              value={getCoding(item)}
+              onChange={(event) => setItem((current) => setCoding(current, event.target.value))}
               label={t('deviceCoding')}
               required
             />
@@ -206,6 +223,8 @@ const DevicePage = () => {
             attributes={item.attributes}
             setAttributes={(attributes) => setItem({ ...item, attributes })}
             definitions={{ ...commonDeviceAttributes, ...deviceAttributes }}
+            /* کدینگ از کارت عمومی ویژگی‌ها حذف می‌شود تا تنها از فیلد اختصاصی مدیریت شود */
+            excludeAttributes={['coding']}
           />
         </>
       )}

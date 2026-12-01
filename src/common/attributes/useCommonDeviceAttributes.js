@@ -3,10 +3,11 @@ import { useMemo } from 'react';
 export default (t) =>
   useMemo(
     () => ({
-      coding: {
-        name: t('deviceCoding'),
-        type: 'string',
-      },
+      /*
+       * «کدینگ» (coding) از این فهرست حذف شد: این فیلد اکنون فیلد اختصاصی خودش
+       * را در صفحه ویرایش دستگاه دارد و نباید به‌عنوان یک ویژگی عمومی در بخش
+       * «ویژگی‌ها» اضافه، ویرایش یا حذف شود (رفع باگ ذخیره‌نشدن کدینگ).
+       */
       speedLimit: {
         name: t('attributeSpeedLimit'),
         type: 'number',

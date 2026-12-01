@@ -138,6 +138,22 @@ export const formatNumericHours = (value, t) => {
   return `${hours} ${t('sharedHourAbbreviation')} ${minutes} ${t('sharedMinuteAbbreviation')}`;
 };
 
+/*
+ * نمایش مدت‌زمان (میلی‌ثانیه) به‌صورت «ساعت:دقیقه:ثانیه» با ارقام فارسی؛
+ * برای فیلدهای عملکرد روزانه پیشخوان (حرکت، درجا، توقف، بدون داده و ...).
+ */
+export const formatDuration = (value) => {
+  if (value == null) {
+    return '';
+  }
+  const durationObject = dayjs.duration(Math.max(0, value));
+  const pad = (n) => String(n).padStart(2, '0');
+  const text = `${pad(Math.floor(durationObject.asHours()))}:${pad(durationObject.minutes())}:${pad(
+    durationObject.seconds(),
+  )}`;
+  return text.replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+};
+
 export const formatCoordinate = (key, value, unit) => {
   let hemisphere;
   let degrees;

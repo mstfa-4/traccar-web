@@ -25,7 +25,18 @@ import {
 } from '../../common/util/attributeUnits';
 import useFeatures from '../../common/util/useFeatures';
 
-const EditAttributesCard = ({ attributes, setAttributes, definitions, focusAttribute }) => {
+/*
+ * صفحات می‌توانند با prop «excludeAttributes» جلوی نمایش ویژگی‌های مدیریتی‌شده
+ * در فیلد اختصاصی را بگیرند؛ صفحه دستگاه برای کدینگ این کار را می‌کند تا کدینگ
+ * تنها از فیلد اختصاصی ویرایش یا حذف شود (رفع باگ پاک‌شدن/ذخیره‌نشدن کدینگ).
+ */
+const EditAttributesCard = ({
+  attributes,
+  setAttributes,
+  definitions,
+  focusAttribute,
+  excludeAttributes = [],
+}) => {
   const t = useTranslation();
 
   const features = useFeatures();
@@ -77,16 +88,18 @@ const EditAttributesCard = ({ attributes, setAttributes, definitions, focusAttri
   const convertToList = (attributes) => {
     const booleanList = [];
     const otherList = [];
-    const excludeAttributes = [
+    // استثناهای داخلی + استثناهای صفحه فراخوان (مثلاً کدینگ در صفحه دستگاه)
+    const excludeList = [
       'speedUnit',
       'distanceUnit',
       'altitudeUnit',
       'volumeUnit',
       'timezone',
       'disabledReports',
+      ...excludeAttributes,
     ];
     Object.keys(attributes || [])
-      .filter((key) => !excludeAttributes.includes(key))
+      .filter((key) => !excludeList.includes(key))
       .forEach((key) => {
         const value = attributes[key];
         const type = getAttributeType(value);

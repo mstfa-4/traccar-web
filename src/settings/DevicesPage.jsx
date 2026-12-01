@@ -1,6 +1,7 @@
 import { useCallback, useReducer, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { makeStyles } from 'tss-react/mui';
 import {
   Table,
   TableRow,
@@ -11,14 +12,18 @@ import {
   TableFooter,
   FormControlLabel,
   Switch,
+  Tooltip,
 } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
+import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { useTheme } from '@mui/material/styles';
 import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
 import AddFab from './components/AddFab';
+import DeviceImportDialog from './components/DeviceImportDialog';
+import BaseFab from '../common/components/BaseFab';
 import CollectionActions from './components/CollectionActions';
 import TableShimmer from '../common/components/TableShimmer';
 import SearchHeader from './components/SearchHeader';
@@ -29,7 +34,7 @@ import {
   PaginationFooterRow,
 } from '../common/components/TablePagination';
 import { formatAddress, formatStatus, formatTime } from '../common/util/formatter';
-import { useDeviceReadonly, useManager } from '../common/util/permissions';
+import { useDeviceReadonly, useManager, useRestriction } from '../common/util/permissions';
 import { usePreference } from '../common/util/preferences';
 import useSettingsStyles from './common/useSettingsStyles';
 import DeviceUsersValue from './components/DeviceUsersValue';
@@ -38,8 +43,22 @@ import fetchOrThrow from '../common/util/fetchOrThrow';
 import AddressValue from '../common/components/AddressValue';
 import exportExcel from '../common/util/exportExcel';
 
+/*
+ * دکمه شناور درون‌ریزی اکسل کمی بالاتر از دکمه شناور «افزودن دستگاه» قرار
+ * می‌گیرد تا هر دو دکمه بدون هم‌پوشانی در همان گوشه دیده شوند.
+ */
+const useLocalStyles = makeStyles()((theme) => ({
+  importFab: {
+    bottom: `calc(${theme.spacing(2)} + 64px)`,
+    [theme.breakpoints.down('md')]: {
+      bottom: `calc(${theme.dimensions.bottomBarHeight}px + ${theme.spacing(2)} + 64px)`,
+    },
+  },
+}));
+
 const DevicesPage = () => {
-  const { classes } = useSettingsStyles();
+  const { classes: settingsClasses } = useSettingsStyles();
+  const { classes } = useLocalStyles();
   const theme = useTheme();
   const navigate = useNavigate();
   const t = useTranslation();
@@ -48,6 +67,7 @@ const DevicesPage = () => {
 
   const manager = useManager();
   const deviceReadonly = useDeviceReadonly();
+  const readonly = useRestriction('readonly');
   const coordinateFormat = usePreference('coordinateFormat');
 
   const positions = useSelector((state) => state.session.positions);
@@ -57,6 +77,12 @@ const DevicesPage = () => {
   const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [showAll, setShowAll] = usePersistedState('showAllDevices', false);
+  /*
+   * دکمه شناور درون‌ریزی گروهی دستگاه‌ها از فایل اکسل (requirement #3):
+   * علاوه بر افزودن تکی، مودال «درون‌ریزی از اکسل» با ترتیب ستون‌های
+   * نام خودرو، کدینگ، IMEI، گروه، تلفن، مدل و تماس ارائه می‌شود.
+   */
+  const [importOpen, setImportOpen] = useState(false);
 
   // All matching records are loaded once and paginated on the client
   // (requirement #2: numbered pages + per-page selector, default 10).
@@ -119,7 +145,7 @@ const DevicesPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'deviceTitle']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
-      <Table className={classes.table}>
+      <Table className={settingsClasses.table}>
         <TableHead>
           <TableRow>
             <RowNumberHeaderCell />
@@ -132,7 +158,7 @@ const DevicesPage = () => {
             <TableCell>{t('userExpirationTime')}</TableCell>
             <TableCell>{t('positionAddress')}</TableCell>
             {manager && <TableCell>{t('settingsUsers')}</TableCell>}
-            <TableCell className={classes.columnAction} />
+            <TableCell className={settingsClasses.columnAction} />
           </TableRow>
         </TableHead>
         <TableBody>
@@ -163,7 +189,7 @@ const DevicesPage = () => {
                     <DeviceUsersValue deviceId={item.id} />
                   </TableCell>
                 )}
-                <TableCell className={classes.columnAction} padding="none">
+                <TableCell className={settingsClasses.columnAction} padding="none">
                   <CollectionActions
                     itemId={item.id}
                     editPath="/settings/device"
@@ -212,6 +238,22 @@ const DevicesPage = () => {
         </TableFooter>
       </Table>
       <AddFab editPath="/settings/device" />
+      {!readonly && (
+        <BaseFab
+          color="secondary"
+          className={classes.importFab}
+          onClick={() => setImportOpen(true)}
+        >
+          <Tooltip title={t('deviceImportTitle')}>
+            <UploadFileIcon />
+          </Tooltip>
+        </BaseFab>
+      )}
+      <DeviceImportDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onReload={reload}
+      />
     </PageLayout>
   );
 };

@@ -6,6 +6,7 @@ import {
   Chip,
   IconButton,
   InputAdornment,
+  LinearProgress,
   MenuItem,
   Paper,
   Table,
@@ -19,15 +20,51 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
+import WorkspacesIcon from '@mui/icons-material/Workspaces';
+import SimCardIcon from '@mui/icons-material/SimCard';
+import PinIcon from '@mui/icons-material/Pin';
+import MemoryIcon from '@mui/icons-material/Memory';
+import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
+import SpeedIcon from '@mui/icons-material/Speed';
+import UpdateIcon from '@mui/icons-material/Update';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import EventIcon from '@mui/icons-material/Event';
+import PowerIcon from '@mui/icons-material/Power';
+import CellTowerIcon from '@mui/icons-material/CellTower';
+import SignalCellularAltIcon from '@mui/icons-material/SignalCellularAlt';
+import RouteIcon from '@mui/icons-material/Route';
+import MovingIcon from '@mui/icons-material/Moving';
+import PauseCircleIcon from '@mui/icons-material/PauseCircle';
+import TimerIcon from '@mui/icons-material/Timer';
+import LocalParkingIcon from '@mui/icons-material/LocalParking';
+import CloudOffIcon from '@mui/icons-material/CloudOff';
+import BatteryFullIcon from '@mui/icons-material/BatteryFull';
+import Battery60Icon from '@mui/icons-material/Battery60';
+import Battery20Icon from '@mui/icons-material/Battery20';
+import BatteryChargingFullIcon from '@mui/icons-material/BatteryChargingFull';
+import BatteryCharging60Icon from '@mui/icons-material/BatteryCharging60';
+import BatteryCharging20Icon from '@mui/icons-material/BatteryCharging20';
+import dayjs from 'dayjs';
 import { devicesActions, groupsActions, sessionActions } from '../store';
 import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
-import { formatDeviceStatus, getDeviceStatusColor } from '../common/util/formatter';
+import {
+  formatDeviceStatus,
+  formatDistance,
+  formatDuration,
+  formatSpeed,
+  formatTime,
+  formatVoltage,
+  getDeviceStatusColor,
+} from '../common/util/formatter';
 import { useAdministrator } from '../common/util/permissions';
+import { useAttributePreference } from '../common/util/preferences';
 import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
 import BottomMenu from '../common/components/BottomMenu';
 import useFeatures from '../common/util/useFeatures';
@@ -91,6 +128,65 @@ const useStyles = makeStyles()((theme) => ({
     gap: theme.spacing(0.75),
     padding: theme.spacing(0.5, 1.5),
   },
+  /*
+   * چیدمان دو ستونی پیشخوان (requirement #2): نیمه راست صفحه جدول دستگاه‌ها
+   * (50% عرض) و نیمه چپ پنل «مشخصات دستگاه» است. در چیدمان راست‌به‌چپ، نخستین
+   * فرزند flex در سمت راست قرار می‌گیرد؛ بنابراین جدول اول و پنل دوم است.
+   * در نمایشگرهای کوچک دو ستون روی هم قرار می‌گیرند.
+   */
+  contentRow: {
+    display: 'flex',
+    flexWrap: 'nowrap',
+    alignItems: 'stretch',
+    gap: theme.spacing(1.5),
+    flex: 1,
+    minHeight: 0,
+    padding: theme.spacing(0.5, 1.5, 1.5),
+    [theme.breakpoints.down('lg')]: {
+      padding: theme.spacing(0.5, 1, 1),
+    },
+    [theme.breakpoints.down('md')]: {
+      flexWrap: 'wrap',
+    },
+  },
+  tableSide: {
+    width: '50%',
+    flexShrink: 0,
+    flexGrow: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    minHeight: 0,
+    [theme.breakpoints.down('md')]: {
+      width: '100%',
+    },
+  },
+  panelSide: {
+    width: '50%',
+    flexShrink: 1,
+    flexGrow: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    minHeight: 0,
+    [theme.breakpoints.down('md')]: {
+      width: '100%',
+      minHeight: 300,
+    },
+  },
+  glassCard: {
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+    borderRadius: 18,
+    backgroundImage: 'none',
+    backgroundColor: alpha(theme.palette.glass.base, 0.55),
+    backdropFilter: 'blur(18px) saturate(180%)',
+    WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+    border: `1px solid ${theme.palette.glass.hairline}`,
+    boxShadow: '0 4px 18px rgba(15, 23, 42, 0.06)',
+    overflow: 'hidden',
+  },
   tableScroll: {
     flex: 1,
     overflow: 'auto',
@@ -100,10 +196,10 @@ const useStyles = makeStyles()((theme) => ({
     fontWeight: 600,
     whiteSpace: 'normal',
     color: theme.palette.text.secondary,
-    fontSize: '0.78rem',
+    fontSize: '0.75rem',
   },
   bodyCell: {
-    fontSize: '0.8rem',
+    fontSize: '0.78rem',
     whiteSpace: 'normal',
     overflowWrap: 'anywhere',
     wordBreak: 'break-word',
@@ -144,6 +240,15 @@ const useStyles = makeStyles()((theme) => ({
   rowDisabled: {
     opacity: 0.5,
   },
+  selectedRow: {
+    backgroundColor: alpha(theme.palette.primary.main, 0.09),
+    '& > *': {
+      borderInlineStart: `3px solid ${theme.palette.primary.main}`,
+    },
+  },
+  clickableRow: {
+    cursor: 'pointer',
+  },
   emptyCell: {
     color: theme.palette.text.secondary,
     textAlign: 'center',
@@ -153,19 +258,208 @@ const useStyles = makeStyles()((theme) => ({
     color: theme.palette.text.secondary,
     fontSize: '0.75rem',
   },
+  /*
+   * پنل مشخصات دستگاه (سمت چپ پیشخوان)
+   */
+  panelHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
+    padding: theme.spacing(1.25, 2),
+    borderBottom: `1px solid ${theme.palette.glass.hairline}`,
+    backgroundColor: alpha(theme.palette.glass.base, 0.45),
+  },
+  panelTitleIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: alpha(theme.palette.primary.main, 0.1),
+    color: theme.palette.primary.main,
+    flexShrink: 0,
+  },
+  panelTitle: {
+    fontWeight: 700,
+    fontSize: '1rem',
+    lineHeight: 1.3,
+  },
+  panelBody: {
+    flex: 1,
+    overflow: 'auto',
+    minHeight: 0,
+    padding: theme.spacing(1, 1.5, 1.5),
+  },
+  sectionTitle: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.75),
+    margin: theme.spacing(1, 0.5, 0.5),
+    color: theme.palette.text.secondary,
+    fontSize: '0.78rem',
+    fontWeight: 700,
+    letterSpacing: '0.02em',
+  },
+  specRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1.25),
+    padding: theme.spacing(0.75, 1.25),
+    borderRadius: 12,
+    transition: 'background-color 0.2s',
+    '&:hover': {
+      backgroundColor: alpha(theme.palette.primary.main, 0.05),
+    },
+  },
+  specIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: alpha(theme.palette.primary.main, 0.08),
+    color: theme.palette.primary.main,
+    flexShrink: 0,
+    '&.success': {
+      backgroundColor: alpha(theme.palette.success.main, 0.12),
+      color: theme.palette.success.main,
+    },
+    '&.warning': {
+      backgroundColor: alpha(theme.palette.warning.main, 0.14),
+      color: theme.palette.warning.main,
+    },
+    '&.error': {
+      backgroundColor: alpha(theme.palette.error.main, 0.12),
+      color: theme.palette.error.main,
+    },
+    '&.neutral': {
+      backgroundColor: alpha(theme.palette.neutral.main, 0.12),
+      color: theme.palette.neutral.main,
+    },
+  },
+  specLabel: {
+    flex: 1,
+    color: theme.palette.text.secondary,
+    fontSize: '0.8rem',
+    minWidth: 0,
+  },
+  specValue: {
+    fontWeight: 600,
+    fontSize: '0.82rem',
+    textAlign: 'end',
+    overflowWrap: 'anywhere',
+    whiteSpace: 'pre-line',
+  },
+  ltrValue: {
+    direction: 'ltr',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  statusChip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.5),
+    borderRadius: 999,
+    padding: theme.spacing(0.25, 1),
+    fontSize: '0.75rem',
+    fontWeight: 600,
+    border: `1px solid ${theme.palette.glass.hairline}`,
+  },
+  signalBar: {
+    width: 72,
+    borderRadius: 4,
+    height: 6,
+    '& .MuiLinearProgress-bar': {
+      borderRadius: 4,
+    },
+  },
+  panelHint: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing(1.5),
+    flex: 1,
+    color: theme.palette.text.secondary,
+    padding: theme.spacing(4),
+    textAlign: 'center',
+  },
 }));
 
 /*
- * صفحه پیشخوان (SITE/dashboard): اولین صفحه‌ای که کاربر پس از ورود به وب‌سایت
- * و حساب کاربری خود به آن ارجاع داده می‌شود.
+ * آیکن پایدار شارژ باتری بر اساس درصد شارژ (مشابه جدول سایدبار). به‌جای این که
+ * کامپوننتی در زمان رندر ساخته شود، خودش درخواستی رندر می‌شود تا شناسه
+ * کامپوننت در هر رندر ثابت بماند.
+ */
+const BatteryStatusIcon = ({ level, charge }) => {
+  if (level == null) {
+    return <PowerIcon fontSize="small" />;
+  }
+  if (level > 70) {
+    return charge ? (
+      <BatteryChargingFullIcon fontSize="small" />
+    ) : (
+      <BatteryFullIcon fontSize="small" />
+    );
+  }
+  if (level > 30) {
+    return charge ? <BatteryCharging60Icon fontSize="small" /> : <Battery60Icon fontSize="small" />;
+  }
+  return charge ? <BatteryCharging20Icon fontSize="small" /> : <Battery20Icon fontSize="small" />;
+};
+
+/*
+ * محاسبه درصد آنتن‌دهی از attributeهای موقعیت؛ دستگاه‌های مختلف یکی از
+ * کلیدهای gsmSignal (مقیاس ۰ تا ۵ یا dBm منفی)، gsmRssi (۰ تا ۳۱ یا dBm) و
+ * gsmLevel (۰ تا ۴) را ارسال می‌کنند. اگر هیچ‌کدام موجود نباشد null برمی‌گردد.
+ */
+const getSignalData = (attributes) => {
+  if (!attributes) {
+    return { raw: null, percent: null, scale: null };
+  }
+  const percentFromDbm = (dbm) => Math.max(0, Math.min(100, ((dbm + 113) / 62) * 100));
+  if (attributes.gsmSignal != null) {
+    const value = Number(attributes.gsmSignal);
+    if (value >= 0 && value <= 5) {
+      return { raw: value, percent: (value / 5) * 100, scale: 5 };
+    }
+    if (value <= 0 && value >= -120) {
+      return { raw: value, percent: percentFromDbm(value), scale: null };
+    }
+  }
+  if (attributes.gsmRssi != null) {
+    const value = Number(attributes.gsmRssi);
+    if (value >= 0 && value <= 31) {
+      return { raw: value, percent: (value / 31) * 100, scale: 31 };
+    }
+    if (value < 0 && value >= -120) {
+      return { raw: value, percent: percentFromDbm(value), scale: null };
+    }
+  }
+  if (attributes.gsmLevel != null) {
+    const value = Number(attributes.gsmLevel);
+    if (value >= 0 && value <= 4) {
+      return { raw: value, percent: (value / 4) * 100, scale: 4 };
+    }
+  }
+  return { raw: null, percent: null, scale: null };
+};
+
+const persianDigit = (value) =>
+  value == null || value === '' ? '' : String(value).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+/*
+ * صفحه پیشخوان (SITE/dashboard): نخستین صفحه پس از ورود کاربر.
  *
- * جدول همه دستگاه‌ها با ستون‌های ردیف - IMEI - مدل ردیاب - تلفن - نام خودرو -
- * گروه - وضعیت، به همراه جستجوی متنی در همه ستون‌ها، فیلتر گروه، فیلتر وضعیت و
- * فیلترهای دسته‌ای (چیپ‌های بالای جدول). با کلیک روی هر ردیف، دستگاه انتخاب و
- * کاربر به صفحه نقشه (SITE/map) منتقل می‌شود.
+ * چیدمان جدید (requirement #2): ستون راست (50% عرض صفحه) جدول دستگاه‌ها با
+ * جستجو، فیلتر گروه، فیلتر وضعیت و فیلترهای دسته‌ای؛ ستون چپ (50% دیگر) پنل
+ * «مشخصات دستگاه» شامل ۲۰ فیلد خواسته‌شده با آیکن اختصاصی برای هر مورد. با کلیک
+ * روی هر ردیف جدول، آن دستگاه انتخاب و مشخصات کاملش در پنل چپ نمایش داده
+ * می‌شود. دکمه نمایش روی نقشه نیز حفظ شده است.
  */
 const DashboardPage = () => {
-  const { classes } = useStyles();
+  const { classes, cx } = useStyles();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const theme = useTheme();
@@ -180,6 +474,9 @@ const DashboardPage = () => {
   const devices = useSelector((state) => state.devices.items);
   const positions = useSelector((state) => state.session.positions);
   const groups = useSelector((state) => state.groups.items);
+
+  const distanceUnit = useAttributePreference('distanceUnit');
+  const speedUnit = useAttributePreference('speedUnit');
 
   const [search, setSearch] = useState('');
   const [groupFilter, setGroupFilter] = useState('');
@@ -200,7 +497,7 @@ const DashboardPage = () => {
     [dispatch],
   );
 
-  // بازنوسازی دوره‌ای برای تازه ماندن دسته‌بندی‌ها بر اساس زمان
+  // بازنوسازی دوره‌ای برای تازه ماندن دسته‌بندی‌ها و مشخصات دستگاه انتخاب‌شده
   const [tick, setTick] = useState(0);
   useEffect(() => {
     const interval = setInterval(() => setTick((value) => value + 1), 60000);
@@ -253,15 +550,338 @@ const DashboardPage = () => {
     // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [deviceList, positions, category, groupFilter, statusFilter, search, groupName, tick]);
 
+  // دستگاه انتخاب‌شده پنل مشخصات؛ اگر انتخاب فعلی در نتایج فیلتر نبود، اولین دستگاه انتخاب می‌شود
+  const [selectedId, setSelectedId] = useState(null);
+  useEffect(() => {
+    if (!filteredDevices.length) {
+      if (selectedId != null) {
+        setSelectedId(null);
+      }
+      return;
+    }
+    if (selectedId == null || !filteredDevices.some((device) => device.id === selectedId)) {
+      setSelectedId(filteredDevices[0].id);
+    }
+  }, [filteredDevices, selectedId]);
+
+  const device = selectedId != null ? devices[selectedId] : null;
+  const position = device ? positions[device.id] : null;
+
+  /*
+   * داده‌های پنل مشخصات: عملکرد امروز (api/reports/performance) و زمان اولین
+   * ارتباط ثبت‌شده در سرور (اولین موقعیت). اگر کاربر دسترسی گزارش نداشته باشد
+   * یا داده‌ای موجود نباشد، فیلد خالی (—) نمایش داده می‌شود.
+   */
+  const [performance, setPerformance] = useState(null);
+  const [firstFixTime, setFirstFixTime] = useState(null);
+  const [specsLoading, setSpecsLoading] = useState(false);
+
+  useEffect(() => {
+    setPerformance(null);
+    setFirstFixTime(null);
+    if (!device) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    const load = async () => {
+      setSpecsLoading(true);
+      const to = dayjs().toISOString();
+      const from = dayjs().startOf('day').toISOString();
+      try {
+        const query = new URLSearchParams({ from, to });
+        query.append('deviceId', device.id);
+        const response = await fetchOrThrow(`api/reports/performance?${query.toString()}`, {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        });
+        const items = await response.json();
+        setPerformance(items.find((item) => item.deviceId === device.id) || null);
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          setPerformance(null);
+        }
+      }
+      try {
+        const query = new URLSearchParams({
+          deviceId: device.id,
+          from: '1970-01-01T00:00:00Z',
+          to,
+          limit: 1,
+        });
+        const response = await fetchOrThrow(`api/positions?${query.toString()}`, {
+          signal: controller.signal,
+        });
+        const items = await response.json();
+        setFirstFixTime(items?.[0]?.fixTime || null);
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          setFirstFixTime(null);
+        }
+      }
+      if (!controller.signal.aborted) {
+        setSpecsLoading(false);
+      }
+    };
+    load();
+    return () => controller.abort();
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
+  }, [device?.id, tick]);
+
   const pagination = useTablePagination(filteredDevices, {
     defaultPageSize: 20,
     storageKey: 'dashboardPageSize',
   });
 
-  const onRowClick = (device) => {
-    dispatch(devicesActions.selectId(device.id));
+  const onShowOnMap = (selectedDevice) => {
+    dispatch(devicesActions.selectId(selectedDevice.id));
     navigate('/map');
   };
+
+  const onRowSelect = (selectedDevice) => {
+    setSelectedId(selectedDevice.id);
+  };
+
+  /*
+   * ساخت ردیف‌های پنل مشخصات (آیکن + برچسب + مقدار).
+   */
+  const status = device ? resolveDeviceStatus(device, position) : null;
+  const statusColor = status ? getDeviceStatusColor(status) : null;
+
+  const attributes = position?.attributes || {};
+  const batteryLevel = typeof attributes.batteryLevel === 'number' ? attributes.batteryLevel : null;
+  const batteryCharging = Boolean(attributes.charge);
+  const power = typeof attributes.power === 'number' ? attributes.power : null;
+  const signal = getSignalData(attributes);
+
+  const basicRows = useMemo(
+    () =>
+      device
+        ? [
+            {
+              key: 'name',
+              label: t('deviceName'),
+              value: device.name || '—',
+              icon: <DirectionsCarIcon fontSize="small" />,
+            },
+            {
+              key: 'group',
+              label: t('deviceGroup'),
+              value: groupName(device) || '—',
+              icon: <WorkspacesIcon fontSize="small" />,
+            },
+            {
+              key: 'phone',
+              label: t('deviceSimNumber'),
+              value: device.phone || '—',
+              ltr: true,
+              icon: <SimCardIcon fontSize="small" />,
+            },
+            {
+              key: 'imei',
+              label: t('deviceImei'),
+              value: device.uniqueId || '—',
+              ltr: true,
+              icon: <PinIcon fontSize="small" />,
+            },
+            {
+              key: 'model',
+              label: t('dashboardModel'),
+              value: device.model || '—',
+              icon: <MemoryIcon fontSize="small" />,
+            },
+            {
+              key: 'status',
+              label: t('deviceStatus'),
+              custom: (
+                <span
+                  className={classes.statusChip}
+                  style={{
+                    color: theme.palette[statusColor]?.main,
+                    backgroundColor: alpha(theme.palette[statusColor]?.main || '#999', 0.08),
+                  }}
+                >
+                  <FiberManualRecordIcon style={{ fontSize: 12 }} />
+                  {formatDeviceStatus(status, t)}
+                </span>
+              ),
+              iconColor: statusColor,
+              icon: <FiberManualRecordIcon fontSize="small" />,
+            },
+          ]
+        : [],
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
+    [device, groupName, status, statusColor, t],
+  );
+
+  const liveRows = useMemo(
+    () =>
+      device
+        ? [
+            {
+              key: 'lastConnection',
+              label: t('deviceLastConnection'),
+              value: device.lastUpdate ? formatTime(device.lastUpdate, 'minutes') : '—',
+              icon: <UpdateIcon fontSize="small" />,
+            },
+            {
+              key: 'lastPosition',
+              label: t('deviceLastPositionTime'),
+              value: position?.fixTime ? formatTime(position.fixTime, 'minutes') : '—',
+              icon: <LocationOnIcon fontSize="small" />,
+            },
+            {
+              key: 'speed',
+              label: t('deviceCurrentSpeed'),
+              value: position?.speed != null ? formatSpeed(position.speed, speedUnit, t) : '—',
+              icon: <SpeedIcon fontSize="small" />,
+              iconColor: position?.speed > 0 ? 'success' : undefined,
+            },
+            {
+              key: 'battery',
+              label: t('deviceBatteryCharge'),
+              value: batteryLevel != null ? `${persianDigit(Math.round(batteryLevel))}٪` : '—',
+              icon: <BatteryStatusIcon level={batteryLevel} charge={batteryCharging} />,
+              iconColor:
+                batteryLevel != null ? (batteryLevel > 30 ? 'success' : 'error') : undefined,
+            },
+            {
+              key: 'trackerCharge',
+              label: t('deviceTrackerCharge'),
+              value: power != null ? formatVoltage(power, t) : '—',
+              ltr: true,
+              icon: <PowerIcon fontSize="small" />,
+            },
+            {
+              key: 'signalAmount',
+              label: t('deviceSignalAmount'),
+              value:
+                signal.raw != null
+                  ? signal.scale != null
+                    ? `${persianDigit(signal.raw)} از ${persianDigit(signal.scale)}`
+                    : `${persianDigit(Math.round(signal.raw))} dBm`
+                  : '—',
+              icon: <CellTowerIcon fontSize="small" />,
+              iconColor:
+                signal.percent != null ? (signal.percent > 40 ? 'success' : 'warning') : undefined,
+            },
+            {
+              key: 'signalPercent',
+              label: t('deviceSignalPercent'),
+              custom:
+                signal.percent != null ? (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      direction: 'ltr',
+                    }}
+                  >
+                    <LinearProgress
+                      variant="determinate"
+                      value={Math.round(signal.percent)}
+                      color={signal.percent > 40 ? 'success' : 'warning'}
+                      className={classes.signalBar}
+                    />
+                    <Typography component="span" className={classes.specValue}>
+                      {persianDigit(Math.round(signal.percent))}٪
+                    </Typography>
+                  </Box>
+                ) : (
+                  '—'
+                ),
+              icon: <SignalCellularAltIcon fontSize="small" />,
+            },
+          ]
+        : [],
+    // eslint-disable-next-line @eslint-react/exhaustive-deps
+    [device, position, batteryLevel, batteryCharging, power, signal, speedUnit, t],
+  );
+
+  const dailyRows = useMemo(
+    () =>
+      device
+        ? [
+            {
+              key: 'firstFix',
+              label: t('deviceStartDate'),
+              hint: t('deviceStartDateHint'),
+              value: firstFixTime ? formatTime(firstFixTime, 'minutes') : '—',
+              icon: <EventIcon fontSize="small" />,
+            },
+            {
+              key: 'distance',
+              label: t('deviceDailyDistance'),
+              value:
+                performance?.distance > 0
+                  ? formatDistance(performance.distance, distanceUnit, t)
+                  : persianDigit(0),
+              icon: <RouteIcon fontSize="small" />,
+            },
+            {
+              key: 'moving',
+              label: t('deviceDailyMovingTime'),
+              value: formatDuration(performance?.movingDuration || 0),
+              icon: <MovingIcon fontSize="small" />,
+              iconColor: performance?.movingDuration > 0 ? 'success' : 'neutral',
+            },
+            {
+              key: 'idle',
+              label: t('deviceDailyIdleTime'),
+              value: formatDuration(performance?.idleDuration || 0),
+              icon: <PauseCircleIcon fontSize="small" />,
+              iconColor: performance?.idleDuration > 0 ? 'warning' : 'neutral',
+            },
+            {
+              key: 'powerOn',
+              label: t('deviceDailyPowerOnTime'),
+              hint: t('deviceDailyPowerOnTimeHint'),
+              value: formatDuration(
+                (performance?.movingDuration || 0) + (performance?.idleDuration || 0),
+              ),
+              icon: <TimerIcon fontSize="small" />,
+            },
+            {
+              key: 'stop',
+              label: t('deviceDailyStopTime'),
+              value: formatDuration(performance?.stopDuration || 0),
+              icon: <LocalParkingIcon fontSize="small" />,
+              iconColor: performance?.stopDuration > 0 ? 'error' : 'neutral',
+            },
+            {
+              key: 'noData',
+              label: t('deviceDailyNoDataTime'),
+              value: formatDuration(performance?.noDataDuration || 0),
+              icon: <CloudOffIcon fontSize="small" />,
+              iconColor: 'neutral',
+            },
+          ]
+        : [],
+
+    [device, performance, firstFixTime, distanceUnit, t],
+  );
+
+  const renderSpecSection = (title, rows) => (
+    <>
+      <Typography className={classes.sectionTitle}>{title}</Typography>
+      {rows.map((row) => (
+        <Box key={row.key} className={classes.specRow}>
+          <Box className={cx(classes.specIconWrap, row.iconColor)}>{row.icon}</Box>
+          <Box className={classes.specLabel}>
+            {row.label}
+            {row.hint && (
+              <Typography variant="caption" display="block" color="text.secondary">
+                {row.hint}
+              </Typography>
+            )}
+          </Box>
+          <Box className={cx(classes.specValue, row.ltr && classes.ltrValue)}>
+            {row.custom || row.value}
+          </Box>
+        </Box>
+      ))}
+    </>
+  );
 
   return (
     <div className={classes.root}>
@@ -340,89 +960,145 @@ const DashboardPage = () => {
           );
         })}
       </Box>
-      <Box className={classes.tableScroll}>
-        <Table size="small" stickyHeader>
-          <TableHead>
-            <TableRow>
-              <TableCell className={classes.headerCell}>{t('sharedRowNumber')}</TableCell>
-              <TableCell className={classes.headerCell}>{t('deviceImei')}</TableCell>
-              <TableCell className={classes.headerCell}>{t('dashboardModel')}</TableCell>
-              <TableCell className={classes.headerCell}>{t('sharedPhone')}</TableCell>
-              <TableCell className={classes.headerCell}>{t('dashboardVehicleName')}</TableCell>
-              <TableCell className={classes.headerCell}>{t('deviceCoding')}</TableCell>
-              <TableCell className={classes.headerCell}>{t('deviceGroup')}</TableCell>
-              <TableCell className={classes.headerCell}>{t('deviceStatus')}</TableCell>
-              <TableCell className={classes.headerCell} />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pagination.pageItems.map((device, index) => {
-              const deviceStatus = resolveDeviceStatus(device, positions[device.id]);
-              const statusColor = getDeviceStatusColor(deviceStatus);
-              const disabled = !admin && device.disabled;
-              return (
-                <TableRow key={device.id} hover className={disabled ? classes.rowDisabled : null}>
-                  <TableCell className={`${classes.bodyCell} ${classes.rowNumberCell}`}>
-                    {pagination.rowNumber(index)}
-                  </TableCell>
-                  <TableCell className={`${classes.bodyCell} ${classes.imeiCell}`}>
-                    {device.uniqueId}
-                  </TableCell>
-                  <TableCell className={classes.bodyCell}>{device.model}</TableCell>
-                  <TableCell className={`${classes.bodyCell} ${classes.phoneCell}`}>
-                    {device.phone}
-                  </TableCell>
-                  <TableCell className={classes.bodyCell}>{device.name}</TableCell>
-                  <TableCell className={classes.bodyCell}>{device.attributes?.coding}</TableCell>
-                  <TableCell className={classes.bodyCell}>{groupName(device)}</TableCell>
-                  <TableCell className={classes.bodyCell}>
-                    <span className={classes.statusCell}>
-                      <span
-                        className={classes.statusDot}
-                        style={{ backgroundColor: theme.palette[statusColor].main }}
-                      />
-                      {formatDeviceStatus(deviceStatus, t)}
-                    </span>
-                  </TableCell>
-                  <TableCell className={`${classes.bodyCell} ${classes.actionCell}`}>
-                    <Tooltip title={t('dashboardShowOnMap')} placement="left">
-                      <IconButton
-                        size="small"
-                        onClick={() => onRowClick(device)}
-                        disabled={disabled}
-                      >
-                        <VisibilityIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </TableCell>
+      <Box className={classes.contentRow}>
+        <Paper square elevation={3} className={`${classes.tableSide} ${classes.glassCard}`}>
+          <Box className={classes.tableScroll}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell className={classes.headerCell}>{t('sharedRowNumber')}</TableCell>
+                  <TableCell className={classes.headerCell}>{t('deviceImei')}</TableCell>
+                  <TableCell className={classes.headerCell}>{t('dashboardModel')}</TableCell>
+                  <TableCell className={classes.headerCell}>{t('sharedPhone')}</TableCell>
+                  <TableCell className={classes.headerCell}>{t('dashboardVehicleName')}</TableCell>
+                  <TableCell className={classes.headerCell}>{t('deviceCoding')}</TableCell>
+                  <TableCell className={classes.headerCell}>{t('deviceGroup')}</TableCell>
+                  <TableCell className={classes.headerCell}>{t('deviceStatus')}</TableCell>
+                  <TableCell className={classes.headerCell} />
                 </TableRow>
-              );
-            })}
-            {pagination.pageItems.length === 0 && (
-              <TableRow>
-                <TableCell className={classes.emptyCell} colSpan={9}>
-                  {t('sharedNoData')}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+              </TableHead>
+              <TableBody>
+                {pagination.pageItems.map((rowDevice, index) => {
+                  const rowStatus = resolveDeviceStatus(rowDevice, positions[rowDevice.id]);
+                  const rowStatusColor = getDeviceStatusColor(rowStatus);
+                  const disabled = !admin && rowDevice.disabled;
+                  const selected = rowDevice.id === selectedId;
+                  return (
+                    <TableRow
+                      key={rowDevice.id}
+                      hover
+                      className={cx(
+                        classes.clickableRow,
+                        selected && classes.selectedRow,
+                        disabled && !selected && classes.rowDisabled,
+                      )}
+                      onClick={() => onRowSelect(rowDevice)}
+                    >
+                      <TableCell className={`${classes.bodyCell} ${classes.rowNumberCell}`}>
+                        {pagination.rowNumber(index)}
+                      </TableCell>
+                      <TableCell className={`${classes.bodyCell} ${classes.imeiCell}`}>
+                        {rowDevice.uniqueId}
+                      </TableCell>
+                      <TableCell className={classes.bodyCell}>{rowDevice.model}</TableCell>
+                      <TableCell className={`${classes.bodyCell} ${classes.phoneCell}`}>
+                        {rowDevice.phone}
+                      </TableCell>
+                      <TableCell className={classes.bodyCell}>{rowDevice.name}</TableCell>
+                      <TableCell className={classes.bodyCell}>
+                        {rowDevice.attributes?.coding}
+                      </TableCell>
+                      <TableCell className={classes.bodyCell}>{groupName(rowDevice)}</TableCell>
+                      <TableCell className={classes.bodyCell}>
+                        <span className={classes.statusCell}>
+                          <span
+                            className={classes.statusDot}
+                            style={{ backgroundColor: theme.palette[rowStatusColor].main }}
+                          />
+                          {formatDeviceStatus(rowStatus, t)}
+                        </span>
+                      </TableCell>
+                      <TableCell className={`${classes.bodyCell} ${classes.actionCell}`}>
+                        <Tooltip title={t('dashboardShowOnMap')} placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onShowOnMap(rowDevice);
+                            }}
+                            disabled={disabled}
+                          >
+                            <VisibilityIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {pagination.pageItems.length === 0 && (
+                  <TableRow>
+                    <TableCell className={classes.emptyCell} colSpan={9}>
+                      {t('sharedNoData')}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </Box>
+          <Paper square elevation={3}>
+            <Table size="small">
+              <tfoot>
+                <PaginationFooterRow
+                  colSpan={9}
+                  page={pagination.page}
+                  totalPages={pagination.totalPages}
+                  pageSize={pagination.pageSize}
+                  total={pagination.total}
+                  onPageChange={pagination.setPage}
+                  onPageSizeChange={pagination.setPageSize}
+                />
+              </tfoot>
+            </Table>
+          </Paper>
+        </Paper>
+        <Paper square elevation={3} className={`${classes.panelSide} ${classes.glassCard}`}>
+          {device ? (
+            <>
+              <Box className={classes.panelHeader}>
+                <Box className={classes.panelTitleIcon}>
+                  <DirectionsCarIcon />
+                </Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography className={classes.panelTitle}>{device.name}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {t('deviceImei')}: {device.uniqueId}
+                  </Typography>
+                </Box>
+                <Tooltip title={t('dashboardShowOnMap')}>
+                  <IconButton
+                    size="small"
+                    onClick={() => onShowOnMap(device)}
+                    disabled={!admin && device.disabled}
+                  >
+                    <VisibilityIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+              <Box className={classes.panelBody}>
+                {renderSpecSection(t('deviceSpecifications'), basicRows)}
+                {renderSpecSection(t('deviceLiveStatus'), liveRows)}
+                {renderSpecSection(t('deviceTodayPerformance'), dailyRows)}
+                {specsLoading && <LinearProgress sx={{ mt: 1, borderRadius: 4 }} />}
+              </Box>
+            </>
+          ) : (
+            <Box className={classes.panelHint}>
+              <DirectionsCarIcon color="disabled" />
+              <Typography>{t('dashboardSelectDeviceHint')}</Typography>
+            </Box>
+          )}
+        </Paper>
       </Box>
-      <Paper square elevation={3}>
-        <Table size="small">
-          <tfoot>
-            <PaginationFooterRow
-              colSpan={9}
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              pageSize={pagination.pageSize}
-              total={pagination.total}
-              onPageChange={pagination.setPage}
-              onPageSizeChange={pagination.setPageSize}
-            />
-          </tfoot>
-        </Table>
-      </Paper>
       {/*
        * در دسکتاپ همان منوی پایین سایدبار (پیشخوان، نقشه، گزارش‌ها، تنظیمات،
        * اعلانات، حساب کاربری) در انتهای پیشخوان نیز نمایش داده می‌شود تا

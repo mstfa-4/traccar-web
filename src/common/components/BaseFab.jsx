@@ -12,11 +12,15 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-const BaseFab = ({ children, color = 'primary', onClick }) => {
-  const { classes } = useStyles();
+/*
+ * دکمه شناور پایه؛ با className می‌توان موقعیت (مثلاً بالاتر قرار گرفتن
+ * دکمه درون‌ریزی اکسل در صفحه دستگاه‌ها) را سفارشی کرد.
+ */
+const BaseFab = ({ children, color = 'primary', onClick, className }) => {
+  const { classes, cx } = useStyles();
 
   return (
-    <div className={classes.fab}>
+    <div className={cx(classes.fab, className)}>
       <Fab size="medium" color={color} onClick={onClick}>
         {children}
       </Fab>
