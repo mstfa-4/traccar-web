@@ -37,6 +37,7 @@ const UserConnectionsPage = () => {
               keyLink="deviceId"
               titleGetter={(it) => `${it.name} (${it.uniqueId})`}
               label={t('deviceTitle')}
+              showSelectAll
             />
             <LinkField
               endpointAll="api/groups?all=true"
@@ -45,6 +46,7 @@ const UserConnectionsPage = () => {
               keyBase="userId"
               keyLink="groupId"
               label={t('settingsGroups')}
+              showSelectAll
             />
             <LinkField
               endpointAll="api/geofences?all=true"

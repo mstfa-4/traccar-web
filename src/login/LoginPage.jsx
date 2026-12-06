@@ -202,7 +202,7 @@ const LoginPage = () => {
   }
 
   return (
-    <LoginLayout>
+    <LoginLayout showLoginHeaderImage>
       <div className={classes.options}>
         {nativeEnvironment && changeEnabled && (
           <IconButton color="primary" onClick={() => navigate('/change-server')}>

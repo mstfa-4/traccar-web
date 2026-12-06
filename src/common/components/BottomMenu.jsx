@@ -188,12 +188,23 @@ const BottomMenu = () => {
         position: 'relative',
         zIndex: theme.zIndex.appBar,
         overflow: 'hidden',
-        borderRadius: '18px 18px 0 0',
-        borderTop: `1px solid ${alpha(theme.palette.divider, 0.75)}`,
-        background: `linear-gradient(180deg, ${alpha(theme.palette.background.paper, 0.94)}, ${alpha(theme.palette.background.paper, 0.99)})`,
-        backdropFilter: 'blur(22px) saturate(180%)',
-        WebkitBackdropFilter: 'blur(22px) saturate(180%)',
-        boxShadow: '0 -10px 34px rgba(15, 23, 42, 0.075)',
+        borderRadius: '22px 22px 0 0',
+        border: `1px solid ${alpha(theme.palette.glass.hairline, 0.95)}`,
+        borderBottom: 'none',
+        background: `linear-gradient(145deg, ${alpha(theme.palette.background.paper, 0.76)}, ${alpha(theme.palette.background.paper, 0.92)})`,
+        backdropFilter: 'blur(28px) saturate(190%)',
+        WebkitBackdropFilter: 'blur(28px) saturate(190%)',
+        boxShadow: '0 -14px 42px rgba(15, 23, 42, 0.12), 0 -2px 10px rgba(15, 23, 42, 0.04)',
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          left: '12%',
+          right: '12%',
+          height: '1px',
+          background: `linear-gradient(90deg, transparent, ${alpha(theme.palette.primary.main, 0.55)}, transparent)`,
+          pointerEvents: 'none',
+        },
       }}
     >
       <BottomNavigation
@@ -201,56 +212,89 @@ const BottomMenu = () => {
         onChange={handleSelection}
         showLabels
         sx={{
-          height: 74,
-          minHeight: 74,
-          px: { xs: 0.4, sm: 1.5 },
-          gap: { xs: 0.15, sm: 0.75 },
+          height: 82,
+          minHeight: 82,
+          px: { xs: 0.65, sm: 2 },
+          py: 0.7,
+          gap: { xs: 0.3, sm: 1 },
           bgcolor: 'transparent',
           '& .MuiBottomNavigationAction-root': {
+            position: 'relative',
             minWidth: 0,
             maxWidth: 'none',
             flex: 1,
-            mx: 0.2,
-            my: 0.8,
-            px: 0.5,
-            borderRadius: 2.5,
+            mx: 0.15,
+            my: 0.45,
+            px: 0.6,
+            py: 0.8,
+            borderRadius: '17px',
             color: theme.palette.text.secondary,
-            transition: 'background-color 180ms ease, color 180ms ease, transform 180ms ease',
+            opacity: 0.82,
+            transition: 'background 220ms ease, color 220ms ease, transform 220ms ease, box-shadow 220ms ease, opacity 220ms ease',
+            '&::before': {
+              content: '""',
+              position: 'absolute',
+              top: 5,
+              left: '50%',
+              width: 0,
+              height: 3,
+              borderRadius: 99,
+              transform: 'translateX(-50%)',
+              background: theme.palette.primary.main,
+              transition: 'width 220ms ease, opacity 220ms ease',
+              opacity: 0,
+            },
             '&:hover': {
-              backgroundColor: alpha(theme.palette.primary.main, 0.055),
+              opacity: 1,
+              color: theme.palette.primary.main,
+              transform: 'translateY(-3px)',
+              background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.11)}, ${alpha(theme.palette.primary.main, 0.045)})`,
+              boxShadow: `0 7px 18px ${alpha(theme.palette.primary.main, 0.09)}, inset 0 1px 0 ${alpha('#FFFFFF', 0.42)}`,
+            },
+            '&:active': {
+              transform: 'translateY(-1px) scale(0.98)',
+            },
+            '&:focus-visible': {
+              outline: `2px solid ${alpha(theme.palette.primary.main, 0.65)}`,
+              outlineOffset: 1,
             },
             '& .MuiSvgIcon-root': {
-              fontSize: 22,
-              transition: 'transform 180ms ease',
+              fontSize: { xs: 21, sm: 23 },
+              transition: 'transform 220ms ease, filter 220ms ease',
+              filter: 'drop-shadow(0 1px 1px rgba(15, 23, 42, 0.08))',
             },
             '& .MuiBottomNavigationAction-label': {
-              fontSize: '0.66rem',
+              fontSize: { xs: '0.62rem', sm: '0.69rem' },
               fontWeight: 700,
-              opacity: 0.82,
+              opacity: 0.88,
               transform: 'none',
-              mt: 0.35,
+              mt: 0.5,
               whiteSpace: 'nowrap',
+              transition: 'font-size 220ms ease, opacity 220ms ease',
             },
             '&.Mui-selected': {
               color: theme.palette.primary.main,
-              backgroundColor: alpha(theme.palette.primary.main, 0.105),
-              boxShadow: `inset 0 0 0 1px ${alpha(theme.palette.primary.main, 0.12)}`,
+              opacity: 1,
+              background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.19)}, ${alpha(theme.palette.primary.main, 0.075)})`,
+              boxShadow: `inset 0 0 0 1px ${alpha(theme.palette.primary.main, 0.19)}, 0 7px 20px ${alpha(theme.palette.primary.main, 0.11)}, inset 0 1px 0 ${alpha('#FFFFFF', 0.42)}`,
+              '&::before': {
+                width: 22,
+                opacity: 1,
+              },
               '& .MuiSvgIcon-root': {
-                transform: 'translateY(-1px) scale(1.05)',
+                transform: 'translateY(-2px) scale(1.13)',
+                filter: `drop-shadow(0 3px 4px ${alpha(theme.palette.primary.main, 0.22)})`,
               },
               '& .MuiBottomNavigationAction-label': {
-                fontSize: '0.69rem',
-                fontWeight: 800,
+                fontSize: { xs: '0.64rem', sm: '0.71rem' },
+                fontWeight: 900,
                 opacity: 1,
               },
             },
           },
         }}
       >
-        {/*
-         * آیتم «پیشخوان» در فوتر سایدبار، پیش از آیتم «نقشه» نمایش داده می‌شود
-         * (صفحه پیشخوان SITE/dashboard اولین صفحه پس از ورود است).
-         */}
+        {/* The dashboard remains the first item, followed by the map. */}
         <BottomNavigationAction
           label={t('dashboardTitle')}
           icon={<DashboardIcon />}
@@ -279,10 +323,6 @@ const BottomMenu = () => {
             value="settings"
           />
         )}
-        {/*
-         * آیتم «اعلانات» پیش از آیتم «حساب کاربری» نمایش داده می‌شود؛ بج قرمز
-         * تعداد اعلان‌های خوانده‌نشده را نشان می‌دهد.
-         */}
         <BottomNavigationAction
           label={t('alertsTitle')}
           icon={

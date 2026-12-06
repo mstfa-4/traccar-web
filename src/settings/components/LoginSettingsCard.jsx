@@ -60,6 +60,8 @@ const PLATFORMS = [
 ];
 
 const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'mp4'];
+const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif'];
+const FILE_TARGETS = [...TARGETS, { key: 'header', label: 'loginSettingsHeaderImage' }];
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 const loginAttributeFile = (target, platform) => `login.${target}.${platform}.file`;
@@ -153,6 +155,14 @@ const useStyles = makeStyles()((theme) => ({
     objectFit: 'cover',
     borderRadius: theme.shape.borderRadius,
     display: 'block',
+  },
+  headerPreview: {
+    width: '100%',
+    maxHeight: 150,
+    objectFit: 'contain',
+    borderRadius: theme.shape.borderRadius,
+    display: 'block',
+    backgroundColor: 'rgba(127, 127, 127, 0.07)',
   },
   activeFile: {
     display: 'flex',
@@ -391,8 +401,11 @@ const LoginSettingsCard = ({ attributes, setAttributes }) => {
       return;
     }
     const extension = getFileExtension(file.name);
-    if (!extension || !ALLOWED_EXTENSIONS.includes(extension)) {
-      throw Error(t('loginSettingsTypeHint'));
+    const allowedExtensions = target === 'header' ? IMAGE_EXTENSIONS : ALLOWED_EXTENSIONS;
+    if (!extension || !allowedExtensions.includes(extension)) {
+      throw Error(
+        target === 'header' ? t('loginSettingsHeaderImageTypeHint') : t('loginSettingsTypeHint'),
+      );
     }
     if (file.size > MAX_FILE_SIZE) {
       throw Error(t('loginSettingsTypeHint'));
@@ -405,7 +418,14 @@ const LoginSettingsCard = ({ attributes, setAttributes }) => {
         headers: { 'Content-Type': 'application/octet-stream' },
         body: file,
       });
-      setAttribute(loginAttributeFile(target, platform), name);
+      const nextAttributes = {
+        ...attributes,
+        [loginAttributeFile(target, platform)]: name,
+      };
+      if (target !== 'header') {
+        nextAttributes[loginAttributeType(target, platform)] = 'file';
+      }
+      setAttributes(nextAttributes);
       setFiles((previousFiles) => [
         { name, size: file.size, date: new Date() },
         ...previousFiles.filter((existing) => existing.name !== name),
@@ -422,23 +442,80 @@ const LoginSettingsCard = ({ attributes, setAttributes }) => {
   /* انتخاب فایل از فهرست، نوع پس‌زمینه را هم به «تصویر/ویدیو» برمی‌گرداند تا
      اثر انتخاب بلافاصله در صفحه ورود دیده شود. */
   const handleUseFile = (target, platform, name) => {
-    setAttribute(loginAttributeType(target, platform), 'file');
-    setAttribute(loginAttributeFile(target, platform), name);
+    const nextAttributes = {
+      ...attributes,
+      [loginAttributeFile(target, platform)]: name,
+    };
+    if (target !== 'header') {
+      nextAttributes[loginAttributeType(target, platform)] = 'file';
+    }
+    setAttributes(nextAttributes);
   };
 
   const handleFileRemoved = (removed) => {
     if (removed) {
-      TARGETS.forEach(({ key: target }) => {
+      const nextAttributes = { ...attributes };
+      FILE_TARGETS.forEach(({ key: target }) => {
         PLATFORMS.forEach(({ key: platform }) => {
           const attribute = loginAttributeFile(target, platform);
-          if (attributes?.[attribute] === removedFile) {
-            setAttribute(attribute, null);
+          if (nextAttributes[attribute] === removedFile) {
+            delete nextAttributes[attribute];
           }
         });
       });
+      setAttributes(nextAttributes);
       setFiles((previousFiles) => previousFiles.filter((file) => file.name !== removedFile));
     }
     setRemovedFile(null);
+  };
+
+  const renderHeaderPlatform = (platform) => {
+    const activeFile = attributes?.[loginAttributeFile('header', platform)] || null;
+    return (
+      <Box key={platform} className={classes.targetBlock}>
+        <Box className={classes.blockTitle}>
+          <Typography variant="subtitle2">
+            {t(PLATFORMS.find(({ key }) => key === platform).label)}
+          </Typography>
+          {activeFile && <Chip size="small" color="success" label={t('loginLoadingActive')} />}
+        </Box>
+        {activeFile && (
+          <>
+            <img className={classes.headerPreview} src={loginFileUrl(activeFile)} alt="" />
+            <Box className={classes.activeFile}>
+              <Typography variant="body2">{t('loginLoadingSelected')}:</Typography>
+              <Typography variant="body2" className={classes.fileName}>
+                {activeFile}
+              </Typography>
+              <IconButton
+                size="small"
+                color="error"
+                aria-label={t('loginSettingsRemoveHeaderImage')}
+                onClick={() => handleRemoveActive('header', platform)}
+              >
+                <DeleteIcon fontSize="small" />
+              </IconButton>
+            </Box>
+          </>
+        )}
+        <FileInput
+          placeholder={t('loginSettingsSelectHeaderImage')}
+          value={null}
+          disabled={uploading}
+          onChange={(file) => handleFileSelect('header', platform, file)}
+          slotProps={{
+            htmlInput: {
+              accept: '.png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif',
+            },
+          }}
+        />
+        {!activeFile && (
+          <Typography variant="body2" className={classes.hint}>
+            {t('loginSettingsHeaderImageNone')}
+          </Typography>
+        )}
+      </Box>
+    );
   };
 
   const renderPlatformRow = (target, platform) => {
@@ -543,6 +620,19 @@ const LoginSettingsCard = ({ attributes, setAttributes }) => {
         {t('loginSettingsTypeHint')}
       </Typography>
 
+      <Box className={classes.targetBlock}>
+        <Box className={classes.blockTitle}>
+          <Box className={classes.platformTitle}>
+            <WallpaperIcon fontSize="small" />
+            <Typography variant="subtitle2">{t('loginSettingsHeaderImage')}</Typography>
+          </Box>
+        </Box>
+        <Typography variant="body2" className={classes.hint}>
+          {t('loginSettingsHeaderImageHelp')}
+        </Typography>
+        {PLATFORMS.map(({ key: platform }) => renderHeaderPlatform(platform))}
+      </Box>
+
       <Box className={classes.switchRow}>
         <FormControlLabel
           control={<Switch checked={sidebarEnabled} onChange={handleSidebarSwitch} />}
@@ -580,14 +670,15 @@ const LoginSettingsCard = ({ attributes, setAttributes }) => {
               disableGutters
               secondaryAction={
                 <Box className={classes.fileActions}>
-                  {TARGETS.flatMap(({ key: target }) =>
+                  {FILE_TARGETS.flatMap(({ key: target }) =>
                     PLATFORMS.map(({ key: platform }) => (
                       <Button
                         key={`${target}-${platform}`}
                         size="small"
+                        disabled={target === 'header' && !IMAGE_EXTENSIONS.includes(getFileExtension(file.name))}
                         onClick={() => handleUseFile(target, platform, file.name)}
                       >
-                        {`${t(target === 'paper' ? 'loginSettingsPaperShort' : 'loginSettingsSidebarShort')} - ${t(platform === 'windows' ? 'loginSettingsDesktop' : 'loginSettingsMobile')}`}
+                        {`${t(target === 'paper' ? 'loginSettingsPaperShort' : target === 'sidebar' ? 'loginSettingsSidebarShort' : 'loginSettingsHeaderShort')} - ${t(platform === 'windows' ? 'loginSettingsDesktop' : 'loginSettingsMobile')}`}
                       </Button>
                     )),
                   )}

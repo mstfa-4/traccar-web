@@ -1,6 +1,23 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Table, TableHead, TableRow, TableBody, TableCell } from '@mui/material';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  AlertTitle,
+  List,
+  ListItem,
+  ListItemText,
+  Table,
+  TableHead,
+  TableRow,
+  TableBody,
+  TableCell,
+  Typography,
+} from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useTheme } from '@mui/material/styles';
 import {
   formatDistance,
@@ -124,6 +141,50 @@ const PerformanceReportPage = () => {
 
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'reportPerformance']}>
+      <Accordion
+        disableGutters
+        elevation={0}
+        sx={{
+          mb: 1.5,
+          borderRadius: 2,
+          overflow: 'hidden',
+          border: `1px solid ${theme.palette.glass.hairline}`,
+          backgroundColor: theme.palette.glass.base,
+          backdropFilter: 'blur(14px) saturate(160%)',
+          '&::before': { display: 'none' },
+        }}
+      >
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+          <InfoOutlinedIcon color="info" sx={{ mr: 1, alignSelf: 'center' }} />
+          <Typography variant="subtitle2" fontWeight={700}>
+            {t('performanceCalculationTitle')}
+          </Typography>
+        </AccordionSummary>
+        <AccordionDetails sx={{ pt: 0 }}>
+          <Alert severity="info" variant="outlined" sx={{ mb: 1.5 }}>
+            <AlertTitle>{t('performanceCalculationIntroTitle')}</AlertTitle>
+            {t('performanceCalculationIntro')}
+          </Alert>
+          <List dense disablePadding>
+            {[
+              ['performanceMovingDuration', 'performanceMovingCalculation'],
+              ['performanceIdleDuration', 'performanceIdleCalculation'],
+              ['performanceStopDuration', 'performanceStopCalculation'],
+              ['performanceNoDataDuration', 'performanceNoDataCalculation'],
+            ].map(([labelKey, descriptionKey]) => (
+              <ListItem key={labelKey} disableGutters alignItems="flex-start">
+                <ListItemText
+                  primary={<Typography variant="body2" fontWeight={700}>{t(labelKey)}</Typography>}
+                  secondary={<Typography variant="body2" color="text.secondary">{t(descriptionKey)}</Typography>}
+                />
+              </ListItem>
+            ))}
+          </List>
+          <Typography variant="caption" color="text.secondary">
+            {t('performanceNoDataThresholdHint')}
+          </Typography>
+        </AccordionDetails>
+      </Accordion>
       <div className={classes.header}>
         <ReportFilter
           onShow={onShow}

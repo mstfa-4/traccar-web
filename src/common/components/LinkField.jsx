@@ -7,6 +7,7 @@ import { useTranslation } from './LocalizationProvider';
 import fetchOrThrow from '../util/fetchOrThrow';
 
 const defaultTitleGetter = (item) => item.name;
+const SELECT_ALL_OPTION_ID = '__select_all__';
 
 const LinkField = ({
   label,
@@ -16,6 +17,7 @@ const LinkField = ({
   keyBase,
   keyLink,
   titleGetter = defaultTitleGetter,
+  showSelectAll = false,
 }) => {
   const t = useTranslation();
   const dispatch = useDispatch();
@@ -45,41 +47,46 @@ const LinkField = ({
 
   const onChange = useCatchCallback(
     async (value) => {
+      // The option list is empty until both requests finish; keep this guard for
+      // fast keyboard interaction while the field is still loading.
+      if (!items || !linked) {
+        return;
+      }
+      const selectedAll = value.some((it) => it.id === SELECT_ALL_OPTION_ID);
+      const nextValue = selectedAll ? items : value;
       const createBody = (linkId) => ({ [keyBase]: baseId, [keyLink]: linkId });
       const oldValue = linked.map((it) => it.id);
-      const newValue = value.map((it) => it.id);
-      if (!newValue.find((it) => it < 0)) {
-        const results = [];
-        newValue
-          .filter((it) => !oldValue.includes(it))
-          .forEach((added) => {
-            results.push(
-              fetchOrThrow('api/permissions', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(createBody(added)),
-              }),
-            );
-          });
-        oldValue
-          .filter((it) => !newValue.includes(it))
-          .forEach((removed) => {
-            results.push(
-              fetchOrThrow('api/permissions', {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(createBody(removed)),
-              }),
-            );
-          });
-        await Promise.all(results);
-        if (results.length > 0) {
+      const newValue = nextValue.map((it) => it.id);
+      if (!newValue.some((it) => typeof it !== 'number' || it < 0)) {
+        const additions = newValue.filter((it) => !oldValue.includes(it));
+        const removals = oldValue.filter((it) => !newValue.includes(it));
+        const requests = [];
+        if (additions.length > 0) {
+          requests.push(
+            fetchOrThrow('api/permissions/bulk', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(additions.map(createBody)),
+            }),
+          );
+        }
+        if (removals.length > 0) {
+          requests.push(
+            fetchOrThrow('api/permissions/bulk', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(removals.map(createBody)),
+            }),
+          );
+        }
+        await Promise.all(requests);
+        if (requests.length > 0) {
           dispatch(messagesActions.push({ message: t('sharedSaved'), severity: 'success' }));
         }
-        setLinked(value);
+        setLinked(nextValue);
       }
     },
-    [linked, baseId, keyBase, keyLink, dispatch, t],
+    [linked, items, baseId, keyBase, keyLink, dispatch, t],
   );
 
   return (
@@ -87,8 +94,19 @@ const LinkField = ({
       size="small"
       loading={active && (!items || !linked)}
       isOptionEqualToValue={(i1, i2) => i1.id === i2.id}
-      options={(linked && items) || []}
-      getOptionLabel={(item) => titleGetter(item)}
+      options={
+        (linked && items)
+          ? [
+              ...(showSelectAll
+                ? [{ id: SELECT_ALL_OPTION_ID, name: t('sharedSelectAll') }]
+                : []),
+              ...items,
+            ]
+          : []
+      }
+      getOptionLabel={(item) =>
+        item.id === SELECT_ALL_OPTION_ID ? t('sharedSelectAll') : titleGetter(item)
+      }
       slotProps={{ chip: { size: 'small' } }}
       renderInput={(params) => (
         <TextField

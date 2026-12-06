@@ -849,6 +849,7 @@ const DashboardPage = () => {
             {
               key: 'lastPosition',
               label: t('deviceLastPositionTime'),
+              // formatTime formats all dashboard timestamps in Asia/Tehran.
               value: position?.fixTime ? formatTime(position.fixTime, 'minutes') : '—',
               icon: <LocationOnIcon fontSize="small" />,
             },

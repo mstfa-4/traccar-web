@@ -104,6 +104,19 @@ const useStyles = makeStyles()((theme) => ({
     objectFit: 'cover',
     zIndex: 0,
   },
+  headerImageWrap: {
+    width: '100%',
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: theme.spacing(2),
+  },
+  headerImage: {
+    display: 'block',
+    width: 'min(100%, 300px)',
+    maxHeight: 142,
+    objectFit: 'contain',
+    borderRadius: 16,
+  },
   form: {
     maxWidth: theme.spacing(52),
     padding: theme.spacing(5),
@@ -152,7 +165,7 @@ const getPlatformBackgrounds = () => {
  *   login.<target>.<platform>.file       نام فایل پس‌زمینه (PNG/JPG/GIF/MP4)
  *   login.<target>.<platform>.gradient   رشته‌ی گرادیانت CSS اعتبارسنجی‌شده
  *
- *   target: «paper» (فرم ورود) یا «sidebar»؛ platform: «windows» یا «mobile»
+ *   target: «header» (تصویر بالای فرم)، «paper» (پس‌زمینه فرم) یا «sidebar»؛ platform: «windows» یا «mobile»
  *
  * مقادیر از ویژگی‌های عمومی سرور (api/server) که پیش از ورود هم در دسترس است
  * خوانده می‌شوند (ServerProvider). در حالت گرادیانت، رشته‌ی ذخیره‌شده فقط در
@@ -187,7 +200,7 @@ const getServerBackgroundGradient = (attributes, target, platform) => {
 const isSidebarSettingEnabled = (attributes) =>
   attributes?.['login.sidebar'] === true || attributes?.['login.sidebar'] === 'true';
 
-const LoginLayout = ({ children }) => {
+const LoginLayout = ({ children, showLoginHeaderImage = false }) => {
   const { classes } = useStyles();
   const theme = useTheme();
 
@@ -198,6 +211,9 @@ const LoginLayout = ({ children }) => {
 
   // سایدبار صفحه ورود تنها در صورت فعال بودن سوییچ «تنظیمات login» نمایش داده می‌شود
   const sidebarEnabled = isSidebarSettingEnabled(serverAttributes);
+  const headerImage = serverAttributes?.[`login.header.${platform}.file`];
+  const hasHeaderImage =
+    showLoginHeaderImage && headerImage && /\.(png|jpe?g|gif)$/i.test(headerImage);
 
   const staticBackgrounds = getPlatformBackgrounds();
 
@@ -287,7 +303,14 @@ const LoginLayout = ({ children }) => {
         {!paperFile && paperFallbackUrl && (
           <Box className={classes.paperMedia} style={backgroundImageStyle(paperFallbackUrl)} />
         )}
-        <form className={classes.form}>{children}</form>
+        <form className={classes.form}>
+          {hasHeaderImage && (
+            <Box className={classes.headerImageWrap}>
+              <img className={classes.headerImage} src={loginFileUrl(headerImage)} alt="" />
+            </Box>
+          )}
+          {children}
+        </form>
       </Paper>
     </main>
   );
