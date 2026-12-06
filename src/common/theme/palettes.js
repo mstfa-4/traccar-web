@@ -49,6 +49,26 @@ export const PALETTES = {
     primary: { main: '#334155', light: '#64748B', dark: '#1E293B', contrastText: '#FFFFFF' },
     secondary: { main: '#0EA5E9', light: '#38BDF8', dark: '#0284C7', contrastText: '#FFFFFF' },
   },
+  cyan: {
+    label: 'فیروزه‌ای روشن',
+    primary: { main: '#0E7490', light: '#22D3EE', dark: '#164E63', contrastText: '#FFFFFF' },
+    secondary: { main: '#2563EB', light: '#60A5FA', dark: '#1D4ED8', contrastText: '#FFFFFF' },
+  },
+  amber: {
+    label: 'کهربایی',
+    primary: { main: '#B45309', light: '#FBBF24', dark: '#78350F', contrastText: '#FFFFFF' },
+    secondary: { main: '#0F766E', light: '#2DD4BF', dark: '#115E59', contrastText: '#FFFFFF' },
+  },
+  forest: {
+    label: 'جنگلی',
+    primary: { main: '#166534', light: '#4ADE80', dark: '#14532D', contrastText: '#FFFFFF' },
+    secondary: { main: '#0F766E', light: '#2DD4BF', dark: '#134E4A', contrastText: '#FFFFFF' },
+  },
+  fuchsia: {
+    label: 'فوشیا',
+    primary: { main: '#A21CAF', light: '#E879F9', dark: '#701A75', contrastText: '#FFFFFF' },
+    secondary: { main: '#4338CA', light: '#818CF8', dark: '#312E81', contrastText: '#FFFFFF' },
+  },
 };
 
 export const defaultPaletteKey = 'teal';
@@ -124,11 +144,13 @@ export const storeThemeModeLocally = (mode) => {
 /* (applied to <body> so the whole page follows the user's theme)       */
 /* ------------------------------------------------------------------ */
 
-export const bodyBackground = (resolvedKey, mode) => {
+export const bodyBackground = (resolvedKey, mode, activePalette) => {
   const colors =
-    resolvedKey === 'server'
-      ? PALETTES[defaultPaletteKey]
-      : PALETTES[resolvedKey] || PALETTES[defaultPaletteKey];
+    activePalette?.primary && activePalette?.secondary
+      ? activePalette
+      : resolvedKey === 'server'
+        ? PALETTES[defaultPaletteKey]
+        : PALETTES[resolvedKey] || PALETTES[defaultPaletteKey];
   const { primary, secondary } = colors;
   if (mode === 'dark') {
     const base = mixColors('#0B1220', primary.dark, 0.24);

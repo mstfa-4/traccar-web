@@ -63,12 +63,20 @@ const AppThemeProvider = ({ children }) => {
 
   // پس‌زمینه کل صفحه (لایه aurora ثابت body::before) متناسب با پالت و تم انتخابی به‌روزرسانی می‌شود
   useEffect(() => {
-    const background = bodyBackground(paletteKey, mode);
+    const background = bodyBackground(paletteKey, mode, themeInstance.palette);
+    document.documentElement.style.colorScheme = mode;
+    document.documentElement.dataset.themeMode = mode;
+    document.documentElement.dataset.colorPalette = paletteKey;
     document.body.style.setProperty('--app-bg-color', background.color);
     document.body.style.setProperty('--app-bg-image', background.image);
+    document.body.style.setProperty('--app-text-color', themeInstance.palette.text.primary);
+    document.body.style.setProperty('--app-primary-color', themeInstance.palette.primary.main);
+    document.body.style.setProperty('--app-primary-soft', themeInstance.palette.action.selected);
+    document.body.style.setProperty('--app-glass-surface', themeInstance.palette.background.paper);
+    document.body.style.setProperty('--app-glass-border', themeInstance.palette.glass.hairline);
     document.body.style.backgroundColor = background.color;
     document.body.style.backgroundImage = background.image;
-  }, [paletteKey, mode]);
+  }, [paletteKey, mode, themeInstance]);
 
   return (
     <CacheProvider value={cache[direction]}>

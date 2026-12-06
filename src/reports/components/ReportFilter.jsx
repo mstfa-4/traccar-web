@@ -54,7 +54,7 @@ export const updateReportParams = (searchParams, setSearchParams, key, values) =
   setSearchParams(newParams, { replace: true });
 };
 
-const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, loading, formats }) => {
+const ReportFilter = ({ children, trailingAction, onShow, onExport, onSchedule, deviceType, loading, formats }) => {
   const { classes } = useReportStyles();
   const t = useTranslation();
   const dispatch = useDispatch();
@@ -284,31 +284,34 @@ const ReportFilter = ({ children, onShow, onExport, onSchedule, deviceType, load
         </>
       )}
       {children}
-      <div className={classes.filterItem}>
-        {Object.keys(options).length === 1 ? (
-          <Button
-            fullWidth
-            variant="outlined"
-            color="secondary"
-            disabled={disabled}
-            onClick={onClick}
-          >
-            <Typography variant="button" noWrap>
-              {t(loading ? 'sharedLoading' : 'reportShow')}
-            </Typography>
-          </Button>
-        ) : (
-          <SplitButton
-            fullWidth
-            variant="outlined"
-            color="secondary"
-            disabled={disabled}
-            onClick={onClick}
-            selected={selectedOption}
-            setSelected={onSelected}
-            options={options}
-          />
-        )}
+      <div className={trailingAction ? classes.filterButtons : classes.filterItem}>
+        <div className={trailingAction ? classes.filterButton : undefined}>
+          {Object.keys(options).length === 1 ? (
+            <Button
+              fullWidth
+              variant="outlined"
+              color="secondary"
+              disabled={disabled}
+              onClick={onClick}
+            >
+              <Typography variant="button" noWrap>
+                {t(loading ? 'sharedLoading' : 'reportShow')}
+              </Typography>
+            </Button>
+          ) : (
+            <SplitButton
+              fullWidth
+              variant="outlined"
+              color="secondary"
+              disabled={disabled}
+              onClick={onClick}
+              selected={selectedOption}
+              setSelected={onSelected}
+              options={options}
+            />
+          )}
+        </div>
+        {trailingAction}
       </div>
     </div>
   );

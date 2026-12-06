@@ -1,8 +1,11 @@
+import { alpha } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
 
 export default makeStyles()((theme) => ({
   container: {
     height: '100%',
+    minWidth: 0,
+    maxWidth: '100%',
     display: 'flex',
     flexDirection: 'column',
   },
@@ -11,7 +14,14 @@ export default makeStyles()((theme) => ({
     flexShrink: 0,
   },
   containerMain: {
+    minWidth: 0,
+    maxWidth: '100%',
     overflow: 'auto',
+    border: `1px solid ${theme.palette.glass.hairline}`,
+    borderRadius: 16,
+    backgroundColor: alpha(theme.palette.glass.base, 0.28),
+    backdropFilter: 'blur(14px) saturate(160%)',
+    WebkitBackdropFilter: 'blur(14px) saturate(160%)',
   },
   header: {
     position: 'sticky',
@@ -31,25 +41,44 @@ export default makeStyles()((theme) => ({
     display: 'flex',
   },
   filter: {
-    display: 'inline-flex',
+    display: 'flex',
+    width: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
     flexWrap: 'wrap',
-    gap: theme.spacing(2),
-    padding: theme.spacing(3, 2, 2),
+    alignItems: 'center',
+    gap: theme.spacing(1.5),
+    padding: theme.spacing(2.5, 2, 2),
+    '@media (max-width: 600px)': {
+      gap: theme.spacing(1),
+      padding: theme.spacing(1.5, 1.5, 1.25),
+    },
     '@media print': {
       display: 'none !important',
     },
   },
   filterItem: {
     minWidth: 0,
-    flex: `1 1 ${theme.dimensions.filterFormWidth}`,
+    flex: '1 1 190px',
+    '@media (max-width: 600px)': {
+      flex: '1 1 100%',
+      width: '100%',
+    },
   },
   filterButtons: {
     display: 'flex',
+    alignItems: 'center',
     gap: theme.spacing(1),
-    flex: `1 1 ${theme.dimensions.filterFormWidth}`,
+    minWidth: 0,
+    flex: '1 1 190px',
+    '@media (max-width: 600px)': {
+      flex: '1 1 100%',
+      width: '100%',
+    },
   },
   filterButton: {
-    flexGrow: 1,
+    flex: '1 1 auto',
+    minWidth: 0,
   },
   chart: {
     flexGrow: 1,

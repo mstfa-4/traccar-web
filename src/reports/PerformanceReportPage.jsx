@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Alert,
   AlertTitle,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  IconButton,
   List,
   ListItem,
   ListItemText,
@@ -14,11 +16,14 @@ import {
   TableRow,
   TableBody,
   TableCell,
+  TableContainer,
+  Tooltip,
   Typography,
+  Button,
 } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { useTheme } from '@mui/material/styles';
+import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import { alpha, useTheme } from '@mui/material/styles';
 import {
   formatDistance,
   formatSpeed,
@@ -80,6 +85,7 @@ const PerformanceReportPage = () => {
   const columns = columnsArray.map(([key]) => key);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [calculationGuideOpen, setCalculationGuideOpen] = useState(false);
 
   const pagination = useTablePagination(items);
 
@@ -141,26 +147,30 @@ const PerformanceReportPage = () => {
 
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'reportPerformance']}>
-      <Accordion
-        disableGutters
-        elevation={0}
-        sx={{
-          mb: 1.5,
-          borderRadius: 2,
-          overflow: 'hidden',
-          border: `1px solid ${theme.palette.glass.hairline}`,
-          backgroundColor: theme.palette.glass.base,
-          backdropFilter: 'blur(14px) saturate(160%)',
-          '&::before': { display: 'none' },
-        }}
+      <Dialog
+        open={calculationGuideOpen}
+        onClose={() => setCalculationGuideOpen(false)}
+        fullWidth
+        maxWidth="sm"
+        aria-labelledby="performance-calculation-guide-title"
       >
-        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-          <InfoOutlinedIcon color="info" sx={{ mr: 1, alignSelf: 'center' }} />
-          <Typography variant="subtitle2" fontWeight={700}>
+        <DialogTitle
+          id="performance-calculation-guide-title"
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, pr: 1.5 }}
+        >
+          <HelpOutlineRoundedIcon color="primary" />
+          <Typography component="span" variant="h6" sx={{ flex: 1 }}>
             {t('performanceCalculationTitle')}
           </Typography>
-        </AccordionSummary>
-        <AccordionDetails sx={{ pt: 0 }}>
+          <IconButton
+            aria-label={t('sharedClose')}
+            onClick={() => setCalculationGuideOpen(false)}
+            size="small"
+          >
+            <CloseRoundedIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
           <Alert severity="info" variant="outlined" sx={{ mb: 1.5 }}>
             <AlertTitle>{t('performanceCalculationIntroTitle')}</AlertTitle>
             {t('performanceCalculationIntro')}
@@ -169,22 +179,32 @@ const PerformanceReportPage = () => {
             {[
               ['performanceMovingDuration', 'performanceMovingCalculation'],
               ['performanceIdleDuration', 'performanceIdleCalculation'],
+              ['performancePowerOnDuration', 'performancePowerOnCalculation'],
               ['performanceStopDuration', 'performanceStopCalculation'],
               ['performanceNoDataDuration', 'performanceNoDataCalculation'],
             ].map(([labelKey, descriptionKey]) => (
-              <ListItem key={labelKey} disableGutters alignItems="flex-start">
+              <ListItem key={labelKey} disableGutters alignItems="flex-start" sx={{ py: 0.9 }}>
                 <ListItemText
-                  primary={<Typography variant="body2" fontWeight={700}>{t(labelKey)}</Typography>}
-                  secondary={<Typography variant="body2" color="text.secondary">{t(descriptionKey)}</Typography>}
+                  primary={<Typography variant="body2" fontWeight={800}>{t(labelKey)}</Typography>}
+                  secondary={
+                    <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.9, mt: 0.35 }}>
+                      {t(descriptionKey)}
+                    </Typography>
+                  }
                 />
               </ListItem>
             ))}
           </List>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
             {t('performanceNoDataThresholdHint')}
           </Typography>
-        </AccordionDetails>
-      </Accordion>
+        </DialogContent>
+        <DialogActions sx={{ px: 2.5, py: 1.5 }}>
+          <Button variant="contained" onClick={() => setCalculationGuideOpen(false)}>
+            {t('sharedClose')}
+          </Button>
+        </DialogActions>
+      </Dialog>
       <div className={classes.header}>
         <ReportFilter
           onShow={onShow}
@@ -192,9 +212,33 @@ const PerformanceReportPage = () => {
           deviceType="multiple"
           loading={loading}
           formats={['xlsx']}
+          trailingAction={
+            <Tooltip title={t('performanceCalculationTitle')}>
+              <IconButton
+                aria-label={t('performanceCalculationTitle')}
+                color="primary"
+                onClick={() => setCalculationGuideOpen(true)}
+                sx={{
+                  width: 42,
+                  height: 42,
+                  flex: '0 0 42px',
+                  border: `1px solid ${theme.palette.glass.hairline}`,
+                  backgroundColor: alpha(theme.palette.primary.main, 0.08),
+                  '&:hover': {
+                    backgroundColor: alpha(theme.palette.primary.main, 0.14),
+                    boxShadow: `0 6px 18px ${alpha(theme.palette.primary.main, 0.16)}`,
+                    transform: 'translateY(-2px)',
+                  },
+                }}
+              >
+                <HelpOutlineRoundedIcon />
+              </IconButton>
+            </Tooltip>
+          }
         />
       </div>
-      <Table>
+      <TableContainer>
+        <Table>
         <TableHead>
           <TableRow>
             <RowNumberHeaderCell />
@@ -227,7 +271,8 @@ const PerformanceReportPage = () => {
           colSpan={columns.length + 1}
           disabled={loading}
         />
-      </Table>
+        </Table>
+      </TableContainer>
     </PageLayout>
   );
 };

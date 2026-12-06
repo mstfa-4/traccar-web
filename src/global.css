@@ -15,6 +15,17 @@ body,
 
 body {
   overflow-x: hidden;
+  background-color: var(--app-bg-color, #eef2f8);
+  background-image: var(--app-bg-image);
+  background-attachment: fixed;
+  color: var(--app-text-color, inherit);
+}
+
+#root {
+  height: 100dvh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 button,
@@ -33,11 +44,16 @@ canvas {
 
 .MuiContainer-root {
   width: 100%;
+  min-width: 0;
 }
 
 .MuiTableContainer-root {
+  width: 100%;
   max-width: 100%;
+  overflow-x: auto;
   overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
 }
 
 .MuiTable-root {
@@ -48,16 +64,16 @@ canvas {
   vertical-align: middle;
 }
 
-.MuiFormControl-root {
-  min-width: 0;
-}
-
+.MuiFormControl-root,
+.MuiInputBase-root,
 .MuiInputBase-input {
   min-width: 0;
+  max-width: 100%;
 }
 
 .MuiFormControlLabel-root {
   margin-inline: 0;
+  max-width: 100%;
 }
 
 .MuiDialogContent-root {
@@ -80,6 +96,10 @@ canvas {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.MuiBottomNavigationAction-root {
+  min-width: 0;
+}
+
 @media (max-width: 900px) {
   .MuiTableCell-root {
     white-space: nowrap;
@@ -88,6 +108,10 @@ canvas {
   .MuiDialogActions-root {
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .MuiDialog-paper {
+    max-width: calc(100vw - 24px);
   }
 }
 
@@ -103,6 +127,13 @@ canvas {
 
   .MuiTableCell-head {
     font-size: 0.72rem;
+  }
+
+  .MuiDialog-paper {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    margin: 12px;
+    border-radius: 18px;
   }
 
   .MuiDialogTitle-root {
@@ -134,24 +165,72 @@ canvas {
 
 @media (hover: none) {
   .MuiButton-root:hover,
-  .MuiIconButton-root:hover {
-    box-shadow: none;
+  .MuiIconButton-root:hover,
+  .MuiBottomNavigationAction-root:hover {
+    transform: none;
   }
 }
 
-/*
- * نوشته‌های کنترل‌های روی نقشه (نوار مقیاس و راهنمای سرعت) کوچک‌تر شده‌اند تا
- * با متن کوچک‌تر روی خود نقشه هماهنگ بمانند (requirement #2).
- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Glassmorphism and palette-aware styling for native MapLibre controls. */
+.maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid var(--app-glass-border, rgba(255, 255, 255, 0.6)) !important;
+  border-radius: 13px !important;
+  background: var(--app-glass-surface, rgba(255, 255, 255, 0.72)) !important;
+  color: var(--app-text-color, #0f172a);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.12) !important;
+}
+
+.maplibregl-ctrl-group button {
+  color: var(--app-text-color, #0f172a) !important;
+  background-color: transparent !important;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.maplibregl-ctrl-group button:not(:disabled):hover,
+.maplibregl-ctrl-group button.active {
+  color: var(--app-primary-color, #0f766e) !important;
+  background-color: var(--app-primary-soft, rgba(15, 118, 110, 0.12)) !important;
+}
+
+.maplibregl-ctrl-group button:focus-visible {
+  outline: 2px solid var(--app-primary-color, #0f766e);
+  outline-offset: -2px;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--app-glass-border, rgba(255, 255, 255, 0.6));
+}
+
+/* Map scale and speed legend labels stay compact and legible. */
 .maplibregl-ctrl-scale {
   font-size: 10px;
   line-height: 1.3;
+  color: var(--app-text-color, #0f172a);
+  background: var(--app-glass-surface, rgba(255, 255, 255, 0.72));
+  border-color: var(--app-glass-border, rgba(255, 255, 255, 0.6));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 @media print {
   html,
   body,
   #root {
+    height: auto;
     min-width: 0;
     background: #fff !important;
   }
@@ -161,5 +240,6 @@ canvas {
   .MuiTableContainer-root {
     box-shadow: none !important;
     backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 }

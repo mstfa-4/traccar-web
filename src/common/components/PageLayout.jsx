@@ -22,6 +22,9 @@ import BackIcon from './BackIcon';
 const useStyles = makeStyles()((theme, { miniVariant }) => ({
   root: {
     height: '100%',
+    minHeight: 0,
+    minWidth: 0,
+    width: '100%',
     display: 'flex',
     [theme.breakpoints.down('md')]: {
       flexDirection: 'column',
@@ -29,6 +32,8 @@ const useStyles = makeStyles()((theme, { miniVariant }) => ({
   },
   desktopDrawer: {
     width: miniVariant ? theme.spacing(7) : theme.dimensions.drawerWidthDesktop,
+    minWidth: 0,
+    flexShrink: 0,
     overflowX: 'hidden',
     transition: theme.transitions.create('width', {
       easing: theme.transitions.easing.sharp,
@@ -53,17 +58,25 @@ const useStyles = makeStyles()((theme, { miniVariant }) => ({
     },
   },
   mobileToolbar: {
-    zIndex: 1,
+    zIndex: 2,
+    width: '100%',
+    minWidth: 0,
+    position: 'sticky',
+    top: 0,
     '@media print': {
       display: 'none',
     },
   },
   content: {
-    flexGrow: 1,
+    flex: '1 1 auto',
+    minWidth: 0,
+    minHeight: 0,
+    width: '100%',
     alignItems: 'stretch',
     display: 'flex',
     flexDirection: 'column',
     overflowY: 'auto',
+    overflowX: 'auto',
   },
 }));
 

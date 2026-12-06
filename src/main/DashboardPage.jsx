@@ -849,7 +849,7 @@ const DashboardPage = () => {
             {
               key: 'lastPosition',
               label: t('deviceLastPositionTime'),
-              // formatTime formats all dashboard timestamps in Asia/Tehran.
+              // formatTime always formats timestamps in Asia/Tehran (Jalali calendar), independent of the browser timezone.
               value: position?.fixTime ? formatTime(position.fixTime, 'minutes') : '—',
               icon: <LocationOnIcon fontSize="small" />,
             },

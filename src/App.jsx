@@ -16,11 +16,14 @@ import fetchOrThrow from './common/util/fetchOrThrow';
 
 const useStyles = makeStyles()(() => ({
   page: {
-    flexGrow: 1,
+    flex: '1 1 auto',
+    minHeight: 0,
+    minWidth: 0,
     overflow: 'auto',
   },
   menu: {
     zIndex: 4,
+    flexShrink: 0,
     '@media print': {
       display: 'none',
     },
