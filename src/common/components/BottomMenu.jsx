@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { alpha, useTheme } from '@mui/material/styles';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Paper,
@@ -29,6 +30,7 @@ const BottomMenu = () => {
   const location = useLocation();
   const dispatch = useDispatch();
   const t = useTranslation();
+  const theme = useTheme();
 
   const readonly = useRestriction('readonly');
   const disableReports = useRestriction('disableReports');
@@ -180,8 +182,71 @@ const BottomMenu = () => {
   };
 
   return (
-    <Paper square elevation={3}>
-      <BottomNavigation value={currentSelection()} onChange={handleSelection} showLabels>
+    <Paper
+      elevation={0}
+      sx={{
+        position: 'relative',
+        zIndex: theme.zIndex.appBar,
+        overflow: 'hidden',
+        borderRadius: '18px 18px 0 0',
+        borderTop: `1px solid ${alpha(theme.palette.divider, 0.75)}`,
+        background: `linear-gradient(180deg, ${alpha(theme.palette.background.paper, 0.94)}, ${alpha(theme.palette.background.paper, 0.99)})`,
+        backdropFilter: 'blur(22px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(22px) saturate(180%)',
+        boxShadow: '0 -10px 34px rgba(15, 23, 42, 0.075)',
+      }}
+    >
+      <BottomNavigation
+        value={currentSelection()}
+        onChange={handleSelection}
+        showLabels
+        sx={{
+          height: 74,
+          minHeight: 74,
+          px: { xs: 0.4, sm: 1.5 },
+          gap: { xs: 0.15, sm: 0.75 },
+          bgcolor: 'transparent',
+          '& .MuiBottomNavigationAction-root': {
+            minWidth: 0,
+            maxWidth: 'none',
+            flex: 1,
+            mx: 0.2,
+            my: 0.8,
+            px: 0.5,
+            borderRadius: 2.5,
+            color: theme.palette.text.secondary,
+            transition: 'background-color 180ms ease, color 180ms ease, transform 180ms ease',
+            '&:hover': {
+              backgroundColor: alpha(theme.palette.primary.main, 0.055),
+            },
+            '& .MuiSvgIcon-root': {
+              fontSize: 22,
+              transition: 'transform 180ms ease',
+            },
+            '& .MuiBottomNavigationAction-label': {
+              fontSize: '0.66rem',
+              fontWeight: 700,
+              opacity: 0.82,
+              transform: 'none',
+              mt: 0.35,
+              whiteSpace: 'nowrap',
+            },
+            '&.Mui-selected': {
+              color: theme.palette.primary.main,
+              backgroundColor: alpha(theme.palette.primary.main, 0.105),
+              boxShadow: `inset 0 0 0 1px ${alpha(theme.palette.primary.main, 0.12)}`,
+              '& .MuiSvgIcon-root': {
+                transform: 'translateY(-1px) scale(1.05)',
+              },
+              '& .MuiBottomNavigationAction-label': {
+                fontSize: '0.69rem',
+                fontWeight: 800,
+                opacity: 1,
+              },
+            },
+          },
+        }}
+      >
         {/*
          * آیتم «پیشخوان» در فوتر سایدبار، پیش از آیتم «نقشه» نمایش داده می‌شود
          * (صفحه پیشخوان SITE/dashboard اولین صفحه پس از ورود است).

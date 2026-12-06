@@ -2,8 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
+  Alert,
   Box,
+  Button,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
   IconButton,
   InputAdornment,
   LinearProgress,
@@ -25,6 +32,11 @@ import { makeStyles } from 'tss-react/mui';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import AssessmentIcon from '@mui/icons-material/Assessment';
+import NoteAltIcon from '@mui/icons-material/NoteAlt';
+import SaveIcon from '@mui/icons-material/Save';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import WorkspacesIcon from '@mui/icons-material/Workspaces';
 import SimCardIcon from '@mui/icons-material/SimCard';
@@ -63,7 +75,8 @@ import {
   formatVoltage,
   getDeviceStatusColor,
 } from '../common/util/formatter';
-import { useAdministrator } from '../common/util/permissions';
+import { useAdministrator, useRestriction } from '../common/util/permissions';
+import { useFirstEnabledReport } from '../common/util/reportPermissions';
 import { useAttributePreference } from '../common/util/preferences';
 import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
 import BottomMenu from '../common/components/BottomMenu';
@@ -80,6 +93,7 @@ import {
 
 const CATEGORY_TRANSLATIONS = {
   all: 'deviceCategoryAll',
+  online: 'deviceCategoryOnline',
   moving: 'deviceCategoryMoving',
   engineOff: 'deviceCategoryEngineOff',
   idle: 'deviceCategoryIdle',
@@ -129,14 +143,13 @@ const useStyles = makeStyles()((theme) => ({
     padding: theme.spacing(0.5, 1.5),
   },
   /*
-   * چیدمان دو ستونی پیشخوان (requirement #2): نیمه راست صفحه جدول دستگاه‌ها
-   * (50% عرض) و نیمه چپ پنل «مشخصات دستگاه» است. در چیدمان راست‌به‌چپ، نخستین
-   * فرزند flex در سمت راست قرار می‌گیرد؛ بنابراین جدول اول و پنل دوم است.
-   * در نمایشگرهای کوچک دو ستون روی هم قرار می‌گیرند.
+   * تقسیم فضای پیشخوان با نسبت دقیق ۶۰/۴۰: جدول دستگاه‌ها ۶۰ درصد و پنل
+   * کارت‌های مشخصات ۴۰ درصد از فضای محتوای قابل‌استفاده را می‌گیرند.
+   * در نمایشگرهای کوچک، دو بخش به‌صورت عمودی و تمام‌عرض چیده می‌شوند.
    */
   contentRow: {
-    display: 'flex',
-    flexWrap: 'nowrap',
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)',
     alignItems: 'stretch',
     gap: theme.spacing(1.5),
     flex: 1,
@@ -146,32 +159,25 @@ const useStyles = makeStyles()((theme) => ({
       padding: theme.spacing(0.5, 1, 1),
     },
     [theme.breakpoints.down('md')]: {
-      flexWrap: 'wrap',
+      gridTemplateColumns: 'minmax(0, 1fr)',
+      overflow: 'auto',
     },
   },
   tableSide: {
-    width: '50%',
-    flexShrink: 0,
-    flexGrow: 0,
-    display: 'flex',
-    flexDirection: 'column',
+    width: '100%',
     minWidth: 0,
     minHeight: 0,
-    [theme.breakpoints.down('md')]: {
-      width: '100%',
-    },
+    display: 'flex',
+    flexDirection: 'column',
   },
   panelSide: {
-    width: '50%',
-    flexShrink: 1,
-    flexGrow: 1,
-    display: 'flex',
-    flexDirection: 'column',
+    width: '100%',
     minWidth: 0,
     minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
     [theme.breakpoints.down('md')]: {
-      width: '100%',
-      minHeight: 300,
+      minHeight: 360,
     },
   },
   glassCard: {
@@ -291,25 +297,46 @@ const useStyles = makeStyles()((theme) => ({
     minHeight: 0,
     padding: theme.spacing(1, 1.5, 1.5),
   },
+  specSection: {
+    padding: theme.spacing(1.25),
+    marginBottom: theme.spacing(1.25),
+    borderRadius: 16,
+    border: `1px solid ${theme.palette.glass.hairline}`,
+    backgroundColor: alpha(theme.palette.glass.base, 0.36),
+  },
   sectionTitle: {
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(0.75),
-    margin: theme.spacing(1, 0.5, 0.5),
+    margin: theme.spacing(0, 0, 1.1),
     color: theme.palette.text.secondary,
-    fontSize: '0.78rem',
-    fontWeight: 700,
-    letterSpacing: '0.02em',
+    fontSize: '0.8rem',
+    fontWeight: 800,
+    letterSpacing: '0.01em',
+  },
+  specGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+    gap: theme.spacing(1),
   },
   specRow: {
-    display: 'flex',
+    display: 'grid',
+    gridTemplateColumns: '34px minmax(0, 1fr)',
+    gridTemplateRows: 'auto auto',
     alignItems: 'center',
-    gap: theme.spacing(1.25),
-    padding: theme.spacing(0.75, 1.25),
-    borderRadius: 12,
-    transition: 'background-color 0.2s',
+    columnGap: theme.spacing(1),
+    rowGap: theme.spacing(0.65),
+    minHeight: 102,
+    padding: theme.spacing(1.2),
+    borderRadius: 14,
+    border: `1px solid ${theme.palette.glass.hairline}`,
+    backgroundColor: alpha(theme.palette.background.paper, 0.72),
+    boxShadow: '0 4px 14px rgba(15, 23, 42, 0.035)',
+    transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease',
     '&:hover': {
-      backgroundColor: alpha(theme.palette.primary.main, 0.05),
+      transform: 'translateY(-2px)',
+      borderColor: alpha(theme.palette.primary.main, 0.3),
+      boxShadow: '0 9px 22px rgba(15, 23, 42, 0.08)',
     },
   },
   specIconWrap: {
@@ -340,17 +367,21 @@ const useStyles = makeStyles()((theme) => ({
     },
   },
   specLabel: {
-    flex: 1,
     color: theme.palette.text.secondary,
-    fontSize: '0.8rem',
+    fontSize: '0.74rem',
+    fontWeight: 600,
     minWidth: 0,
+    lineHeight: 1.4,
   },
   specValue: {
-    fontWeight: 600,
-    fontSize: '0.82rem',
-    textAlign: 'end',
+    gridColumn: '1 / -1',
+    fontWeight: 800,
+    fontSize: '0.9rem',
+    lineHeight: 1.5,
+    textAlign: 'start',
     overflowWrap: 'anywhere',
     whiteSpace: 'pre-line',
+    color: theme.palette.text.primary,
   },
   ltrValue: {
     direction: 'ltr',
@@ -384,6 +415,33 @@ const useStyles = makeStyles()((theme) => ({
     color: theme.palette.text.secondary,
     padding: theme.spacing(4),
     textAlign: 'center',
+  },
+  notesList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(1.25),
+    paddingTop: theme.spacing(1),
+  },
+  noteCard: {
+    padding: theme.spacing(1.5),
+    borderRadius: 14,
+    border: `1px solid ${theme.palette.divider}`,
+    backgroundColor: alpha(theme.palette.background.paper, 0.76),
+  },
+  noteMeta: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.75),
+    color: theme.palette.text.secondary,
+    fontSize: '0.75rem',
+    flexWrap: 'wrap',
+  },
+  noteText: {
+    marginTop: theme.spacing(1),
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'anywhere',
+    lineHeight: 1.8,
+    fontSize: '0.88rem',
   },
 }));
 
@@ -452,8 +510,8 @@ const persianDigit = (value) =>
 /*
  * صفحه پیشخوان (SITE/dashboard): نخستین صفحه پس از ورود کاربر.
  *
- * چیدمان جدید (requirement #2): ستون راست (50% عرض صفحه) جدول دستگاه‌ها با
- * جستجو، فیلتر گروه، فیلتر وضعیت و فیلترهای دسته‌ای؛ ستون چپ (50% دیگر) پنل
+ * چیدمان جدید: ستون راست (60% از فضای محتوایی) جدول دستگاه‌ها با
+ * جستجو، فیلتر گروه، فیلتر وضعیت و فیلترهای دسته‌ای؛ ستون چپ (40%) پنل
  * «مشخصات دستگاه» شامل ۲۰ فیلد خواسته‌شده با آیکن اختصاصی برای هر مورد. با کلیک
  * روی هر ردیف جدول، آن دستگاه انتخاب و مشخصات کاملش در پنل چپ نمایش داده
  * می‌شود. دکمه نمایش روی نقشه نیز حفظ شده است.
@@ -470,6 +528,9 @@ const DashboardPage = () => {
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
   const admin = useAdministrator();
+  const reportsDisabled = useRestriction('disableReports');
+  const readonly = useRestriction('readonly');
+  const firstReport = useFirstEnabledReport();
 
   const devices = useSelector((state) => state.devices.items);
   const positions = useSelector((state) => state.session.positions);
@@ -482,6 +543,12 @@ const DashboardPage = () => {
   const [groupFilter, setGroupFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [category, setCategory] = useState('all');
+  const [notesDialogDevice, setNotesDialogDevice] = useState(null);
+  const [deviceNotes, setDeviceNotes] = useState([]);
+  const [notesText, setNotesText] = useState('');
+  const [notesLoading, setNotesLoading] = useState(false);
+  const [notesSaving, setNotesSaving] = useState(false);
+  const [notesError, setNotesError] = useState('');
 
   const deviceList = useMemo(() => Object.values(devices), [devices]);
 
@@ -569,16 +636,16 @@ const DashboardPage = () => {
 
   /*
    * داده‌های پنل مشخصات: عملکرد امروز (api/reports/performance) و زمان اولین
-   * ارتباط ثبت‌شده در سرور (اولین موقعیت). اگر کاربر دسترسی گزارش نداشته باشد
-   * یا داده‌ای موجود نباشد، فیلد خالی (—) نمایش داده می‌شود.
+   * دریافت موقعیت در سرور (servertime قدیمی‌ترین موقعیت). زمان شروع مستقل از
+   * مجوز گزارش دریافت می‌شود تا در پنل اطلاعات همه کاربران مجاز دستگاه قابل نمایش باشد.
    */
   const [performance, setPerformance] = useState(null);
-  const [firstFixTime, setFirstFixTime] = useState(null);
+  const [firstConnectionTime, setFirstConnectionTime] = useState(null);
   const [specsLoading, setSpecsLoading] = useState(false);
 
   useEffect(() => {
     setPerformance(null);
-    setFirstFixTime(null);
+    setFirstConnectionTime(null);
     if (!device) {
       return undefined;
     }
@@ -602,20 +669,15 @@ const DashboardPage = () => {
         }
       }
       try {
-        const query = new URLSearchParams({
-          deviceId: device.id,
-          from: '1970-01-01T00:00:00Z',
-          to,
-          limit: 1,
-        });
-        const response = await fetchOrThrow(`api/positions?${query.toString()}`, {
+        const query = new URLSearchParams({ deviceId: device.id });
+        const response = await fetchOrThrow(`api/positions/first?${query.toString()}`, {
           signal: controller.signal,
         });
-        const items = await response.json();
-        setFirstFixTime(items?.[0]?.fixTime || null);
+        const firstPosition = await response.json();
+        setFirstConnectionTime(firstPosition?.serverTime || null);
       } catch (error) {
         if (error?.name !== 'AbortError') {
-          setFirstFixTime(null);
+          setFirstConnectionTime(null);
         }
       }
       if (!controller.signal.aborted) {
@@ -627,6 +689,36 @@ const DashboardPage = () => {
     // eslint-disable-next-line @eslint-react/exhaustive-deps
   }, [device?.id, tick]);
 
+  useEffect(() => {
+    if (!notesDialogDevice) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    setNotesLoading(true);
+    setNotesError('');
+    fetchOrThrow(`api/device-notes?deviceId=${notesDialogDevice.id}`, {
+      signal: controller.signal,
+    })
+      .then((response) => response.json())
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setDeviceNotes(Array.isArray(items) ? items : []);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setDeviceNotes([]);
+          setNotesError(t('dashboardNotesLoadError'));
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setNotesLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [notesDialogDevice?.id, t]);
+
   const pagination = useTablePagination(filteredDevices, {
     defaultPageSize: 20,
     storageKey: 'dashboardPageSize',
@@ -635,6 +727,37 @@ const DashboardPage = () => {
   const onShowOnMap = (selectedDevice) => {
     dispatch(devicesActions.selectId(selectedDevice.id));
     navigate('/map');
+  };
+
+  const onOpenDeviceReport = (selectedDevice) => {
+    if (!firstReport || reportsDisabled) {
+      return;
+    }
+    dispatch(devicesActions.selectId(selectedDevice.id));
+    navigate(`${firstReport.path}?deviceId=${selectedDevice.id}`);
+  };
+
+  const onSaveDeviceNote = async () => {
+    const noteText = notesText.trim();
+    if (!notesDialogDevice || !noteText || notesSaving) {
+      return;
+    }
+    setNotesSaving(true);
+    setNotesError('');
+    try {
+      const response = await fetchOrThrow('api/device-notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: notesDialogDevice.id, noteText }),
+      });
+      const savedNote = await response.json();
+      setDeviceNotes((previous) => [savedNote, ...previous]);
+      setNotesText('');
+    } catch {
+      setNotesError(t('dashboardNoteSaveError'));
+    } finally {
+      setNotesSaving(false);
+    }
   };
 
   const onRowSelect = (selectedDevice) => {
@@ -806,7 +929,7 @@ const DashboardPage = () => {
               key: 'firstFix',
               label: t('deviceStartDate'),
               hint: t('deviceStartDateHint'),
-              value: firstFixTime ? formatTime(firstFixTime, 'minutes') : '—',
+              value: firstConnectionTime ? formatTime(firstConnectionTime, 'minutes') : '—',
               icon: <EventIcon fontSize="small" />,
             },
             {
@@ -858,29 +981,31 @@ const DashboardPage = () => {
           ]
         : [],
 
-    [device, performance, firstFixTime, distanceUnit, t],
+    [device, performance, firstConnectionTime, distanceUnit, t],
   );
 
   const renderSpecSection = (title, rows) => (
-    <>
+    <Box className={classes.specSection}>
       <Typography className={classes.sectionTitle}>{title}</Typography>
-      {rows.map((row) => (
-        <Box key={row.key} className={classes.specRow}>
-          <Box className={cx(classes.specIconWrap, row.iconColor)}>{row.icon}</Box>
-          <Box className={classes.specLabel}>
-            {row.label}
-            {row.hint && (
-              <Typography variant="caption" display="block" color="text.secondary">
-                {row.hint}
-              </Typography>
-            )}
+      <Box className={classes.specGrid}>
+        {rows.map((row) => (
+          <Box key={row.key} className={classes.specRow}>
+            <Box className={cx(classes.specIconWrap, row.iconColor)}>{row.icon}</Box>
+            <Box className={classes.specLabel}>
+              {row.label}
+              {row.hint && (
+                <Typography variant="caption" display="block" color="text.secondary">
+                  {row.hint}
+                </Typography>
+              )}
+            </Box>
+            <Box className={cx(classes.specValue, row.ltr && classes.ltrValue)}>
+              {row.custom || row.value}
+            </Box>
           </Box>
-          <Box className={cx(classes.specValue, row.ltr && classes.ltrValue)}>
-            {row.custom || row.value}
-          </Box>
-        </Box>
-      ))}
-    </>
+        ))}
+      </Box>
+    </Box>
   );
 
   return (
@@ -1031,6 +1156,33 @@ const DashboardPage = () => {
                             <VisibilityIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
+                        {!reportsDisabled && firstReport && (
+                          <Tooltip title={t('dashboardOpenReports')} placement="left">
+                            <IconButton
+                              size="small"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onOpenDeviceReport(rowDevice);
+                              }}
+                            >
+                              <AssessmentIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                        <Tooltip title={t('dashboardDeviceNotes')} placement="left">
+                          <IconButton
+                            size="small"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setNotesDialogDevice(rowDevice);
+                              setDeviceNotes([]);
+                              setNotesText('');
+                              setNotesError('');
+                            }}
+                          >
+                            <NoteAltIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                       </TableCell>
                     </TableRow>
                   );
@@ -1105,6 +1257,100 @@ const DashboardPage = () => {
        * ناوبری کامل باشد؛ در موبایل BottomMenu توسط App رندر می‌شود.
        */}
       {desktop && !features.disableTabs && <BottomMenu />}
+      <Dialog
+        open={Boolean(notesDialogDevice)}
+        onClose={() => setNotesDialogDevice(null)}
+        fullWidth
+        maxWidth="sm"
+        slotProps={{ paper: { sx: { borderRadius: 3, overflow: 'hidden' } } }}
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, pb: 1 }}>
+          <NoteAltIcon color="primary" />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography component="div" fontWeight={800}>
+              {t('dashboardDeviceNotes')}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" noWrap>
+              {notesDialogDevice?.name || ''}
+            </Typography>
+          </Box>
+          <IconButton size="small" onClick={() => setNotesDialogDevice(null)}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <Divider />
+        <DialogContent>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+            <TextField
+              value={notesText}
+              onChange={(event) => setNotesText(event.target.value.slice(0, 4000))}
+              label={t('dashboardNewNote')}
+              placeholder={t('dashboardNotePlaceholder')}
+              multiline
+              minRows={3}
+              maxRows={7}
+              fullWidth
+              size="small"
+              disabled={readonly}
+            />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="caption" color="text.secondary">
+                {`${notesText.length.toLocaleString('fa-IR')} / ۴۰۰۰`}
+              </Typography>
+              <Button
+                onClick={onSaveDeviceNote}
+                disabled={readonly || !notesText.trim() || notesSaving || !notesDialogDevice}
+                variant="contained"
+                startIcon={<SaveIcon />}
+                sx={{ borderRadius: 2, px: 2.5 }}
+              >
+                {notesSaving ? t('sharedSaving') : t('sharedSave')}
+              </Button>
+            </Box>
+            {notesError && <Alert severity="error">{notesError}</Alert>}
+          </Box>
+          <Divider sx={{ my: 2 }} />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Typography fontWeight={800}>{t('dashboardSavedNotes')}</Typography>
+            <Typography variant="caption" color="text.secondary">
+              {deviceNotes.length.toLocaleString('fa-IR')}
+            </Typography>
+          </Box>
+          {notesLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <LinearProgress sx={{ width: '100%', maxWidth: 260, borderRadius: 2 }} />
+            </Box>
+          ) : deviceNotes.length ? (
+            <Box className={classes.notesList}>
+              {deviceNotes.map((note) => (
+                <Paper key={note.id} elevation={0} className={classes.noteCard}>
+                  <Box className={classes.noteMeta}>
+                    <PersonOutlineIcon sx={{ fontSize: 17 }} />
+                    <Typography component="span" variant="caption" fontWeight={700}>
+                      {note.creatorName || t('dashboardUnknownCreator')}
+                    </Typography>
+                    <Divider orientation="vertical" flexItem />
+                    <ScheduleIcon sx={{ fontSize: 16 }} />
+                    <Typography component="span" variant="caption">
+                      {formatTime(note.creationTime, 'minutes')}
+                    </Typography>
+                  </Box>
+                  <Typography className={classes.noteText}>{note.noteText}</Typography>
+                </Paper>
+              ))}
+            </Box>
+          ) : (
+            <Typography color="text.secondary" textAlign="center" sx={{ py: 4 }}>
+              {t('dashboardNoSavedNotes')}
+            </Typography>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 2.5, pb: 2 }}>
+          <Button onClick={() => setNotesDialogDevice(null)} color="inherit">
+            {t('sharedClose')}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 };

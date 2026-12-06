@@ -21,6 +21,7 @@ dayjs.extend(localizedFormat);
 
 // All dates are displayed in the Persian (Jalali/Shamsi) calendar with Persian digits.
 const jalaliLocale = 'fa-IR-u-ca-persian-nu-arabext';
+const DISPLAY_TIME_ZONE = 'Asia/Tehran';
 
 const persianDigits = (value) => String(value).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 
@@ -45,8 +46,18 @@ export const formatConsumption = (value, t) =>
 export const formatTime = (value, format) => {
   if (value) {
     const d = dayjs(value).toDate();
-    const dateConfig = { year: 'numeric', month: '2-digit', day: '2-digit' };
-    const minuteConfig = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+    const dateConfig = {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone: DISPLAY_TIME_ZONE,
+    };
+    const minuteConfig = {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: DISPLAY_TIME_ZONE,
+    };
     const secondConfig = { ...minuteConfig, second: '2-digit' };
     switch (format) {
       case 'date':

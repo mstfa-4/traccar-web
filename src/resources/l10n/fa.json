@@ -739,6 +739,7 @@
   "attributeDeviceIcon": "آیکون دستگاه",
   "attributeFuelCapacity": "ظرفیت سوخت",
   "deviceCategoryAll": "همه دستگاه‌ها",
+  "deviceCategoryOnline": "آنلاین",
   "deviceCategoryMoving": "درحال حرکت",
   "deviceCategoryEngineOff": "خاموش",
   "deviceCategoryIdle": "درجا",
@@ -876,5 +877,15 @@
   "deviceLiveStatus": "وضعیت لحظه‌ای",
   "deviceTodayPerformance": "عملکرد امروز",
   "sharedClose": "بستن",
-  "sharedError": "خطا"
+  "sharedError": "خطا",
+  "dashboardOpenReports": "باز کردن گزارش‌های دستگاه",
+  "dashboardDeviceNotes": "یادداشت‌های دستگاه",
+  "dashboardNewNote": "افزودن یادداشت جدید",
+  "dashboardNotePlaceholder": "متن یادداشت را وارد کنید…",
+  "dashboardSavedNotes": "یادداشت‌های ذخیره‌شده",
+  "dashboardNoSavedNotes": "هنوز یادداشتی برای این دستگاه ثبت نشده است",
+  "dashboardNotesLoadError": "دریافت یادداشت‌های دستگاه با خطا مواجه شد",
+  "dashboardNoteSaveError": "ذخیره یادداشت انجام نشد؛ دوباره تلاش کنید",
+  "dashboardUnknownCreator": "کاربر نامشخص",
+  "sharedSaving": "در حال ذخیره…"
 }

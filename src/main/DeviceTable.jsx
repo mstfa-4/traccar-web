@@ -37,6 +37,7 @@ import {
 
 const CATEGORY_TRANSLATIONS = {
   all: 'deviceCategoryAll',
+  online: 'deviceCategoryOnline',
   moving: 'deviceCategoryMoving',
   engineOff: 'deviceCategoryEngineOff',
   idle: 'deviceCategoryIdle',
