@@ -89,7 +89,7 @@ const MapPositionMarkers = ({
     .filter((it) => Object.prototype.hasOwnProperty.call(devices, it.deviceId))
     .map(buildMarker);
   const iconScale = useIconScale();
-  const markerScale = iconScale / 1.2;
+  const markerScale = iconScale / 1.4;
 
   const onClick = useCallback(
     (properties) => onMarkerClick?.(properties.id, properties.deviceId),
