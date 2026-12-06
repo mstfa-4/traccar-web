@@ -35,7 +35,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import NoteAltIcon from '@mui/icons-material/NoteAlt';
 import SaveIcon from '@mui/icons-material/Save';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import PersonIcon from '@mui/icons-material/Person';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import WorkspacesIcon from '@mui/icons-material/Workspaces';
@@ -1325,7 +1325,7 @@ const DashboardPage = () => {
               {deviceNotes.map((note) => (
                 <Paper key={note.id} elevation={0} className={classes.noteCard}>
                   <Box className={classes.noteMeta}>
-                    <PersonOutlineIcon sx={{ fontSize: 17 }} />
+                    <PersonIcon sx={{ fontSize: 17 }} />
                     <Typography component="span" variant="caption" fontWeight={700}>
                       {note.creatorName || t('dashboardUnknownCreator')}
                     </Typography>
