@@ -1,6 +1,6 @@
 import { Alert, Button, Snackbar } from '@mui/material';
 import { useSelector } from 'react-redux';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Workbox } from 'workbox-window';
 import { useTranslation } from './common/components/LocalizationProvider';
 
@@ -14,6 +14,23 @@ const UpdateController = () => {
   const [updating, setUpdating] = useState(false);
   const updateRequested = useRef(false);
   const reloadStarted = useRef(false);
+  const fallbackReloadTimer = useRef(null);
+
+  const reloadForUpdate = useCallback(() => {
+    if (reloadStarted.current) {
+      return;
+    }
+    reloadStarted.current = true;
+    if (fallbackReloadTimer.current) {
+      window.clearTimeout(fallbackReloadTimer.current);
+      fallbackReloadTimer.current = null;
+    }
+    // Use a one-time URL token so browser/CDN caches see a fresh document
+    // request. Navigation removes the token before rendering the application.
+    const freshUrl = new URL(window.location.href);
+    freshUrl.searchParams.set('__sw_refresh', String(Date.now()));
+    window.location.replace(freshUrl.toString());
+  }, []);
 
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) {
@@ -27,13 +44,6 @@ const UpdateController = () => {
     let registration;
     let interval;
     let disposed = false;
-
-    const reloadForUpdate = () => {
-      if (!reloadStarted.current) {
-        reloadStarted.current = true;
-        window.location.reload();
-      }
-    };
 
     const onWaiting = () => {
       if (!disposed) {
@@ -91,24 +101,45 @@ const UpdateController = () => {
     return () => {
       disposed = true;
       window.clearInterval(interval);
+      if (fallbackReloadTimer.current) {
+        window.clearTimeout(fallbackReloadTimer.current);
+        fallbackReloadTimer.current = null;
+      }
       workbox.removeEventListener('waiting', onWaiting);
       workbox.removeEventListener('controlling', onControlling);
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
     };
-  }, [updateInterval]);
+  }, [updateInterval, reloadForUpdate]);
 
-  const handleUpdate = () => {
+  const handleUpdate = async () => {
     if (!waitingWorker || updating) {
       return;
     }
     updateRequested.current = true;
     setUpdating(true);
+    // Start the fallback before async cache operations so slow cache APIs
+    // cannot leave the button in the updating state indefinitely.
+    fallbackReloadTimer.current = window.setTimeout(reloadForUpdate, 10000);
     try {
-      waitingWorker.messageSkipWaiting();
+      // Remove Cache Storage entries created by this application (precache
+      // and runtime caches). The browser's private HTTP cache is not exposed
+      // to page JavaScript and cannot be cleared by a website.
+      if ('caches' in window && navigator.onLine) {
+        const cacheNames = await window.caches.keys();
+        await Promise.all(cacheNames.map((cacheName) => window.caches.delete(cacheName)));
+      }
+
+      // Activate the waiting worker. clientsClaim in the PWA configuration
+      // makes it take control of this tab and normally triggers controllerchange.
+      await waitingWorker.messageSkipWaiting();
+
+      // The fallback timer above covers browsers that do not dispatch
+      // controllerchange promptly.
     } catch (error) {
-      updateRequested.current = false;
-      setUpdating(false);
-      console.error('Unable to activate the waiting service worker', error);
+      console.error('Unable to complete the application update', error);
+      // Do not leave the UI in an endless "updating" state on an activation
+      // or Cache Storage error; perform a regular reload as a last resort.
+      reloadForUpdate();
     }
   };
 

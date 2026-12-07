@@ -105,42 +105,96 @@ const CATEGORY_TRANSLATIONS = {
 const useStyles = makeStyles()((theme) => ({
   root: {
     height: '100%',
+    maxHeight: '100%',
+    minHeight: 0,
+    minWidth: 0,
+    boxSizing: 'border-box',
+    overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
-    minHeight: 0,
+    // The bottom navigation is fixed-position; reserve its height so it never
+    // overlays the table or device detail panel.
+    paddingBottom: 'calc(52px + env(safe-area-inset-bottom, 0px))',
   },
   header: {
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(1),
-    padding: theme.spacing(1, 1.5),
+    gap: theme.spacing(0.75),
+    padding: theme.spacing(0.6, 1),
     flexWrap: 'wrap',
+    flex: '0 0 auto',
+    '& .MuiInputBase-root': {
+      minHeight: 34,
+    },
+    '& .MuiInputBase-input': {
+      fontSize: '0.76rem',
+    },
+    [theme.breakpoints.down('sm')]: {
+      gap: theme.spacing(0.5),
+      padding: theme.spacing(0.5, 0.75),
+    },
   },
   title: {
-    fontWeight: 600,
-    fontSize: '1.05rem',
-    marginInlineEnd: theme.spacing(1),
+    fontWeight: 700,
+    fontSize: '0.9rem',
+    marginInlineEnd: theme.spacing(0.35),
+    whiteSpace: 'nowrap',
   },
   searchField: {
-    minWidth: 200,
-    flex: 1,
+    minWidth: 130,
+    flex: '1 1 190px',
     maxWidth: 420,
     '& .MuiInputBase-input': {
-      fontSize: '0.85rem',
+      fontSize: '0.76rem',
+    },
+    [theme.breakpoints.down('sm')]: {
+      minWidth: 110,
+      flexBasis: '100%',
+      order: 3,
     },
   },
   filterField: {
-    minWidth: 150,
-    maxWidth: 220,
+    minWidth: 105,
+    maxWidth: 180,
+    flex: '0 1 145px',
     '& .MuiInputBase-input': {
-      fontSize: '0.85rem',
+      fontSize: '0.74rem',
+    },
+    [theme.breakpoints.down('sm')]: {
+      minWidth: 0,
+      flex: '1 1 0',
+      maxWidth: 'none',
+      order: 4,
     },
   },
   chipsRow: {
     display: 'flex',
-    flexWrap: 'wrap',
-    gap: theme.spacing(0.75),
-    padding: theme.spacing(0.5, 1.5),
+    flexWrap: 'nowrap',
+    alignItems: 'center',
+    gap: theme.spacing(0.5),
+    minHeight: 30,
+    flex: '0 0 auto',
+    padding: theme.spacing(0.25, 1),
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    scrollbarWidth: 'none',
+    '&::-webkit-scrollbar': {
+      display: 'none',
+    },
+    '& .MuiChip-root': {
+      height: 23,
+      flexShrink: 0,
+      fontSize: '0.68rem',
+    },
+    '& .MuiChip-label': {
+      px: 0.75,
+    },
+    '& .MuiChip-icon': {
+      width: 7,
+      height: 7,
+      marginInlineStart: 7,
+      marginInlineEnd: -2,
+    },
   },
   /*
    * تقسیم فضای پیشخوان با نسبت دقیق ۶۰/۴۰: جدول دستگاه‌ها ۶۰ درصد و پنل
@@ -151,34 +205,41 @@ const useStyles = makeStyles()((theme) => ({
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)',
     alignItems: 'stretch',
-    gap: theme.spacing(1.5),
-    flex: 1,
+    gap: theme.spacing(1),
+    flex: '1 1 0',
     minHeight: 0,
-    padding: theme.spacing(0.5, 1.5, 1.5),
+    minWidth: 0,
+    overflow: 'hidden',
+    padding: theme.spacing(0.25, 1, 0.75),
     [theme.breakpoints.down('lg')]: {
-      padding: theme.spacing(0.5, 1, 1),
+      padding: theme.spacing(0.25, 0.75, 0.5),
     },
+    // On compact screens the table and details share the available height;
+    // each panel scrolls internally instead of scrolling the whole page.
     [theme.breakpoints.down('md')]: {
       gridTemplateColumns: 'minmax(0, 1fr)',
-      overflow: 'auto',
+      gridTemplateRows: 'minmax(0, 1.05fr) minmax(0, 0.95fr)',
+      overflow: 'hidden',
+      gap: theme.spacing(0.75),
     },
   },
   tableSide: {
     width: '100%',
     minWidth: 0,
     minHeight: 0,
+    height: '100%',
     display: 'flex',
     flexDirection: 'column',
+    overflow: 'hidden',
   },
   panelSide: {
     width: '100%',
     minWidth: 0,
     minHeight: 0,
+    height: '100%',
     display: 'flex',
     flexDirection: 'column',
-    [theme.breakpoints.down('md')]: {
-      minHeight: 360,
-    },
+    overflow: 'hidden',
   },
   glassCard: {
     display: 'flex',
@@ -194,24 +255,29 @@ const useStyles = makeStyles()((theme) => ({
     overflow: 'hidden',
   },
   tableScroll: {
-    flex: 1,
+    flex: '1 1 0',
     overflow: 'auto',
     minHeight: 0,
+    maxHeight: '100%',
+    overscrollBehavior: 'contain',
   },
   headerCell: {
-    fontWeight: 600,
+    fontWeight: 700,
     whiteSpace: 'normal',
     color: theme.palette.text.secondary,
-    fontSize: '0.75rem',
+    fontSize: '0.67rem',
+    padding: theme.spacing(0.45, 0.65),
+    lineHeight: 1.25,
   },
   bodyCell: {
-    fontSize: '0.78rem',
+    fontSize: '0.68rem',
     whiteSpace: 'normal',
     overflowWrap: 'anywhere',
     wordBreak: 'break-word',
-    paddingTop: theme.spacing(0.75),
-    paddingBottom: theme.spacing(0.75),
-    paddingInline: theme.spacing(1),
+    paddingTop: theme.spacing(0.35),
+    paddingBottom: theme.spacing(0.35),
+    paddingInline: theme.spacing(0.6),
+    lineHeight: 1.35,
   },
   rowNumberCell: {
     color: theme.palette.text.secondary,
@@ -234,8 +300,8 @@ const useStyles = makeStyles()((theme) => ({
     gap: theme.spacing(0.5),
   },
   statusDot: {
-    width: 8,
-    height: 8,
+    width: 6,
+    height: 6,
     borderRadius: '50%',
     flexShrink: 0,
   },
@@ -258,11 +324,16 @@ const useStyles = makeStyles()((theme) => ({
   emptyCell: {
     color: theme.palette.text.secondary,
     textAlign: 'center',
-    padding: theme.spacing(3),
+    padding: theme.spacing(1.5),
+    fontSize: '0.72rem',
   },
   subtitle: {
     color: theme.palette.text.secondary,
-    fontSize: '0.75rem',
+    fontSize: '0.68rem',
+    whiteSpace: 'nowrap',
+    [theme.breakpoints.down('sm')]: {
+      fontSize: '0.63rem',
+    },
   },
   /*
    * پنل مشخصات دستگاه (سمت چپ پیشخوان)
@@ -270,15 +341,16 @@ const useStyles = makeStyles()((theme) => ({
   panelHeader: {
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(1),
-    padding: theme.spacing(1.25, 2),
+    gap: theme.spacing(0.75),
+    padding: theme.spacing(0.6, 1),
+    flex: '0 0 auto',
     borderBottom: `1px solid ${theme.palette.glass.hairline}`,
     backgroundColor: alpha(theme.palette.glass.base, 0.45),
   },
   panelTitleIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 30,
+    height: 30,
+    borderRadius: 9,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -288,47 +360,48 @@ const useStyles = makeStyles()((theme) => ({
   },
   panelTitle: {
     fontWeight: 700,
-    fontSize: '1rem',
-    lineHeight: 1.3,
+    fontSize: '0.86rem',
+    lineHeight: 1.25,
   },
   panelBody: {
-    flex: 1,
+    flex: '1 1 0',
     overflow: 'auto',
+    overscrollBehavior: 'contain',
     minHeight: 0,
-    padding: theme.spacing(1, 1.5, 1.5),
+    padding: theme.spacing(0.55, 0.75, 0.75),
   },
   specSection: {
-    padding: theme.spacing(1.25),
-    marginBottom: theme.spacing(1.25),
-    borderRadius: 16,
+    padding: theme.spacing(0.7),
+    marginBottom: theme.spacing(0.65),
+    borderRadius: 12,
     border: `1px solid ${theme.palette.glass.hairline}`,
     backgroundColor: alpha(theme.palette.glass.base, 0.36),
   },
   sectionTitle: {
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(0.75),
-    margin: theme.spacing(0, 0, 1.1),
+    gap: theme.spacing(0.5),
+    margin: theme.spacing(0, 0, 0.55),
     color: theme.palette.text.secondary,
-    fontSize: '0.8rem',
+    fontSize: '0.72rem',
     fontWeight: 800,
     letterSpacing: '0.01em',
   },
   specGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-    gap: theme.spacing(1),
+    gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
+    gap: theme.spacing(0.55),
   },
   specRow: {
     display: 'grid',
-    gridTemplateColumns: '34px minmax(0, 1fr)',
+    gridTemplateColumns: '28px minmax(0, 1fr)',
     gridTemplateRows: 'auto auto',
     alignItems: 'center',
-    columnGap: theme.spacing(1),
-    rowGap: theme.spacing(0.65),
-    minHeight: 102,
-    padding: theme.spacing(1.2),
-    borderRadius: 14,
+    columnGap: theme.spacing(0.65),
+    rowGap: theme.spacing(0.35),
+    minHeight: 68,
+    padding: theme.spacing(0.65),
+    borderRadius: 10,
     border: `1px solid ${theme.palette.glass.hairline}`,
     backgroundColor: alpha(theme.palette.background.paper, 0.72),
     boxShadow: '0 4px 14px rgba(15, 23, 42, 0.035)',
@@ -340,9 +413,9 @@ const useStyles = makeStyles()((theme) => ({
     },
   },
   specIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 28,
+    height: 28,
+    borderRadius: 8,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -368,7 +441,7 @@ const useStyles = makeStyles()((theme) => ({
   },
   specLabel: {
     color: theme.palette.text.secondary,
-    fontSize: '0.74rem',
+    fontSize: '0.66rem',
     fontWeight: 600,
     minWidth: 0,
     lineHeight: 1.4,
@@ -376,8 +449,8 @@ const useStyles = makeStyles()((theme) => ({
   specValue: {
     gridColumn: '1 / -1',
     fontWeight: 800,
-    fontSize: '0.9rem',
-    lineHeight: 1.5,
+    fontSize: '0.78rem',
+    lineHeight: 1.35,
     textAlign: 'start',
     overflowWrap: 'anywhere',
     whiteSpace: 'pre-line',
@@ -390,17 +463,17 @@ const useStyles = makeStyles()((theme) => ({
   statusChip: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: theme.spacing(0.5),
+    gap: theme.spacing(0.35),
     borderRadius: 999,
-    padding: theme.spacing(0.25, 1),
-    fontSize: '0.75rem',
+    padding: theme.spacing(0.15, 0.65),
+    fontSize: '0.67rem',
     fontWeight: 600,
     border: `1px solid ${theme.palette.glass.hairline}`,
   },
   signalBar: {
-    width: 72,
+    width: 56,
     borderRadius: 4,
-    height: 6,
+    height: 5,
     '& .MuiLinearProgress-bar': {
       borderRadius: 4,
     },
@@ -410,11 +483,15 @@ const useStyles = makeStyles()((theme) => ({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: theme.spacing(1.5),
+    gap: theme.spacing(0.75),
     flex: 1,
+    minHeight: 0,
     color: theme.palette.text.secondary,
-    padding: theme.spacing(4),
+    padding: theme.spacing(1.5),
     textAlign: 'center',
+    '& .MuiTypography-root': {
+      fontSize: '0.75rem',
+    },
   },
   notesList: {
     display: 'flex',
@@ -1012,7 +1089,10 @@ const DashboardPage = () => {
   );
 
   return (
-    <div className={classes.root}>
+    <div
+      className={classes.root}
+      style={features.disableTabs ? { paddingBottom: 0 } : undefined}
+    >
       <Paper square elevation={3} className={classes.header}>
         <Typography className={classes.title}>{t('dashboardTitle')}</Typography>
         <Typography className={classes.subtitle}>

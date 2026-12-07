@@ -307,7 +307,24 @@ const DeviceDataReportPage = () => {
       breadcrumbs={['reportTitle', 'reportPerformance', 'reportDeviceData']}
     >
       <div className={classes.header}>
-        <ReportFilter onShow={onShow} deviceType="single" loading={loading} />
+        <ReportFilter
+          onShow={onShow}
+          deviceType="single"
+          loading={loading}
+          trailingAction={
+            <Button
+              variant="contained"
+              color="primary"
+              size="small"
+              startIcon={<FileDownloadIcon />}
+              onClick={onExport}
+              disabled={!items.length || loading}
+              sx={{ whiteSpace: 'nowrap', minHeight: 40 }}
+            >
+              {t('reportExport')} (Excel)
+            </Button>
+          }
+        />
       </div>
       <TableContainer sx={{ overflow: 'visible' }}>
         <Table size="small" stickyHeader>
@@ -355,18 +372,6 @@ const DeviceDataReportPage = () => {
           />
         </Table>
       </TableContainer>
-      {items.length > 0 && !loading && (
-        <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 16 }}>
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<FileDownloadIcon />}
-            onClick={onExport}
-          >
-            {t('reportExport')} (Excel)
-          </Button>
-        </div>
-      )}
     </PageLayout>
   );
 };

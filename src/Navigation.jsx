@@ -92,7 +92,7 @@ const Navigation = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const hasQueryParams = ['locale', 'token', 'uniqueId', 'openid'].some((key) =>
+  const hasQueryParams = ['locale', 'token', 'uniqueId', 'openid', '__sw_refresh'].some((key) =>
     searchParams.has(key),
   );
 
@@ -103,6 +103,9 @@ const Navigation = () => {
       }
 
       const newParams = new URLSearchParams(searchParams);
+      // Remove the one-time cache-busting query even if another query action
+      // (for example, token exchange) fails below.
+      newParams.delete('__sw_refresh');
 
       /*
        * پارامترهای آدرس در finally پاک می‌شوند. قبلاً اگر یکی از درخواست‌ها
@@ -142,6 +145,7 @@ const Navigation = () => {
           }
           newParams.delete('openid');
         }
+
       } finally {
         setSearchParams(newParams, { replace: true });
       }

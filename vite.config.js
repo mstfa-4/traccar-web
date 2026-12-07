@@ -28,6 +28,8 @@ export default defineConfig(() => ({
         '**/*.{png,gif,jpg,jpeg,webp,svg}',
       ],
       workbox: {
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/\/api(\/|$)/],
         // Every shipped asset, including all raster images and animations, is
         // precached at install time so repeat visits never re-download them
