@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
 import {
+  Button,
   Table,
   TableBody,
   TableCell,
@@ -11,6 +12,7 @@ import {
   Tooltip,
 } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import CloseIcon from '@mui/icons-material/Close';
 import ReportFilter from './components/ReportFilter';
 import PageLayout from '../common/components/PageLayout';
@@ -305,13 +307,7 @@ const DeviceDataReportPage = () => {
       breadcrumbs={['reportTitle', 'reportPerformance', 'reportDeviceData']}
     >
       <div className={classes.header}>
-        <ReportFilter
-          onShow={onShow}
-          onExport={onExport}
-          deviceType="single"
-          loading={loading}
-          formats={['xlsx']}
-        />
+        <ReportFilter onShow={onShow} deviceType="single" loading={loading} />
       </div>
       <TableContainer sx={{ overflow: 'visible' }}>
         <Table size="small" stickyHeader>
@@ -359,6 +355,18 @@ const DeviceDataReportPage = () => {
           />
         </Table>
       </TableContainer>
+      {items.length > 0 && !loading && (
+        <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 16 }}>
+          <Button
+            variant="contained"
+            color="primary"
+            startIcon={<FileDownloadIcon />}
+            onClick={onExport}
+          >
+            {t('reportExport')} (Excel)
+          </Button>
+        </div>
+      )}
     </PageLayout>
   );
 };
