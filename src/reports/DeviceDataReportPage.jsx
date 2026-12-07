@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
-import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Tooltip,
+} from '@mui/material';
+import CheckIcon from '@mui/icons-material/Check';
+import CloseIcon from '@mui/icons-material/Close';
 import ReportFilter from './components/ReportFilter';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
@@ -49,12 +59,114 @@ const columns = [
 const attributeAliases = {
   gsm: ['gsmSignal', 'gsmRssi', 'gsmLevel', 'rssi'],
   gprs: ['gprsSignal', 'gprsRssi', 'gprsLevel', 'gprsAntenna', 'gprs', 'gprsQuality'],
-  batteryLevel: ['batteryLevel', 'gpsBatteryLevel', 'batteryPercent'],
+  // batteryLevel is a percentage. Do not include `battery` here because the
+  // server uses that key for battery voltage (KEY_BATTERY), not charge percent.
+  batteryLevel: [
+    'batteryLevel',
+    'gpsBatteryLevel',
+    'batteryPercent',
+    'batteryPercentage',
+    'gpsBatteryPercent',
+    'batteryPct',
+    'battLevel',
+    'battPercent',
+    'battery_level',
+    'battery_percent',
+  ],
 };
 
-const getAttributeKey = (position, key) => {
-  const names = attributeAliases[key] || [key];
-  return names.find((name) => position.attributes?.[name] != null);
+const getAttributeEntry = (position, names) => {
+  const attributes = position.attributes || {};
+  const key = names.find((name) => attributes[name] !== null && attributes[name] !== undefined);
+  return key ? { key, value: attributes[key] } : null;
+};
+
+const parseBoolean = (value) => {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (typeof value === 'number') {
+    if (value === 1) return true;
+    if (value === 0) return false;
+    return null;
+  }
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    const trueValues = [
+      'true', '1', 'on', 'yes', 'y', 'بلی', 'بله', 'روشن', 'active', 'enabled',
+    ];
+    const falseValues = [
+      'false', '0', 'off', 'no', 'n', 'خیر', 'خاموش', 'inactive', 'disabled',
+    ];
+    if (trueValues.includes(normalized)) {
+      return true;
+    }
+    if (falseValues.includes(normalized)) {
+      return false;
+    }
+  }
+  return null;
+};
+
+// Prefer the standard Traccar ignition attribute. A small set of common ACC
+// names is supported for devices whose decoder preserves the original key.
+// A missing/unknown value is deliberately not treated as OFF.
+const getIgnitionState = (position) => {
+  const candidates = [
+    position.attributes?.ignition,
+    position.ignition,
+    position.attributes?.acc,
+    position.attributes?.ACC,
+    position.attributes?.accStatus,
+    position.attributes?.ignitionStatus,
+    position.attributes?.engineIgnitionStatus,
+    position.attributes?.['engine.ignition.status'],
+  ];
+  for (const candidate of candidates) {
+    const state = parseBoolean(candidate);
+    if (state !== null) {
+      return state;
+    }
+  }
+  return null;
+};
+
+const parseBatteryPercentage = (rawValue) => {
+  if (rawValue === null || rawValue === undefined || typeof rawValue === 'boolean') {
+    return null;
+  }
+  const normalizedValue =
+    typeof rawValue === 'string' ? rawValue.trim().replace(/%$/, '').trim() : rawValue;
+  if (normalizedValue === '') {
+    return null;
+  }
+  const numericValue = Number(normalizedValue);
+  return Number.isFinite(numericValue) && numericValue >= 0 && numericValue <= 100
+    ? numericValue
+    : null;
+};
+
+const getBatteryLevel = (position) => {
+  const attributes = position.attributes || {};
+  const candidates = [
+    ...attributeAliases.batteryLevel.map((key) => attributes[key]),
+    position.batteryLevel,
+  ];
+  for (const candidate of candidates) {
+    const percentage = parseBatteryPercentage(candidate);
+    if (percentage !== null) {
+      return percentage;
+    }
+  }
+  return null;
+};
+
+const getBatteryMissingTitle = (position) => {
+  const voltage = position.attributes?.battery ?? position.battery;
+  if (voltage !== null && voltage !== undefined && voltage !== '') {
+    return `در این بسته درصد شارژ ارسال نشده و فقط ولتاژ باتری (${voltage} ولت) موجود است؛ ولتاژ با درصد شارژ یکسان نیست.`;
+  }
+  return 'در این بسته اطلاعات درصد شارژ باتری GPS دریافت نشده است؛ خط تیره به معنی صفر درصد نیست.';
 };
 
 const DeviceDataReportPage = () => {
@@ -95,7 +207,6 @@ const DeviceDataReportPage = () => {
   }, []);
 
   const displayValue = (position, key) => {
-    const attributeKey = getAttributeKey(position, key);
     switch (key) {
       case 'deviceName':
         return devices[position.deviceId]?.name || String(position.deviceId);
@@ -109,10 +220,10 @@ const DeviceDataReportPage = () => {
           : '—';
       case 'speed':
         return position.speed != null ? formatSpeed(position.speed, speedUnit, t) : '—';
-      case 'ignition':
-        return position.attributes?.ignition != null
-          ? formatBoolean(position.attributes.ignition, t)
-          : '—';
+      case 'ignition': {
+        const ignition = getIgnitionState(position);
+        return ignition !== null ? formatBoolean(ignition, t) : '—';
+      }
       case 'distance':
       case 'totalDistance':
         return position.attributes?.[key] != null
@@ -121,14 +232,18 @@ const DeviceDataReportPage = () => {
       case 'course':
         return position.course != null ? `${formatNumber(position.course, 0)}°` : '—';
       case 'altitude':
-        return position.altitude != null ? formatAltitude(position.altitude, altitudeUnit, t) : '—';
-      case 'gsm':
-      case 'gprs':
-        return attributeKey ? String(position.attributes[attributeKey]) : '—';
-      case 'batteryLevel':
-        return attributeKey && position.attributes[attributeKey] != null
-          ? formatPercentage(position.attributes[attributeKey])
+        return position.altitude != null
+          ? formatAltitude(position.altitude, altitudeUnit, t)
           : '—';
+      case 'gsm':
+      case 'gprs': {
+        const attribute = getAttributeEntry(position, attributeAliases[key]);
+        return attribute ? String(attribute.value) : '—';
+      }
+      case 'batteryLevel': {
+        const batteryLevel = getBatteryLevel(position);
+        return batteryLevel !== null ? formatPercentage(batteryLevel) : '—';
+      }
       default:
         return '—';
     }
@@ -149,10 +264,46 @@ const DeviceDataReportPage = () => {
     await exportExcel(title, 'device-data.xlsx', new Map([[title, rows]]), theme);
   });
 
-  const renderCell = (position, key) => displayValue(position, key);
+  const renderCell = (position, key) => {
+    if (key === 'ignition') {
+      const ignition = getIgnitionState(position);
+      if (ignition === null) {
+        return (
+          <Tooltip
+            arrow
+            title="وضعیت سوئیچ در این بسته موقعیت ارسال نشده است؛ خط تیره به معنی خاموش بودن نیست."
+          >
+            <span style={{ color: theme.palette.text.disabled, cursor: 'help' }}>—</span>
+          </Tooltip>
+        );
+      }
+      return (
+        <Tooltip arrow title={formatBoolean(ignition, t)}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle' }}>
+            {ignition ? (
+              <CheckIcon sx={{ color: 'success.main', fontSize: 21 }} />
+            ) : (
+              <CloseIcon sx={{ color: 'error.main', fontSize: 21 }} />
+            )}
+          </span>
+        </Tooltip>
+      );
+    }
+    if (key === 'batteryLevel' && getBatteryLevel(position) === null) {
+      return (
+        <Tooltip arrow title={getBatteryMissingTitle(position)}>
+          <span style={{ color: theme.palette.text.disabled, cursor: 'help' }}>—</span>
+        </Tooltip>
+      );
+    }
+    return displayValue(position, key);
+  };
 
   return (
-    <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'reportPerformance', 'reportDeviceData']}>
+    <PageLayout
+      menu={<ReportsMenu />}
+      breadcrumbs={['reportTitle', 'reportPerformance', 'reportDeviceData']}
+    >
       <div className={classes.header}>
         <ReportFilter
           onShow={onShow}
@@ -162,13 +313,15 @@ const DeviceDataReportPage = () => {
           formats={['xlsx']}
         />
       </div>
-      <TableContainer>
-        <Table size="small">
+      <TableContainer sx={{ overflow: 'visible' }}>
+        <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
               <RowNumberHeaderCell />
               {columns.map(([key, label]) => (
-                <TableCell key={key} sx={{ whiteSpace: 'nowrap' }}>{t(label)}</TableCell>
+                <TableCell key={key} sx={{ whiteSpace: 'nowrap' }}>
+                  {t(label)}
+                </TableCell>
               ))}
             </TableRow>
           </TableHead>
@@ -178,7 +331,13 @@ const DeviceDataReportPage = () => {
                 <TableRow key={position.id || `${position.deviceId}-${position.fixTime}-${index}`}>
                   <RowNumberCell value={pagination.rowNumber(index)} />
                   {columns.map(([key]) => (
-                    <TableCell key={key} sx={{ whiteSpace: 'nowrap' }}>
+                    <TableCell
+                      key={key}
+                      sx={{
+                        whiteSpace: 'nowrap',
+                        textAlign: key === 'ignition' ? 'center' : undefined,
+                      }}
+                    >
                       {renderCell(position, key)}
                     </TableCell>
                   ))}
