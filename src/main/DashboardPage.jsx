@@ -849,8 +849,10 @@ const DashboardPage = () => {
             {
               key: 'lastPosition',
               label: t('deviceLastPositionTime'),
-              // formatTime always formats timestamps in Asia/Tehran (Jalali calendar), independent of the browser timezone.
-              value: position?.fixTime ? formatTime(position.fixTime, 'minutes') : '—',
+              // The requested device-position display is shifted back by 03:30 before Tehran formatting.
+              value: position?.fixTime
+                ? formatTime(new Date(new Date(position.fixTime).getTime() - 210 * 60 * 1000), 'minutes')
+                : '—',
               icon: <LocationOnIcon fontSize="small" />,
             },
             {

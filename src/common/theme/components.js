@@ -5,11 +5,9 @@ import { alpha } from '@mui/material/styles';
  * controls, tables and interaction states are derived from the active palette
  * and light/dark mode instead of using component-specific fixed colors.
  */
-const panel = (theme, blur = 18, opacity = 0.58) => ({
-  backgroundColor: alpha(theme.palette.glass.base, opacity),
+const panel = (theme) => ({
+  backgroundColor: theme.palette.keyhan.contentBackground,
   backgroundImage: 'none',
-  backdropFilter: `blur(${blur}px) saturate(180%)`,
-  WebkitBackdropFilter: `blur(${blur}px) saturate(180%)`,
 });
 
 const focusRing = (theme) => `0 0 0 3px ${alpha(theme.palette.primary.main, 0.16)}`;
@@ -22,7 +20,7 @@ export default {
     defaultProps: { elevation: 0 },
     styleOverrides: {
       root: ({ theme }) => ({
-        ...panel(theme, 18, 0.58),
+        ...panel(theme),
         border: `1px solid ${theme.palette.glass.hairline}`,
         boxShadow: theme.palette.glass.shadow,
         backgroundClip: 'padding-box',
@@ -32,7 +30,7 @@ export default {
   MuiCard: {
     styleOverrides: {
       root: ({ theme }) => ({
-        ...panel(theme, 20, 0.62),
+        ...panel(theme),
         border: `1px solid ${theme.palette.glass.hairline}`,
         borderRadius: 18,
         boxShadow: theme.palette.glass.shadow,
@@ -48,19 +46,28 @@ export default {
     defaultProps: { elevation: 0, color: 'inherit' },
     styleOverrides: {
       root: ({ theme }) => ({
-        ...panel(theme, 22, 0.62),
-        color: theme.palette.text.primary,
-        borderBottom: `1px solid ${theme.palette.glass.hairline}`,
-        boxShadow: `0 8px 26px ${alpha(theme.palette.primary.dark, 0.06)}`,
+        backgroundColor: theme.palette.keyhan.headerBackground,
+        backgroundImage: 'none',
+        color: theme.palette.keyhan.headerTextColor,
+        borderBottom: `1px solid ${theme.palette.keyhan.borderColor}`,
+        boxShadow: 'none',
+        '& .MuiIconButton-root': {
+          color: theme.palette.keyhan.headerIconColor,
+          backgroundColor: theme.palette.keyhan.headerIconBackground,
+        },
       }),
     },
   },
   MuiDrawer: {
     styleOverrides: {
       paper: ({ theme }) => ({
-        ...panel(theme, 24, 0.76),
-        borderInlineEnd: `1px solid ${theme.palette.glass.hairline}`,
-        boxShadow: `0 0 44px ${alpha(theme.palette.alwaysDark.main, 0.12)}`,
+        backgroundColor: theme.palette.keyhan.sidebarBackground,
+        backgroundImage: 'none',
+        color: theme.palette.keyhan.sidebarTextColor,
+        borderInlineEnd: `1px solid ${theme.palette.keyhan.borderColor}`,
+        boxShadow: 'none',
+        '& .MuiListItemIcon-root': { color: theme.palette.keyhan.sidebarIconColor },
+        '& .MuiListItemText-primary': { color: theme.palette.keyhan.sidebarTextColor },
       }),
     },
   },
@@ -76,9 +83,12 @@ export default {
   MuiDialog: {
     styleOverrides: {
       paper: ({ theme }) => ({
-        ...panel(theme, 26, 0.82),
-        border: `1px solid ${theme.palette.glass.hairline}`,
-        borderRadius: 22,
+        ...panel(theme),
+        backgroundColor: theme.palette.keyhan.contentBackground,
+        color: theme.palette.text.primary,
+        backgroundImage: 'none',
+        border: `1px solid ${theme.palette.keyhan.borderColor}`,
+        borderRadius: 18,
         boxShadow: theme.palette.glass.shadowLarge,
         backgroundClip: 'padding-box',
       }),
@@ -87,8 +97,11 @@ export default {
   MuiMenu: {
     styleOverrides: {
       paper: ({ theme }) => ({
-        ...panel(theme, 24, 0.82),
-        border: `1px solid ${theme.palette.glass.hairline}`,
+        ...panel(theme),
+        backgroundColor: theme.palette.keyhan.dropdownBackground,
+        color: theme.palette.keyhan.dropdownTextColor,
+        backgroundImage: 'none',
+        border: `1px solid ${theme.palette.keyhan.borderColor}`,
         borderRadius: 16,
         boxShadow: theme.palette.glass.shadowLarge,
       }),
@@ -97,8 +110,11 @@ export default {
   MuiPopover: {
     styleOverrides: {
       paper: ({ theme }) => ({
-        ...panel(theme, 24, 0.82),
-        border: `1px solid ${theme.palette.glass.hairline}`,
+        ...panel(theme),
+        backgroundColor: theme.palette.keyhan.dropdownBackground,
+        color: theme.palette.keyhan.dropdownTextColor,
+        backgroundImage: 'none',
+        border: `1px solid ${theme.palette.keyhan.borderColor}`,
         borderRadius: 16,
         boxShadow: theme.palette.glass.shadowLarge,
       }),
@@ -110,7 +126,7 @@ export default {
         minWidth: 0,
         fontSize: '0.8125rem',
         borderRadius: 13,
-        backgroundColor: alpha(theme.palette.glass.base, 0.48),
+        backgroundColor: theme.palette.keyhan.surfaceAlt,
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
         boxShadow: `inset 0 1px 2px ${alpha(theme.palette.alwaysDark.main, 0.035)}`,
@@ -119,13 +135,13 @@ export default {
           borderColor: alpha(theme.palette.text.secondary, 0.24),
         },
         '&:hover': {
-          backgroundColor: alpha(theme.palette.glass.base, 0.64),
+          backgroundColor: theme.palette.keyhan.contentBackground,
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: alpha(theme.palette.primary.main, 0.48),
           },
         },
         '&.Mui-focused': {
-          backgroundColor: alpha(theme.palette.glass.base, 0.82),
+          backgroundColor: theme.palette.keyhan.contentBackground,
           boxShadow: focusRing(theme),
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: theme.palette.primary.main,
@@ -222,9 +238,8 @@ export default {
         maxWidth: '100%',
         border: `1px solid ${theme.palette.glass.hairline}`,
         borderRadius: 16,
-        backgroundColor: alpha(theme.palette.glass.base, 0.42),
-        backdropFilter: 'blur(14px) saturate(160%)',
-        WebkitBackdropFilter: 'blur(14px) saturate(160%)',
+        backgroundColor: theme.palette.keyhan.contentBackground,
+        backgroundImage: 'none',
         boxShadow: theme.palette.glass.shadow,
         scrollbarWidth: 'thin',
         scrollbarColor: `${alpha(theme.palette.primary.main, 0.32)} transparent`,
@@ -239,7 +254,7 @@ export default {
   MuiTableHead: {
     styleOverrides: {
       root: ({ theme }) => ({
-        backgroundColor: alpha(theme.palette.glass.base, 0.58),
+        backgroundColor: theme.palette.keyhan.surfaceAlt,
       }),
     },
   },
@@ -266,7 +281,7 @@ export default {
         color: theme.palette.text.secondary,
         fontWeight: 800,
         whiteSpace: 'nowrap',
-        backgroundColor: alpha(theme.palette.glass.base, 0.76),
+        backgroundColor: theme.palette.keyhan.surfaceAlt,
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
         borderBottom: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
@@ -290,6 +305,7 @@ export default {
         borderRadius: 10,
         marginInline: 5,
         fontSize: '0.8125rem',
+        color: theme.palette.keyhan.dropdownTextColor,
         '&:hover': { backgroundColor: alpha(theme.palette.primary.main, 0.09) },
         '&.Mui-selected': {
           backgroundColor: alpha(theme.palette.primary.main, 0.13),
@@ -346,7 +362,7 @@ export default {
       root: ({ theme }) => ({
         minHeight: 42,
         borderRadius: 14,
-        backgroundColor: alpha(theme.palette.glass.base, 0.34),
+        backgroundColor: theme.palette.keyhan.surfaceAlt,
       }),
       indicator: ({ theme }) => ({
         height: 3,
@@ -370,8 +386,8 @@ export default {
   MuiAccordion: {
     styleOverrides: {
       root: ({ theme }) => ({
-        ...panel(theme, 18, 0.54),
-        border: `1px solid ${theme.palette.glass.hairline}`,
+        ...panel(theme),
+        border: `1px solid ${theme.palette.keyhan.borderColor}`,
         borderRadius: '16px !important',
         boxShadow: theme.palette.glass.shadow,
         '&::before': { display: 'none' },
@@ -383,9 +399,8 @@ export default {
     styleOverrides: {
       root: ({ theme }) => ({
         borderRadius: 14,
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        border: `1px solid ${theme.palette.glass.hairline}`,
+        backgroundColor: theme.palette.keyhan.surfaceAlt,
+        border: `1px solid ${theme.palette.keyhan.borderColor}`,
       }),
       standardInfo: ({ theme }) => ({ backgroundColor: alpha(theme.palette.info.main, 0.1) }),
       standardSuccess: ({ theme }) => ({ backgroundColor: alpha(theme.palette.success.main, 0.1) }),
@@ -411,9 +426,9 @@ export default {
   MuiSnackbarContent: {
     styleOverrides: {
       root: ({ theme }) => ({
-        ...panel(theme, 20, 0.8),
+        ...panel(theme),
         color: theme.palette.text.primary,
-        border: `1px solid ${theme.palette.glass.hairline}`,
+        border: `1px solid ${theme.palette.keyhan.borderColor}`,
         borderRadius: 14,
         boxShadow: theme.palette.glass.shadowLarge,
       }),

@@ -39,7 +39,9 @@ import { sessionActions } from '../store';
 import { useAdministrator, useRestriction } from '../common/util/permissions';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
-import { PALETTES, paletteKeys, paletteChangeEvent } from '../common/theme/palettes';
+import {
+  KEYHAN_PRESETS, KEYHAN_DEFAULT_PALETTE, KEYHAN_THEME_FIELDS, KEYHAN_THEME_FIELD_GROUPS,
+} from '../common/theme/palettes';
 
 const deviceFields = [
   { id: 'name', name: 'sharedName' },
@@ -62,7 +64,9 @@ const PreferencesPage = () => {
   const readonly = useRestriction('readonly');
 
   const user = useSelector((state) => state.session.user);
-  const [attributes, setAttributes] = useState(user.attributes);
+  const [attributes, setAttributes] = useState(user.attributes || {});
+  const themeSelection = attributes.themeSelection || 'default';
+  const customThemeColors = { ...KEYHAN_DEFAULT_PALETTE, ...(attributes.themeColors || {}) };
 
   const versionApp = import.meta.env.VITE_APP_VERSION;
   const versionServer = useSelector((state) => state.session.server.version);
@@ -95,15 +99,17 @@ const PreferencesPage = () => {
   }));
 
   const handleSave = useCatch(async () => {
+    const savedAttributes = { ...attributes, themeSelection };
+    delete savedAttributes.palette;
+    delete savedAttributes.themeMode;
+    if (themeSelection !== 'custom') {
+      delete savedAttributes.themeColors;
+    }
     const response = await fetchOrThrow(`api/users/${user.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...user, attributes }),
+      body: JSON.stringify({ ...user, attributes: savedAttributes }),
     });
-    if (attributes.palette && PALETTES[attributes.palette]) {
-      localStorage.setItem('palette', attributes.palette);
-      window.dispatchEvent(new Event(paletteChangeEvent));
-    }
     dispatch(sessionActions.updateUser(await response.json()));
     navigate(-1);
   });
@@ -135,33 +141,82 @@ const PreferencesPage = () => {
                   <InputLabel>{t('settingsAppearance')}</InputLabel>
                   <Select
                     label={t('settingsAppearance')}
-                    value={
-                      Object.prototype.hasOwnProperty.call(PALETTES, attributes.palette)
-                        ? attributes.palette
-                        : 'teal'
-                    }
-                    onChange={(e) => setAttributes({ ...attributes, palette: e.target.value })}
+                    value={themeSelection}
+                    onChange={(event) => {
+                      const selection = event.target.value;
+                      setAttributes({
+                        ...attributes,
+                        themeSelection: selection,
+                        ...(selection === 'custom' && !attributes.themeColors
+                          ? { themeColors: { ...KEYHAN_DEFAULT_PALETTE } }
+                          : {}),
+                      });
+                    }}
                   >
-                    {paletteKeys.map((key) => (
+                    <MenuItem value="default">پیش‌فرض سامانه</MenuItem>
+                    {Object.entries(KEYHAN_PRESETS).map(([key, preset]) => (
                       <MenuItem key={key} value={key}>
-                        <Box
-                          component="span"
-                          sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}
-                        >
+                        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
                           <Box
+                            component="span"
                             sx={{
-                              width: 16,
-                              height: 16,
-                              borderRadius: '50%',
-                              background: `linear-gradient(135deg, ${PALETTES[key].primary.main} 50%, ${PALETTES[key].secondary.main} 50%)`,
+                              width: 34,
+                              height: 14,
+                              borderRadius: 1,
+                              background: `linear-gradient(90deg, ${preset.colors.page_background} 0 25%, ${preset.colors.content_background} 25% 50%, ${preset.colors.accent_color} 50% 75%, ${preset.colors.sidebar_background} 75% 100%)`,
+                              border: '1px solid',
+                              borderColor: 'divider',
                             }}
                           />
-                          {PALETTES[key].label}
+                          {preset.name}
                         </Box>
                       </MenuItem>
                     ))}
+                    <MenuItem value="custom">رنگ دلخواه من</MenuItem>
                   </Select>
                 </FormControl>
+                {themeSelection === 'custom' && (
+                  <Box sx={{ display: 'grid', gap: 2, mt: 1 }}>
+                    {KEYHAN_THEME_FIELD_GROUPS.map((group) => (
+                      <Box key={group.title} sx={{ display: 'grid', gap: 1 }}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                          {group.title}
+                        </Typography>
+                        <Box
+                          sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                            gap: 1.25,
+                          }}
+                        >
+                          {group.fields.map((field) => (
+                            <TextField
+                              key={field}
+                              type="color"
+                              label={KEYHAN_THEME_FIELDS[field]}
+                              value={customThemeColors[field]}
+                              onChange={(event) =>
+                                setAttributes({
+                                  ...attributes,
+                                  themeSelection: 'custom',
+                                  themeColors: {
+                                    ...customThemeColors,
+                                    [field]: event.target.value,
+                                  },
+                                })
+                              }
+                              InputLabelProps={{ shrink: true }}
+                              size="small"
+                            />
+                          ))}
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+                <Typography variant="caption" color="text.secondary">
+                  انتخاب تم و رنگ‌های دلخواه در حساب کاربری ذخیره می‌شود و روی تنظیمات سایر کاربران یا تنظیمات سرور اثری ندارد.
+                </Typography>
               </SectionCard>
               <SectionCard
                 title={

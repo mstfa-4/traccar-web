@@ -6,14 +6,12 @@ import components from './components';
 
 const fontFamily = 'Vazirmatn, Roboto, Segoe UI, Helvetica Neue, Arial, sans-serif';
 
-export default (server, paletteKey, direction, mode = 'light') =>
+export default (colors, mode, direction) =>
   useMemo(
     () =>
       createTheme({
         typography: {
           fontFamily,
-          // اندازه‌ی استاندارد و فشرده‌ی متن‌ها (requirement #1): پایه‌ی ۱۳ پیکسل
-          // برای متن بدنه، سایدبار، فیلدها و دکمه‌ها در صفحات تنظیمات و گزارش‌ها
           fontSize: 13,
           h1: { fontWeight: 700 },
           h2: { fontWeight: 700 },
@@ -28,13 +26,11 @@ export default (server, paletteKey, direction, mode = 'light') =>
           caption: { fontSize: '0.7rem' },
           button: { textTransform: 'none', fontWeight: 600, fontSize: '0.8125rem' },
         },
-        shape: {
-          borderRadius: 14,
-        },
-        palette: palette(server, paletteKey, mode),
+        shape: { borderRadius: 14 },
+        palette: palette(colors, mode),
         direction,
         dimensions,
         components,
       }),
-    [server, paletteKey, direction, mode],
+    [colors, mode, direction],
   );

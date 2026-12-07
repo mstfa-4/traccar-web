@@ -33,7 +33,7 @@ import SelectField from '../common/components/SelectField';
 import PasswordField from '../common/components/PasswordField';
 import PaletteSwitcher from '../common/components/PaletteSwitcher';
 import JalaliDateTimeField from '../common/components/JalaliDateTimeField';
-import { PALETTES, paletteChangeEvent, resolvePaletteKey } from '../common/theme/palettes';
+import { getThemeSettings } from '../common/theme/palettes';
 import TotpQrCodeButton from '../common/components/TotpQrCodeButton';
 import SettingsMenu from './components/SettingsMenu';
 import useCommonUserAttributes from '../common/attributes/useCommonUserAttributes';
@@ -74,17 +74,7 @@ const UserPage = () => {
   const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
   const [revokeToken, setRevokeToken] = useState('');
 
-  const [paletteKey, setPaletteKey] = useState(() => localStorage.getItem('palette'));
-
-  useEffect(() => {
-    const listener = () => setPaletteKey(localStorage.getItem('palette'));
-    window.addEventListener(paletteChangeEvent, listener);
-    return () => window.removeEventListener(paletteChangeEvent, listener);
-  }, []);
-
-  const resolvedPalette = resolvePaletteKey(server, paletteKey || undefined);
-  const paletteLabel =
-    resolvedPalette === 'server' ? t('serverTitle') : PALETTES[resolvedPalette]?.label;
+  const paletteLabel = getThemeSettings(item?.attributes).label;
 
   const handleDelete = useCatch(async () => {
     if (deleteEmail === currentUser.email) {
@@ -224,7 +214,7 @@ const UserPage = () => {
                 readOnly
                 endAdornment={
                   <InputAdornment position="end">
-                    <PaletteSwitcher />
+                    <PaletteSwitcher user={item} onSaved={setItem} />
                   </InputAdornment>
                 }
               />

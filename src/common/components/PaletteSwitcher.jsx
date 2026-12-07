@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { IconButton, Popover, Tooltip, Typography, Box, ButtonBase, Divider } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import PaletteIcon from '@mui/icons-material/Palette';
-import { PALETTES, paletteKeys, paletteChangeEvent } from '../theme/palettes';
+import { KEYHAN_DEFAULT_PALETTE, KEYHAN_PRESETS, getThemeSettings } from '../theme/palettes';
 import { useTranslation } from './LocalizationProvider';
 import { saveUserThemePreferences } from '../util/themePreferences';
 import { useCatch } from '../../reactHelper';
@@ -15,18 +15,13 @@ const useStyles = makeStyles()((theme) => ({
     borderRadius: '50%',
     position: 'relative',
     transition: 'transform 0.15s ease',
-    '&:hover': {
-      transform: 'scale(1.1)',
-    },
+    '&:hover': { transform: 'scale(1.1)' },
   },
   swatchSelected: {
     outline: `2px solid ${theme.palette.text.primary}`,
     outlineOffset: 3,
   },
-  swatchLabel: {
-    fontSize: '0.7rem',
-    color: theme.palette.text.secondary,
-  },
+  swatchLabel: { fontSize: '0.7rem', color: theme.palette.text.secondary, textAlign: 'center' },
   option: {
     display: 'flex',
     flexDirection: 'column',
@@ -42,54 +37,46 @@ const useStyles = makeStyles()((theme) => ({
     display: 'grid',
     gridTemplateColumns: 'repeat(4, 1fr)',
     gap: theme.spacing(1.5),
-    width: 280,
+    width: 300,
   },
-  title: {
-    fontWeight: 600,
-  },
+  title: { fontWeight: 600 },
 }));
 
-const currentPaletteKey = (user) => {
-  /*
-   * پالت اختصاصی کاربر در user.attributes.palette (meta سرور) ذخیره می‌شود
-   * و localStorage فقط کش همان دستگاه است. اگر فقط localStorage خوانده شود،
-   * کاربر روی دستگاه جدید (که کش محلی خالی دارد) به‌اشتباه «فیروزه‌ای» را
-   * انتخاب‌شده می‌بیند در حالی که پالت واقعی او چیز دیگری است.
-   */
-  const fromUser = user?.attributes?.palette;
-  if (fromUser && PALETTES[fromUser]) {
-    return fromUser;
-  }
-  const stored = localStorage.getItem('palette');
-  return stored && PALETTES[stored] ? stored : 'teal';
-};
-
-const PaletteSwitcher = ({ color = 'primary' }) => {
+const PaletteSwitcher = ({ color = 'primary', user, onSaved }) => {
   const { classes } = useStyles();
   const dispatch = useDispatch();
   const t = useTranslation();
-
-  const user = useSelector((state) => state.session.user);
-
+  const sessionUser = useSelector((state) => state.session.user);
+  const targetUser = user === undefined ? sessionUser : user;
   const [anchorEl, setAnchorEl] = useState(null);
-  const [selected, setSelected] = useState(() => currentPaletteKey(user));
+  const current = getThemeSettings(targetUser?.attributes);
 
-  useEffect(() => {
-    const listener = () => setSelected(currentPaletteKey(user));
-    window.addEventListener(paletteChangeEvent, listener);
-    return () => window.removeEventListener(paletteChangeEvent, listener);
-  }, [user]);
-
-  const applyPalette = useCatch(async (key) => {
-    await saveUserThemePreferences(dispatch, user, { palette: key });
-    setSelected(key);
+  const applyTheme = useCatch(async (selection, colors) => {
+    const updated = await saveUserThemePreferences(
+      dispatch,
+      targetUser,
+      { themeSelection: selection, ...(colors ? { themeColors: colors } : {}) },
+      { updateSession: targetUser?.id === sessionUser?.id },
+    );
+    if (updated && onSaved) {
+      onSaved(updated);
+    }
     setAnchorEl(null);
   });
+
+  const renderSwatch = (colors, selected) => (
+    <Box
+      className={`${classes.swatch} ${selected ? classes.swatchSelected : ''}`}
+      sx={{
+        background: `linear-gradient(135deg, ${colors.page_background} 0 25%, ${colors.content_background} 25% 50%, ${colors.accent_color} 50% 75%, ${colors.sidebar_background} 75% 100%)`,
+      }}
+    />
+  );
 
   return (
     <>
       <Tooltip title={t('settingsAppearance')}>
-        <IconButton color={color} edge="end" onClick={(e) => setAnchorEl(e.currentTarget)}>
+        <IconButton color={color} edge="end" disabled={!targetUser} onClick={(event) => setAnchorEl(event.currentTarget)}>
           <PaletteIcon />
         </IconButton>
       </Tooltip>
@@ -97,32 +84,31 @@ const PaletteSwitcher = ({ color = 'primary' }) => {
         open={!!anchorEl}
         anchorEl={anchorEl}
         onClose={() => setAnchorEl(null)}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'right',
-        }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
         <Box className={classes.container}>
-          <Typography className={classes.title}>{t('settingsAppearance')}</Typography>
-          <Divider style={{ gridColumn: '1 / -1' }} />
-          {paletteKeys.map((key) => {
-            const palette = PALETTES[key];
-            return (
-              <ButtonBase key={key} className={classes.option} onClick={() => applyPalette(key)}>
-                <Box
-                  className={`${classes.swatch} ${selected === key ? classes.swatchSelected : ''}`}
-                  style={{
-                    background: `linear-gradient(135deg, ${palette.primary.main} 50%, ${palette.secondary.main} 50%)`,
-                  }}
-                />
-                <Typography className={classes.swatchLabel}>{palette.label}</Typography>
-              </ButtonBase>
-            );
-          })}
+          <Typography className={classes.title} sx={{ gridColumn: '1 / -1' }}>
+            {t('settingsAppearance')}
+          </Typography>
+          <Divider sx={{ gridColumn: '1 / -1' }} />
+          <ButtonBase className={classes.option} onClick={() => applyTheme('default')}>
+            {renderSwatch(KEYHAN_DEFAULT_PALETTE, current.selection === 'default')}
+            <Typography className={classes.swatchLabel}>پیش‌فرض سامانه</Typography>
+          </ButtonBase>
+          {Object.entries(KEYHAN_PRESETS).map(([key, preset]) => (
+            <ButtonBase key={key} className={classes.option} onClick={() => applyTheme(key)}>
+              {renderSwatch(preset.colors, current.selection === key)}
+              <Typography className={classes.swatchLabel}>{preset.name}</Typography>
+            </ButtonBase>
+          ))}
+          <ButtonBase
+            className={classes.option}
+            onClick={() => applyTheme('custom', targetUser?.attributes?.themeColors || KEYHAN_DEFAULT_PALETTE)}
+          >
+            {renderSwatch(current.selection === 'custom' ? current.colors : KEYHAN_DEFAULT_PALETTE, current.selection === 'custom')}
+            <Typography className={classes.swatchLabel}>رنگ دلخواه من</Typography>
+          </ButtonBase>
         </Box>
       </Popover>
     </>

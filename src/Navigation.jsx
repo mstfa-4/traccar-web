@@ -16,6 +16,7 @@ import UpdateController from './UpdateController';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
 const PerformanceReportPage = lazy(() => import('./reports/PerformanceReportPage'));
+const DeviceDataReportPage = lazy(() => import('./reports/DeviceDataReportPage'));
 const PositionsReportPage = lazy(() => import('./reports/PositionsReportPage'));
 const ServerPage = lazy(() => import('./settings/ServerPage'));
 const UsersPage = lazy(() => import('./settings/UsersPage'));
@@ -250,6 +251,14 @@ const Navigation = () => {
               element={
                 <ReportRoute reportKey="performance">
                   <PerformanceReportPage />
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="device-data"
+              element={
+                <ReportRoute reportKey="performance">
+                  <DeviceDataReportPage />
                 </ReportRoute>
               }
             />

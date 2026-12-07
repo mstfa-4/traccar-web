@@ -23,16 +23,6 @@ export default (t) =>
         name: t('serverLogoInverted'),
         type: 'string',
       },
-      colorPrimary: {
-        name: t('serverColorPrimary'),
-        type: 'string',
-        dataType: 'color',
-      },
-      colorSecondary: {
-        name: t('serverColorSecondary'),
-        type: 'string',
-        dataType: 'color',
-      },
       disableChange: {
         name: t('serverChangeDisable'),
         type: 'boolean',

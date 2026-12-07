@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -8,10 +8,6 @@ import {
   Chip,
   Container,
   Divider,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
   TextField,
   Typography,
 } from '@mui/material';
@@ -29,13 +25,9 @@ import { sessionActions, messagesActions } from '../store';
 import { useRestriction } from '../common/util/permissions';
 import { saveUserThemePreferences } from '../common/util/themePreferences';
 import {
-  PALETTES,
-  paletteKeys,
-  themeModes,
-  paletteChangeEvent,
-  themeChangeEvent,
-  resolvePaletteKey,
-  getStoredThemeMode,
+  KEYHAN_DEFAULT_PALETTE,
+  KEYHAN_PRESETS,
+  getThemeSettings,
 } from '../common/theme/palettes';
 import { snackBarDurationShortMs } from '../common/util/duration';
 import fetchOrThrow from '../common/util/fetchOrThrow';
@@ -96,37 +88,12 @@ const AccountPage = () => {
   const t = useTranslation();
 
   const user = useSelector((state) => state.session.user);
-  const server = useSelector((state) => state.session.server);
   const readonly = useRestriction('readonly');
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  /*
-   * مقدار نمایش‌داده‌شده ابتدا از ویژگی‌های کاربر (meta سرور) خوانده می‌شود و
-   * localStorage فقط نقش کش محلی/fallback را دارد؛ در غیر این صورت روی دستگاه
-   * جدید، انتخاب واقعی کاربر درست نمایش داده نمی‌شد.
-   */
-  const [paletteState, setPaletteState] = useState(() => localStorage.getItem('palette'));
-  const [modeState, setModeState] = useState(() => getStoredThemeMode());
-
-  useEffect(() => {
-    const paletteListener = () => setPaletteState(localStorage.getItem('palette'));
-    const themeListener = () => setModeState(getStoredThemeMode());
-    window.addEventListener(paletteChangeEvent, paletteListener);
-    window.addEventListener(themeChangeEvent, themeListener);
-    return () => {
-      window.removeEventListener(paletteChangeEvent, paletteListener);
-      window.removeEventListener(themeChangeEvent, themeListener);
-    };
-  }, []);
-
-  const userPalette = user?.attributes?.palette;
-  const userMode = user?.attributes?.themeMode;
-  const effectivePaletteState = userPalette && PALETTES[userPalette] ? userPalette : paletteState;
-  const effectiveModeState = userMode === 'dark' || userMode === 'light' ? userMode : modeState;
-
-  const resolvedPalette = resolvePaletteKey(server, effectivePaletteState || undefined);
+  const selectedTheme = getThemeSettings(user?.attributes);
 
   const notify = (key) =>
     dispatch(
@@ -137,13 +104,8 @@ const AccountPage = () => {
       }),
     );
 
-  const handleSaveThemeMode = useCatch(async (value) => {
-    await saveUserThemePreferences(dispatch, user, { themeMode: value });
-    notify('accountThemeSaved');
-  });
-
-  const handleSavePalette = useCatch(async (key) => {
-    await saveUserThemePreferences(dispatch, user, { palette: key });
+  const handleSaveTheme = useCatch(async (selection) => {
+    await saveUserThemePreferences(dispatch, user, { themeSelection: selection });
     notify('accountThemeSaved');
   });
 
@@ -245,45 +207,41 @@ const AccountPage = () => {
             }
           >
             <Typography className={classes.note}>{t('accountThemeNote')}</Typography>
-            <FormControl>
-              <InputLabel>{t('themeMode')}</InputLabel>
-              <Select
-                label={t('themeMode')}
-                value={effectiveModeState}
-                onChange={(e) => handleSaveThemeMode(e.target.value)}
-              >
-                {themeModes.map((mode) => (
-                  <MenuItem key={mode} value={mode}>
-                    {t(mode === 'dark' ? 'themeModeDark' : 'themeModeLight')}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <Divider style={{ width: '100%' }} />
             <Typography variant="body2" color="textSecondary">
               {t('settingsAppearance')}
             </Typography>
             <Box className={classes.paletteGrid}>
-              {paletteKeys.map((key) => {
-                const palette = PALETTES[key];
-                return (
-                  <ButtonBase
-                    key={key}
-                    className={classes.option}
-                    onClick={() => handleSavePalette(key)}
-                  >
-                    <Box
-                      className={`${classes.swatch} ${
-                        resolvedPalette === key ? classes.swatchSelected : ''
-                      }`}
-                      style={{
-                        background: `linear-gradient(135deg, ${palette.primary.main} 50%, ${palette.secondary.main} 50%)`,
-                      }}
-                    />
-                    <Typography className={classes.swatchLabel}>{palette.label}</Typography>
-                  </ButtonBase>
-                );
-              })}
+              <ButtonBase className={classes.option} onClick={() => handleSaveTheme('default')}>
+                <Box
+                  className={`${classes.swatch} ${selectedTheme.selection === 'default' ? classes.swatchSelected : ''}`}
+                  sx={{
+                    background: `linear-gradient(135deg, ${KEYHAN_DEFAULT_PALETTE.page_background} 0 25%, ${KEYHAN_DEFAULT_PALETTE.content_background} 25% 50%, ${KEYHAN_DEFAULT_PALETTE.accent_color} 50% 75%, ${KEYHAN_DEFAULT_PALETTE.sidebar_background} 75% 100%)`,
+                  }}
+                />
+                <Typography className={classes.swatchLabel}>پیش‌فرض سامانه</Typography>
+              </ButtonBase>
+              {Object.entries(KEYHAN_PRESETS).map(([key, preset]) => (
+                <ButtonBase key={key} className={classes.option} onClick={() => handleSaveTheme(key)}>
+                  <Box
+                    className={`${classes.swatch} ${selectedTheme.selection === key ? classes.swatchSelected : ''}`}
+                    sx={{
+                      background: `linear-gradient(135deg, ${preset.colors.page_background} 0 25%, ${preset.colors.content_background} 25% 50%, ${preset.colors.accent_color} 50% 75%, ${preset.colors.sidebar_background} 75% 100%)`,
+                    }}
+                  />
+                  <Typography className={classes.swatchLabel}>{preset.name}</Typography>
+                </ButtonBase>
+              ))}
+              {selectedTheme.selection === 'custom' && (
+                <ButtonBase className={classes.option} onClick={() => handleSaveTheme('custom')}>
+                  <Box
+                    className={`${classes.swatch} ${classes.swatchSelected}`}
+                    sx={{
+                      background: `linear-gradient(135deg, ${selectedTheme.colors.page_background} 0 25%, ${selectedTheme.colors.content_background} 25% 50%, ${selectedTheme.colors.accent_color} 50% 75%, ${selectedTheme.colors.sidebar_background} 75% 100%)`,
+                    }}
+                  />
+                  <Typography className={classes.swatchLabel}>رنگ دلخواه من</Typography>
+                </ButtonBase>
+              )}
             </Box>
           </SectionCard>
           <div className={settingsClasses.buttons}>

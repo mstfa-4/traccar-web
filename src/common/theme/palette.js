@@ -1,98 +1,100 @@
-import { PALETTES as definitions, resolvePaletteKey, mixColors, alphaColor } from './palettes';
+import { alphaColor, mixColors } from './palettes';
 
-const validatedColor = (color) => (/^#([0-9A-Fa-f]{3}){1,2}$/.test(color) ? color : null);
+const getAccentText = (hex) => {
+  const value = String(hex || '#3b82f6').replace('#', '');
+  const normalized = value.length === 3 ? value.split('').map((char) => char + char).join('') : value;
+  const [r, g, b] = [0, 2, 4].map((index) => parseInt(normalized.slice(index, index + 2), 16) / 255);
+  const linear = [r, g, b].map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] > 0.179
+    ? '#17243a'
+    : '#ffffff';
+};
 
-const serverPalette = (server) => ({
-  primary: {
-    main: validatedColor(server?.attributes?.colorPrimary) || definitions.teal.primary.main,
-    light: definitions.teal.primary.light,
-    dark: definitions.teal.primary.dark,
-    contrastText: '#FFFFFF',
-  },
-  secondary: {
-    main: validatedColor(server?.attributes?.colorSecondary) || definitions.teal.secondary.main,
-    light: definitions.teal.secondary.light,
-    dark: definitions.teal.secondary.dark,
-    contrastText: '#FFFFFF',
-  },
-});
-
-/*
- * رنگ‌های پس‌زمینه، متن، جداکننده‌ها و حالت‌های تعاملی از رنگ پالت انتخابی
- * هر کاربر و حالت روشن/تیره او مشتق می‌شوند تا کل رابط کاربری (پس‌زمینه،
- * متن، آیکن‌ها، دکمه‌ها و سایدبارها) با تم انتخابی هماهنگ باشد (requirement #4).
- */
-export default (server, paletteKey, mode = 'light') => {
-  const key = resolvePaletteKey(server, paletteKey);
-  const colors = key === 'server' ? serverPalette(server) : definitions[key] || definitions.teal;
+export default (colors, mode = 'light') => {
   const dark = mode === 'dark';
-  const { primary, secondary } = colors;
-
-  const glassBase = dark ? mixColors('#0F172A', primary.dark, 0.24) : '#FFFFFF';
+  const primary = {
+    main: colors.accent_color,
+    light: mixColors(colors.accent_color, '#ffffff', dark ? 0.24 : 0.2),
+    dark: colors.accent_dark_color,
+    contrastText: getAccentText(colors.accent_color),
+  };
+  const secondary = {
+    main: colors.sidebar_icon_color,
+    light: mixColors(colors.sidebar_icon_color, '#ffffff', 0.24),
+    dark: mixColors(colors.sidebar_icon_color, '#000000', 0.2),
+    contrastText: getAccentText(colors.sidebar_icon_color),
+  };
+  const border = alphaColor(colors.border_color, 0.55);
+  const glass = colors.content_background;
 
   return {
     mode: dark ? 'dark' : 'light',
     primary,
     secondary,
     success: {
-      main: dark ? '#22C55E' : '#16A34A',
-      light: '#4ADE80',
-      dark: '#15803D',
+      main: dark ? '#4ade80' : '#16a34a',
+      light: '#4ade80',
+      dark: '#15803d',
     },
     warning: {
-      main: dark ? '#F59E0B' : '#D97706',
-      light: '#FBBF24',
-      dark: '#B45309',
+      main: dark ? '#fbbf24' : '#f59e0b',
+      light: '#fcd34d',
+      dark: '#d97706',
     },
     error: {
-      main: dark ? '#EF4444' : '#DC2626',
-      light: '#F87171',
-      dark: '#B91C1C',
+      main: dark ? '#f87171' : '#dc2626',
+      light: '#fca5a5',
+      dark: '#b91c1c',
     },
     info: {
-      main: dark ? '#38BDF8' : '#0284C7',
-      light: '#38BDF8',
-      dark: '#0369A1',
+      main: dark ? '#38bdf8' : '#0284c7',
+      light: '#7dd3fc',
+      dark: '#0369a1',
     },
-    neutral: {
-      main: dark ? mixColors('#94A3B8', secondary.light, 0.2) : '#64748B',
-    },
-    geometry: {
-      main: '#3BB2D0',
-    },
-    alwaysDark: {
-      main: '#0F172A',
-    },
+    neutral: { main: colors.text_muted_color },
+    geometry: { main: '#3bb2d0' },
+    alwaysDark: { main: '#0f172a' },
     background: {
-      default: dark
-        ? mixColors('#0B1220', primary.dark, 0.24)
-        : mixColors('#EEF2F8', primary.light, 0.12),
-      paper: dark
-        ? alphaColor(mixColors('#101828', primary.dark, 0.22), 0.62)
-        : 'rgba(255, 255, 255, 0.62)',
+      default: colors.page_background,
+      paper: glass,
     },
-    // رنگ پایه پنل‌های شیشه‌ای (کاغذها، سایدبارها، منوها و ...) برای استفاده در components.js
-    glass: {
-      base: glassBase,
-      hairline: dark ? 'rgba(255, 255, 255, 0.12)' : alphaColor('#FFFFFF', 0.65),
-      shadow: dark ? '0 8px 32px rgba(0, 0, 0, 0.35)' : '0 8px 32px rgba(15, 23, 42, 0.08)',
-      shadowLarge: dark ? '0 24px 60px rgba(0, 0, 0, 0.5)' : '0 24px 60px rgba(15, 23, 42, 0.16)',
-    },
-    divider: dark
-      ? alphaColor(mixColors('#94A3B8', secondary.light, 0.25), 0.22)
-      : alphaColor(mixColors('#64748B', primary.dark, 0.35), 0.28),
     text: {
-      primary: dark
-        ? mixColors('#F1F5F9', primary.light, 0.12)
-        : mixColors('#0F172A', primary.dark, 0.22),
-      secondary: dark
-        ? mixColors('#CBD5E1', primary.light, 0.18)
-        : mixColors('#475569', primary.dark, 0.18),
-      disabled: dark ? '#64748B' : '#94A3B8',
+      primary: colors.text_color,
+      secondary: colors.text_muted_color,
+      disabled: alphaColor(colors.text_muted_color, 0.62),
+    },
+    divider: colors.border_color,
+    glass: {
+      base: glass,
+      hairline: border,
+      shadow: dark ? '0 12px 32px rgba(0,0,0,.32)' : '0 12px 32px rgba(31,51,83,.10)',
+      shadowLarge: dark ? '0 24px 60px rgba(0,0,0,.48)' : '0 24px 60px rgba(31,51,83,.15)',
     },
     action: {
-      hover: dark ? alphaColor(primary.light, 0.12) : 'rgba(255, 255, 255, 0.5)',
-      selected: dark ? alphaColor(primary.main, 0.28) : alphaColor(primary.main, 0.08),
+      hover: alphaColor(colors.accent_color, dark ? 0.14 : 0.08),
+      selected: alphaColor(colors.accent_color, 0.13),
+      disabled: alphaColor(colors.text_muted_color, 0.35),
+    },
+    keyhan: {
+      pageBackground: colors.page_background,
+      contentBackground: colors.content_background,
+      surfaceAlt: colors.surface_alt,
+      textColor: colors.text_color,
+      mutedColor: colors.text_muted_color,
+      borderColor: colors.border_color,
+      accentColor: colors.accent_color,
+      accentDarkColor: colors.accent_dark_color,
+      sidebarBackground: colors.sidebar_background,
+      sidebarTextColor: colors.sidebar_text_color,
+      sidebarIconColor: colors.sidebar_icon_color,
+      headerBackground: colors.header_background,
+      headerTextColor: colors.header_text_color,
+      headerIconColor: colors.header_icon_color,
+      headerIconBackground: colors.header_icon_background,
+      dropdownBackground: colors.dropdown_background,
+      dropdownTextColor: colors.dropdown_text_color,
     },
   };
 };

@@ -8,6 +8,7 @@ import PlaceIcon from '@mui/icons-material/Place';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import SpeedIcon from '@mui/icons-material/Speed';
+import StorageIcon from '@mui/icons-material/Storage';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import RouteIcon from '@mui/icons-material/Route';
 import EventRepeatIcon from '@mui/icons-material/EventRepeat';
@@ -49,7 +50,7 @@ const ReportsMenu = () => {
       return path;
     }
     const params = new URLSearchParams();
-    if (path === '/reports/chart' || path === '/reports/route' || path === '/replay') {
+    if (path === '/reports/chart' || path === '/reports/route' || path === '/reports/device-data' || path === '/replay') {
       const firstDeviceId = deviceIds.find((deviceId) => deviceId !== 'all');
       if (firstDeviceId != null) {
         params.append('deviceId', firstDeviceId);
@@ -79,6 +80,14 @@ const ReportsMenu = () => {
             link={buildLink('/reports/performance')}
             icon={<SpeedIcon />}
             selected={location.pathname === '/reports/performance'}
+          />
+        )}
+        {!performanceDisabled && (
+          <MenuItem
+            title={t('reportDeviceData')}
+            link={buildLink('/reports/device-data')}
+            icon={<StorageIcon />}
+            selected={location.pathname === '/reports/device-data'}
           />
         )}
         {!eventsDisabled && (

@@ -1,29 +1,22 @@
 import { sessionActions } from '../../store';
-import { storePaletteLocally, storeThemeModeLocally } from '../theme/palettes';
 import fetchOrThrow from './fetchOrThrow';
 
-/*
- * ذخیره تنظیمات ظاهری (پالت رنگی و تم روشن/تیره) به‌صورت اختصاصی برای هر کاربر.
- * مقادیر در attributes همان کاربر (user meta) ذخیره می‌شوند تا برای سایر
- * کاربران اعمال نشود (requirement #3) و همزمان روی همین دستگاه هم اعمال
- * می‌شوند تا تغییر بلافاصله دیده شود.
- */
-export const saveUserThemePreferences = async (dispatch, user, { palette, themeMode }) => {
-  if (palette) {
-    storePaletteLocally(palette);
-  }
-  if (themeMode) {
-    storeThemeModeLocally(themeMode);
-  }
-  if (!user || user.readonly) {
+/* ذخیره ظاهر انتخاب‌شده در ویژگی‌های همان کاربر؛ تنظیمات ظاهری برای حساب فقط‌خواندنی نیز مجاز است. */
+export const saveUserThemePreferences = async (dispatch, user, { themeSelection, themeColors }, { updateSession = true } = {}) => {
+  if (!user) {
     return null;
   }
-  const attributes = { ...user.attributes };
-  if (palette) {
-    attributes.palette = palette;
+  const attributes = { ...(user.attributes || {}) };
+  delete attributes.palette;
+  delete attributes.themeMode;
+  if (themeSelection) {
+    attributes.themeSelection = themeSelection;
+    if (themeSelection !== 'custom') {
+      delete attributes.themeColors;
+    }
   }
-  if (themeMode) {
-    attributes.themeMode = themeMode;
+  if (themeColors && themeSelection === 'custom') {
+    attributes.themeColors = themeColors;
   }
   const response = await fetchOrThrow(`api/users/${user.id}`, {
     method: 'PUT',
@@ -31,6 +24,8 @@ export const saveUserThemePreferences = async (dispatch, user, { palette, themeM
     body: JSON.stringify({ ...user, attributes }),
   });
   const updated = await response.json();
-  dispatch(sessionActions.updateUser(updated));
+  if (updateSession && dispatch) {
+    dispatch(sessionActions.updateUser(updated));
+  }
   return updated;
 };

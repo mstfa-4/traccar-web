@@ -25,11 +25,13 @@ const useStyles = makeStyles()((theme) => ({
   },
   sidebar: {
     pointerEvents: 'none',
+    backgroundColor: theme.palette.keyhan.sidebarBackground,
+    color: theme.palette.keyhan.sidebarTextColor,
     display: 'flex',
     flexDirection: 'column',
     opacity: 1,
     visibility: 'visible',
-    transform: 'scale(1)',
+    transform: 'none',
     transition: 'opacity 300ms ease, transform 300ms ease, visibility 0s linear 0s',
     [theme.breakpoints.up('md')]: {
       position: 'fixed',
@@ -104,6 +106,13 @@ const useStyles = makeStyles()((theme) => ({
   header: {
     pointerEvents: 'auto',
     zIndex: 6,
+    backgroundColor: theme.palette.keyhan.headerBackground,
+    color: theme.palette.keyhan.headerTextColor,
+    borderColor: theme.palette.keyhan.borderColor,
+    '& .MuiIconButton-root': {
+      color: theme.palette.keyhan.headerIconColor,
+      backgroundColor: theme.palette.keyhan.headerIconBackground,
+    },
   },
   footer: {
     pointerEvents: 'auto',
@@ -120,6 +129,8 @@ const useStyles = makeStyles()((theme) => ({
   },
   contentList: {
     pointerEvents: 'auto',
+    backgroundColor: theme.palette.keyhan.contentBackground,
+    color: theme.palette.keyhan.textColor,
     gridArea: '1 / 1',
     zIndex: 4,
     display: 'flex',
