@@ -114,30 +114,41 @@ const useStyles = makeStyles()((theme) => ({
     flexDirection: 'column',
     // The bottom navigation is fixed-position; reserve its height so it never
     // overlays the table or device detail panel.
-    paddingBottom: 'calc(52px + env(safe-area-inset-bottom, 0px))',
+    paddingBottom: 'calc(78px + env(safe-area-inset-bottom, 0px))',
   },
   header: {
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(0.75),
-    padding: theme.spacing(0.6, 1),
+    gap: theme.spacing(1),
+    margin: theme.spacing(1, 1, 0),
+    padding: theme.spacing(1.1, 1.5),
     flexWrap: 'wrap',
     flex: '0 0 auto',
+    borderRadius: 18,
+    border: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
+    background: `linear-gradient(125deg, ${alpha(theme.palette.primary.main, 0.13)}, ${alpha(theme.palette.background.paper, 0.96)} 56%, ${alpha(theme.palette.secondary.main, 0.07)})`,
+    boxShadow: `0 8px 26px ${alpha(theme.palette.primary.main, 0.08)}, 0 2px 8px rgba(15, 23, 42, 0.04)`,
     '& .MuiInputBase-root': {
-      minHeight: 34,
+      minHeight: 40,
+      borderRadius: 12,
+      backgroundColor: alpha(theme.palette.background.paper, 0.76),
     },
     '& .MuiInputBase-input': {
-      fontSize: '0.76rem',
+      fontSize: '0.82rem',
     },
     [theme.breakpoints.down('sm')]: {
       gap: theme.spacing(0.5),
-      padding: theme.spacing(0.5, 0.75),
+      margin: theme.spacing(0.65, 0.65, 0),
+      padding: theme.spacing(0.8, 0.9),
+      borderRadius: 15,
     },
   },
   title: {
-    fontWeight: 700,
-    fontSize: '0.9rem',
-    marginInlineEnd: theme.spacing(0.35),
+    fontWeight: 900,
+    fontSize: '1.04rem',
+    letterSpacing: '-0.02em',
+    color: theme.palette.text.primary,
+    marginInlineEnd: theme.spacing(0.5),
     whiteSpace: 'nowrap',
   },
   searchField: {
@@ -145,7 +156,7 @@ const useStyles = makeStyles()((theme) => ({
     flex: '1 1 190px',
     maxWidth: 420,
     '& .MuiInputBase-input': {
-      fontSize: '0.76rem',
+      fontSize: '0.82rem',
     },
     [theme.breakpoints.down('sm')]: {
       minWidth: 110,
@@ -158,7 +169,7 @@ const useStyles = makeStyles()((theme) => ({
     maxWidth: 180,
     flex: '0 1 145px',
     '& .MuiInputBase-input': {
-      fontSize: '0.74rem',
+      fontSize: '0.8rem',
     },
     [theme.breakpoints.down('sm')]: {
       minWidth: 0,
@@ -172,9 +183,9 @@ const useStyles = makeStyles()((theme) => ({
     flexWrap: 'nowrap',
     alignItems: 'center',
     gap: theme.spacing(0.5),
-    minHeight: 30,
+    minHeight: 36,
     flex: '0 0 auto',
-    padding: theme.spacing(0.25, 1),
+    padding: theme.spacing(0.35, 1.25),
     overflowX: 'auto',
     overflowY: 'hidden',
     scrollbarWidth: 'none',
@@ -182,12 +193,16 @@ const useStyles = makeStyles()((theme) => ({
       display: 'none',
     },
     '& .MuiChip-root': {
-      height: 23,
+      height: 27,
       flexShrink: 0,
-      fontSize: '0.68rem',
+      fontSize: '0.73rem',
+      fontWeight: 700,
+      borderRadius: 999,
+      border: `1px solid ${theme.palette.glass.hairline}`,
+      backgroundColor: alpha(theme.palette.background.paper, 0.58),
     },
     '& .MuiChip-label': {
-      px: 0.75,
+      px: 1,
     },
     '& .MuiChip-icon': {
       width: 7,
@@ -205,7 +220,7 @@ const useStyles = makeStyles()((theme) => ({
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)',
     alignItems: 'stretch',
-    gap: theme.spacing(1),
+    gap: theme.spacing(1.25),
     flex: '1 1 0',
     minHeight: 0,
     minWidth: 0,
@@ -245,13 +260,13 @@ const useStyles = makeStyles()((theme) => ({
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
-    borderRadius: 18,
+    borderRadius: 22,
     backgroundImage: 'none',
     backgroundColor: alpha(theme.palette.glass.base, 0.55),
     backdropFilter: 'blur(18px) saturate(180%)',
     WebkitBackdropFilter: 'blur(18px) saturate(180%)',
     border: `1px solid ${theme.palette.glass.hairline}`,
-    boxShadow: '0 4px 18px rgba(15, 23, 42, 0.06)',
+    boxShadow: `0 12px 30px ${alpha(theme.palette.primary.main, 0.07)}, 0 3px 12px rgba(15, 23, 42, 0.045)`,
     overflow: 'hidden',
   },
   tableScroll: {
@@ -265,19 +280,19 @@ const useStyles = makeStyles()((theme) => ({
     fontWeight: 700,
     whiteSpace: 'normal',
     color: theme.palette.text.secondary,
-    fontSize: '0.67rem',
-    padding: theme.spacing(0.45, 0.65),
-    lineHeight: 1.25,
+    fontSize: '0.74rem',
+    padding: theme.spacing(0.7, 0.85),
+    lineHeight: 1.4,
   },
   bodyCell: {
-    fontSize: '0.68rem',
+    fontSize: '0.74rem',
     whiteSpace: 'normal',
     overflowWrap: 'anywhere',
     wordBreak: 'break-word',
-    paddingTop: theme.spacing(0.35),
-    paddingBottom: theme.spacing(0.35),
-    paddingInline: theme.spacing(0.6),
-    lineHeight: 1.35,
+    paddingTop: theme.spacing(0.55),
+    paddingBottom: theme.spacing(0.55),
+    paddingInline: theme.spacing(0.75),
+    lineHeight: 1.45,
   },
   rowNumberCell: {
     color: theme.palette.text.secondary,
@@ -329,10 +344,10 @@ const useStyles = makeStyles()((theme) => ({
   },
   subtitle: {
     color: theme.palette.text.secondary,
-    fontSize: '0.68rem',
+    fontSize: '0.75rem',
     whiteSpace: 'nowrap',
     [theme.breakpoints.down('sm')]: {
-      fontSize: '0.63rem',
+      fontSize: '0.7rem',
     },
   },
   /*
@@ -342,25 +357,26 @@ const useStyles = makeStyles()((theme) => ({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(0.75),
-    padding: theme.spacing(0.6, 1),
+    padding: theme.spacing(1.15, 1.35),
     flex: '0 0 auto',
     borderBottom: `1px solid ${theme.palette.glass.hairline}`,
-    backgroundColor: alpha(theme.palette.glass.base, 0.45),
+    background: `linear-gradient(120deg, ${alpha(theme.palette.primary.main, 0.11)}, ${alpha(theme.palette.glass.base, 0.74)})`,
   },
   panelTitleIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
+    width: 38,
+    height: 38,
+    borderRadius: 13,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: alpha(theme.palette.primary.main, 0.1),
+    background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.2)}, ${alpha(theme.palette.primary.main, 0.08)})`,
     color: theme.palette.primary.main,
+    boxShadow: `inset 0 0 0 1px ${alpha(theme.palette.primary.main, 0.12)}`,
     flexShrink: 0,
   },
   panelTitle: {
     fontWeight: 700,
-    fontSize: '0.86rem',
+    fontSize: '1rem',
     lineHeight: 1.25,
   },
   panelBody: {
@@ -368,58 +384,59 @@ const useStyles = makeStyles()((theme) => ({
     overflow: 'auto',
     overscrollBehavior: 'contain',
     minHeight: 0,
-    padding: theme.spacing(0.55, 0.75, 0.75),
+    padding: theme.spacing(1, 1.1, 1.25),
   },
   specSection: {
-    padding: theme.spacing(0.7),
-    marginBottom: theme.spacing(0.65),
-    borderRadius: 12,
-    border: `1px solid ${theme.palette.glass.hairline}`,
-    backgroundColor: alpha(theme.palette.glass.base, 0.36),
+    padding: theme.spacing(1.05),
+    marginBottom: theme.spacing(0.9),
+    borderRadius: 16,
+    border: `1px solid ${alpha(theme.palette.primary.main, 0.14)}`,
+    background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.055)}, ${alpha(theme.palette.glass.base, 0.56)})`,
+    boxShadow: `inset 0 1px 0 ${alpha('#FFFFFF', 0.28)}`,
   },
   sectionTitle: {
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(0.5),
-    margin: theme.spacing(0, 0, 0.55),
-    color: theme.palette.text.secondary,
-    fontSize: '0.72rem',
+    margin: theme.spacing(0, 0, 0.8),
+    color: theme.palette.primary.main,
+    fontSize: '0.82rem',
     fontWeight: 800,
     letterSpacing: '0.01em',
   },
   specGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
-    gap: theme.spacing(0.55),
+    gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+    gap: theme.spacing(0.75),
   },
   specRow: {
     display: 'grid',
-    gridTemplateColumns: '28px minmax(0, 1fr)',
+    gridTemplateColumns: '34px minmax(0, 1fr)',
     gridTemplateRows: 'auto auto',
     alignItems: 'center',
     columnGap: theme.spacing(0.65),
     rowGap: theme.spacing(0.35),
-    minHeight: 68,
-    padding: theme.spacing(0.65),
-    borderRadius: 10,
-    border: `1px solid ${theme.palette.glass.hairline}`,
-    backgroundColor: alpha(theme.palette.background.paper, 0.72),
-    boxShadow: '0 4px 14px rgba(15, 23, 42, 0.035)',
+    minHeight: 78,
+    padding: theme.spacing(0.9),
+    borderRadius: 14,
+    border: `1px solid ${alpha(theme.palette.primary.main, 0.13)}`,
+    background: `linear-gradient(145deg, ${alpha(theme.palette.background.paper, 0.94)}, ${alpha(theme.palette.primary.main, 0.045)})`,
+    boxShadow: `0 7px 18px ${alpha(theme.palette.primary.main, 0.055)}, inset 0 1px 0 ${alpha('#FFFFFF', 0.32)}`,
     transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease',
     '&:hover': {
       transform: 'translateY(-2px)',
       borderColor: alpha(theme.palette.primary.main, 0.3),
-      boxShadow: '0 9px 22px rgba(15, 23, 42, 0.08)',
+      boxShadow: `0 12px 25px ${alpha(theme.palette.primary.main, 0.13)}, inset 0 1px 0 ${alpha('#FFFFFF', 0.36)}`,
     },
   },
   specIconWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: alpha(theme.palette.primary.main, 0.08),
+    background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.18)}, ${alpha(theme.palette.primary.main, 0.07)})`,
     color: theme.palette.primary.main,
     flexShrink: 0,
     '&.success': {
@@ -441,16 +458,16 @@ const useStyles = makeStyles()((theme) => ({
   },
   specLabel: {
     color: theme.palette.text.secondary,
-    fontSize: '0.66rem',
-    fontWeight: 600,
+    fontSize: '0.73rem',
+    fontWeight: 700,
     minWidth: 0,
     lineHeight: 1.4,
   },
   specValue: {
     gridColumn: '1 / -1',
     fontWeight: 800,
-    fontSize: '0.78rem',
-    lineHeight: 1.35,
+    fontSize: '0.88rem',
+    lineHeight: 1.5,
     textAlign: 'start',
     overflowWrap: 'anywhere',
     whiteSpace: 'pre-line',
@@ -1093,7 +1110,7 @@ const DashboardPage = () => {
       className={classes.root}
       style={features.disableTabs ? { paddingBottom: 0 } : undefined}
     >
-      <Paper square elevation={3} className={classes.header}>
+      <Paper elevation={0} className={classes.header}>
         <Typography className={classes.title}>{t('dashboardTitle')}</Typography>
         <Typography className={classes.subtitle}>
           {t('dashboardDeviceCount')} {pagination.total}
@@ -1169,7 +1186,7 @@ const DashboardPage = () => {
         })}
       </Box>
       <Box className={classes.contentRow}>
-        <Paper square elevation={3} className={`${classes.tableSide} ${classes.glassCard}`}>
+        <Paper elevation={0} className={`${classes.tableSide} ${classes.glassCard}`}>
           <Box className={classes.tableScroll}>
             <Table size="small" stickyHeader>
               <TableHead>
@@ -1280,7 +1297,7 @@ const DashboardPage = () => {
               </TableBody>
             </Table>
           </Box>
-          <Paper square elevation={3}>
+          <Paper elevation={0} sx={{ borderRadius: '0 0 20px 20px', overflow: 'hidden' }}>
             <Table size="small">
               <tfoot>
                 <PaginationFooterRow
@@ -1296,7 +1313,7 @@ const DashboardPage = () => {
             </Table>
           </Paper>
         </Paper>
-        <Paper square elevation={3} className={`${classes.panelSide} ${classes.glassCard}`}>
+        <Paper elevation={0} className={`${classes.panelSide} ${classes.glassCard}`}>
           {device ? (
             <>
               <Box className={classes.panelHeader}>

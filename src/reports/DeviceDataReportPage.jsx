@@ -148,6 +148,30 @@ const parseBatteryPercentage = (rawValue) => {
     : null;
 };
 
+const sanitizeFilenamePart = (value) =>
+  String(value || '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const formatFilenameDate = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return 'unknown-date';
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const dateParts = Object.fromEntries(parts.map(({ type, value: part }) => [type, part]));
+    return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+};
+
 const getBatteryLevel = (position) => {
   const attributes = position.attributes || {};
   const candidates = [
@@ -171,6 +195,55 @@ const getBatteryMissingTitle = (position) => {
   return 'در این بسته اطلاعات درصد شارژ باتری GPS دریافت نشده است؛ خط تیره به معنی صفر درصد نیست.';
 };
 
+/*
+ * بعضی ردیاب‌ها چند بسته با fixTime یکسان می‌فرستند؛ در این حالت serverTime
+ * جلو می‌رود اما موقعیت GPS عوض نشده است. برای گزارشِ موقعیت، آخرین بسته‌ی
+ * دریافتی هر fixTime نگه داشته می‌شود و attributeهای قبلیِ ارسال‌نشده حفظ
+ * می‌شوند تا بسته‌های telemetry ناقص باعث خالی‌شدن ستون‌ها نشوند.
+ */
+const collapseDuplicateFixTimes = (positions) => {
+  const grouped = new Map();
+  const withoutFixTime = [];
+
+  positions.forEach((position) => {
+    const fixTimestamp = position.fixTime ? new Date(position.fixTime).getTime() : NaN;
+    if (!Number.isFinite(fixTimestamp)) {
+      withoutFixTime.push(position);
+      return;
+    }
+
+    const key = `${position.deviceId}:${fixTimestamp}`;
+    const previous = grouped.get(key);
+    if (!previous) {
+      grouped.set(key, position);
+      return;
+    }
+
+    const previousReceived = previous.serverTime ? new Date(previous.serverTime).getTime() : 0;
+    const currentReceived = position.serverTime ? new Date(position.serverTime).getTime() : 0;
+    const latest = currentReceived >= previousReceived ? position : previous;
+    const earlier = latest === position ? previous : position;
+    const merged = { ...earlier, ...latest };
+
+    // Keep the most recent known GPS values if a later status-only packet omits them.
+    ['latitude', 'longitude', 'speed', 'course', 'altitude', 'accuracy', 'valid', 'deviceTime'].forEach(
+      (field) => {
+        if (merged[field] == null) {
+          merged[field] = earlier[field];
+        }
+      },
+    );
+    merged.attributes = { ...(earlier.attributes || {}), ...(latest.attributes || {}) };
+    grouped.set(key, merged);
+  });
+
+  return [...grouped.values(), ...withoutFixTime].sort((left, right) => {
+    const leftTime = new Date(left.fixTime || left.serverTime || 0).getTime();
+    const rightTime = new Date(right.fixTime || right.serverTime || 0).getTime();
+    return leftTime - rightTime;
+  });
+};
+
 const DeviceDataReportPage = () => {
   const { classes } = useReportStyles();
   const t = useTranslation();
@@ -183,11 +256,13 @@ const DeviceDataReportPage = () => {
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [exportRange, setExportRange] = useState(null);
   const pagination = useTablePagination(items, { storageKey: 'deviceDataReportPageSize' });
 
   const onShow = useCatchCallback(async ({ deviceIds, from, to }) => {
     if (!deviceIds.length) {
       setItems([]);
+      setExportRange(null);
       return;
     }
     const query = new URLSearchParams({
@@ -202,7 +277,8 @@ const DeviceDataReportPage = () => {
         headers: { Accept: 'application/json' },
       });
       const data = await response.json();
-      setItems(Array.isArray(data) ? data : []);
+      setItems(Array.isArray(data) ? collapseDuplicateFixTimes(data) : []);
+      setExportRange({ deviceId: deviceIds[0], from, to });
     } finally {
       setLoading(false);
     }
@@ -263,7 +339,12 @@ const DeviceDataReportPage = () => {
       return row;
     });
     const title = t('reportDeviceData');
-    await exportExcel(title, 'device-data.xlsx', new Map([[title, rows]]), theme);
+    const selectedDevice = exportRange?.deviceId != null ? devices[exportRange.deviceId] : null;
+    const deviceName = sanitizeFilenamePart(selectedDevice?.name || displayValue(items[0], 'deviceName'));
+    const fromDate = formatFilenameDate(exportRange?.from);
+    const toDate = formatFilenameDate(exportRange?.to);
+    const fileName = `${deviceName || 'device'} - ${fromDate} - ${toDate}.xlsx`;
+    await exportExcel(title, fileName, new Map([[title, rows]]), theme);
   });
 
   const renderCell = (position, key) => {

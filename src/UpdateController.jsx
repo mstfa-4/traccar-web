@@ -1,4 +1,5 @@
 import { Alert, Button, Snackbar } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Workbox } from 'workbox-window';
@@ -6,6 +7,7 @@ import { useTranslation } from './common/components/LocalizationProvider';
 
 const UpdateController = () => {
   const t = useTranslation();
+  const theme = useTheme();
   const updateInterval = useSelector(
     (state) => state.session.server?.attributes?.serviceWorkerUpdateInterval || 3600000,
   );
@@ -148,13 +150,29 @@ const UpdateController = () => {
       <Alert
         elevation={6}
         severity="info"
-        variant="filled"
+        variant="standard"
         onClick={handleUpdate}
         sx={{
           width: '100%',
           cursor: updating ? 'wait' : 'pointer',
           alignItems: 'center',
-          '& .MuiAlert-message': { flex: 1 },
+          color: theme.palette.text.primary,
+          background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.18)}, ${alpha(theme.palette.background.paper, 0.98)})`,
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
+          borderRadius: 3,
+          boxShadow: `0 14px 36px ${alpha(theme.palette.primary.main, 0.16)}, 0 4px 12px rgba(15, 23, 42, 0.08)`,
+          backdropFilter: 'blur(18px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(18px) saturate(160%)',
+          '& .MuiAlert-icon': {
+            color: theme.palette.primary.main,
+            alignItems: 'center',
+          },
+          '& .MuiAlert-message': {
+            flex: 1,
+            color: theme.palette.text.primary,
+            fontWeight: 700,
+            lineHeight: 1.65,
+          },
         }}
         action={
           <Button
@@ -166,7 +184,14 @@ const UpdateController = () => {
               event.stopPropagation();
               handleUpdate();
             }}
-            sx={{ whiteSpace: 'nowrap', borderColor: 'currentColor' }}
+            sx={{
+              whiteSpace: 'nowrap',
+              borderRadius: 2,
+              borderColor: theme.palette.primary.main,
+              color: theme.palette.primary.contrastText,
+              backgroundColor: theme.palette.primary.main,
+              '&:hover': { backgroundColor: theme.palette.primary.dark },
+            }}
           >
             {updating ? t('settingsUpdating') : t('settingsUpdateNow')}
           </Button>

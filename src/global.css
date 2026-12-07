@@ -94,6 +94,9 @@ canvas {
 
 .MuiBottomNavigation-root {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
 }
 
 .MuiBottomNavigationAction-root {

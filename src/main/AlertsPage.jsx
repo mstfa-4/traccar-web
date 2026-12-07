@@ -17,6 +17,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
@@ -36,57 +37,123 @@ const useStyles = makeStyles()((theme) => ({
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
+    paddingBottom: 'calc(78px + env(safe-area-inset-bottom, 0px))',
+    background: `linear-gradient(180deg, ${alpha(theme.palette.primary.main, 0.055)}, transparent 280px)`,
   },
   header: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.spacing(1),
-    padding: theme.spacing(1, 1.5),
+    margin: theme.spacing(1.25, 1.5, 0),
+    padding: theme.spacing(1.35, 1.75),
     flexWrap: 'wrap',
+    borderRadius: 18,
+    border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
+    background: `linear-gradient(125deg, ${alpha(theme.palette.primary.main, 0.14)}, ${alpha(theme.palette.background.paper, 0.96)} 64%, ${alpha(theme.palette.secondary.main, 0.06)})`,
+    boxShadow: `0 9px 28px ${alpha(theme.palette.primary.main, 0.08)}, 0 2px 8px rgba(15, 23, 42, 0.04)`,
   },
   title: {
-    fontWeight: 600,
-    fontSize: '1.05rem',
+    fontWeight: 900,
+    fontSize: '1.12rem',
+    letterSpacing: '-0.02em',
+    color: theme.palette.text.primary,
   },
   scroll: {
     flex: 1,
     overflow: 'auto',
     minHeight: 0,
+    overscrollBehavior: 'contain',
   },
   list: {
-    maxWidth: 960,
+    maxWidth: 1080,
     width: '100%',
     margin: '0 auto',
-    padding: theme.spacing(1),
+    padding: theme.spacing(1.5, 1.75, 2.5),
   },
   alertItem: {
-    borderRadius: theme.shape.borderRadius,
-    marginBottom: theme.spacing(1),
-    border: `1px solid ${theme.palette.divider}`,
+    position: 'relative',
+    borderRadius: 18,
+    marginBottom: theme.spacing(1.25),
+    border: `1px solid ${alpha(theme.palette.primary.main, 0.15)}`,
     display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    padding: theme.spacing(1),
+    alignItems: 'flex-start',
+    gap: theme.spacing(1.25),
+    padding: theme.spacing(1.5),
     flexWrap: 'wrap',
+    background: `linear-gradient(140deg, ${alpha(theme.palette.background.paper, 0.96)}, ${alpha(theme.palette.primary.main, 0.045)})`,
+    boxShadow: `0 7px 22px ${alpha(theme.palette.primary.main, 0.055)}, inset 0 1px 0 ${alpha('#FFFFFF', 0.3)}`,
+    transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
+    '&:hover': {
+      transform: 'translateY(-2px)',
+      borderColor: alpha(theme.palette.primary.main, 0.32),
+      boxShadow: `0 12px 28px ${alpha(theme.palette.primary.main, 0.1)}`,
+    },
+    '& .MuiListItemAvatar-root': {
+      minWidth: 42,
+      marginTop: 1,
+    },
+  },
+  unreadAlert: {
+    borderInlineStart: `4px solid ${theme.palette.error.main}`,
+  },
+  readAlert: {
+    opacity: 0.92,
+  },
+  alertIcon: {
+    width: 40,
+    height: 40,
+    color: theme.palette.primary.main,
+    background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.17)}, ${alpha(theme.palette.primary.main, 0.07)})`,
+    border: `1px solid ${alpha(theme.palette.primary.main, 0.13)}`,
+    '&:hover': {
+      backgroundColor: alpha(theme.palette.primary.main, 0.18),
+    },
   },
   alertTitle: {
-    fontWeight: 600,
-    fontSize: '0.9rem',
+    fontWeight: 850,
+    fontSize: '0.95rem',
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(0.5),
+    gap: theme.spacing(0.75),
+    flexWrap: 'wrap',
+    color: theme.palette.text.primary,
+    marginBottom: theme.spacing(0.55),
+  },
+  alertText: {
+    minWidth: 180,
+    margin: 0,
+    '& .MuiListItemText-secondary': {
+      marginTop: theme.spacing(0.2),
+    },
+  },
+  deviceChip: {
+    maxWidth: '100%',
+    height: 25,
+    borderRadius: 999,
+    color: theme.palette.primary.main,
+    border: `1px solid ${alpha(theme.palette.primary.main, 0.22)}`,
+    backgroundColor: alpha(theme.palette.primary.main, 0.09),
+    fontWeight: 800,
+    '& .MuiChip-label': {
+      px: 1.1,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    },
   },
   alertBody: {
-    color: theme.palette.text.secondary,
-    fontSize: '0.8rem',
+    color: theme.palette.text.primary,
+    fontSize: '0.84rem',
+    lineHeight: 1.8,
     whiteSpace: 'normal',
     overflowWrap: 'anywhere',
   },
   meta: {
     color: theme.palette.text.secondary,
-    fontSize: '0.72rem',
+    fontSize: '0.75rem',
+    lineHeight: 1.7,
     fontVariantNumeric: 'tabular-nums',
+    marginTop: theme.spacing(0.45),
   },
   imei: {
     direction: 'ltr',
@@ -94,16 +161,22 @@ const useStyles = makeStyles()((theme) => ({
     fontVariantNumeric: 'tabular-nums',
   },
   unreadDot: {
-    width: 9,
-    height: 9,
+    width: 8,
+    height: 8,
     borderRadius: '50%',
     backgroundColor: theme.palette.error.main,
     flexShrink: 0,
+    boxShadow: `0 0 0 4px ${alpha(theme.palette.error.main, 0.12)}`,
   },
   empty: {
     color: theme.palette.text.secondary,
     textAlign: 'center',
-    padding: theme.spacing(4),
+    padding: theme.spacing(5, 2),
+    marginTop: theme.spacing(1),
+    borderRadius: 18,
+    border: `1px dashed ${alpha(theme.palette.primary.main, 0.25)}`,
+    background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.055)}, ${alpha(theme.palette.background.paper, 0.76)})`,
+    fontWeight: 700,
   },
 }));
 
@@ -214,10 +287,18 @@ const AlertsPage = () => {
     const created = alert.creationTime ? formatTime(alert.creationTime, 'minutes') : '';
     const readTime = alert.readTime ? formatTime(alert.readTime, 'minutes') : '';
     return (
-      <ListItem key={alert.id} disablePadding className={classes.alertItem}>
+      <ListItem
+        key={alert.id}
+        disablePadding
+        className={`${classes.alertItem} ${unread ? classes.unreadAlert : classes.readAlert}`}
+      >
         <ListItemAvatar>
           <Tooltip title={t('dashboardShowOnMap')} placement="left">
-            <IconButton size="small" onClick={() => onShowOnMap(alert.deviceId)}>
+            <IconButton
+              size="small"
+              className={classes.alertIcon}
+              onClick={() => onShowOnMap(alert.deviceId)}
+            >
               <Badge color="error" variant="dot" overlap="circular" invisible={!unread}>
                 <NotificationsActiveIcon />
               </Badge>
@@ -225,12 +306,13 @@ const AlertsPage = () => {
           </Tooltip>
         </ListItemAvatar>
         <ListItemText
+          className={classes.alertText}
           disableTypography
           primary={
             <Typography className={classes.alertTitle}>
               {unread && <span className={classes.unreadDot} />}
               {t('alertOfflineTitle')}
-              <Chip size="small" label={deviceName} />
+              <Chip size="small" label={deviceName} className={classes.deviceChip} />
             </Typography>
           }
           secondary={
@@ -258,7 +340,18 @@ const AlertsPage = () => {
           }
         />
         {unread && (
-          <Button size="small" variant="outlined" onClick={() => markRead(alert.id)}>
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={() => markRead(alert.id)}
+            sx={{
+              borderRadius: 2.5,
+              fontWeight: 800,
+              px: 1.5,
+              alignSelf: 'center',
+              borderColor: alpha(theme.palette.primary.main, 0.38),
+            }}
+          >
             {t('alertMarkRead')}
           </Button>
         )}
@@ -270,15 +363,54 @@ const AlertsPage = () => {
 
   return (
     <div className={classes.root}>
-      <Paper square elevation={3} className={classes.header}>
+      <Paper elevation={0} className={classes.header}>
         <Typography className={classes.title}>{t('alertsTitle')}</Typography>
         {tab === 0 && unreadCount > 0 && (
-          <Button size="small" startIcon={<DoneAllIcon />} onClick={markAllRead}>
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<DoneAllIcon />}
+            onClick={markAllRead}
+            sx={{ borderRadius: 2.5, fontWeight: 800, px: 1.5 }}
+          >
             {t('alertMarkAllRead')}
           </Button>
         )}
       </Paper>
-      <Tabs value={tab} onChange={(event, value) => setTab(value)} variant="fullWidth">
+      <Tabs
+        value={tab}
+        onChange={(event, value) => setTab(value)}
+        variant="fullWidth"
+        sx={{
+          mx: 1.5,
+          mt: 1.1,
+          px: 0.55,
+          minHeight: 48,
+          borderRadius: 16,
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.14)}`,
+          backgroundColor: alpha(theme.palette.background.paper, 0.78),
+          boxShadow: `0 5px 16px ${alpha(theme.palette.primary.main, 0.045)}`,
+          '& .MuiTabs-indicator': {
+            height: 3,
+            borderRadius: 99,
+            backgroundColor: theme.palette.primary.main,
+          },
+          '& .MuiTab-root': {
+            minHeight: 46,
+            borderRadius: 12,
+            fontSize: '0.82rem',
+            fontWeight: 800,
+            color: theme.palette.text.secondary,
+          },
+          '& .MuiTab-root.Mui-selected': {
+            color: theme.palette.primary.main,
+          },
+          '& .MuiBadge-badge': {
+            fontWeight: 800,
+            boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
+          },
+        }}
+      >
         <Tab
           label={
             <Badge color="error" badgeContent={unreadCount} max={99}>
