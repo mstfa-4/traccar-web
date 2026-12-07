@@ -189,6 +189,7 @@
   "attributeFilterInvalid": "فیلتر: موقعیت‌های نامعتبر",
   "attributeFilterZero": "فیلتر: مختصات صفر",
   "attributeFilterDuplicate": "فیلتر: موقعیت‌های تکراری",
+  "attributeFilterDuplicateInterval": "فاصله ثبت مجدد موقعیت تکراری (ثانیه)",
   "attributeFilterOutdated": "فیلتر: پیام‌های بدون تثبیت موقعیت GPS",
   "attributeFilterFuture": "فیلتر: حد مجاز زمان آینده",
   "attributeFilterPast": "فیلتر: حد مجاز زمان گذشته",

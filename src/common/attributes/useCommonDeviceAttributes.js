@@ -68,6 +68,10 @@ export default (t) =>
         name: t('attributeFilterDuplicate'),
         type: 'boolean',
       },
+      'filter.duplicateInterval': {
+        name: t('attributeFilterDuplicateInterval'),
+        type: 'number',
+      },
       'filter.outdated': {
         name: t('attributeFilterOutdated'),
         type: 'boolean',
