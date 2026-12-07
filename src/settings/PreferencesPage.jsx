@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -20,11 +20,16 @@ import {
   Box,
   createFilterOptions,
   Button,
+  Alert,
+  Divider,
 } from '@mui/material';
 import SectionCard from './components/SectionCard';
 import CardsGrid from './components/CardsGrid';
 import CachedIcon from '@mui/icons-material/Cached';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DownloadIcon from '@mui/icons-material/Download';
 import { useTranslation, useTranslationKeys } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
@@ -39,6 +44,7 @@ import { sessionActions } from '../store';
 import { useAdministrator, useRestriction } from '../common/util/permissions';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import { useUiActionAllowed, useUiSectionAllowed } from '../common/util/uiPermissions';
 import {
   KEYHAN_PRESETS, KEYHAN_DEFAULT_PALETTE, KEYHAN_THEME_FIELDS, KEYHAN_THEME_FIELD_GROUPS,
 } from '../common/theme/palettes';
@@ -62,9 +68,22 @@ const PreferencesPage = () => {
 
   const admin = useAdministrator();
   const readonly = useRestriction('readonly');
+  const showCustomMapSettings = useUiSectionAllowed('settings.maps');
+  const canUseCustomMaps = useUiActionAllowed('map.useCustomMaps');
+  const canChangeMapStyle = useUiActionAllowed('map.changeStyle');
+  const showOfflineMapSettings = useUiSectionAllowed('settings.offlineMaps');
 
   const user = useSelector((state) => state.session.user);
   const [attributes, setAttributes] = useState(user.attributes || {});
+  const [mapDraft, setMapDraft] = useState({
+    name: '', url: '', key: '', keyParameter: 'key', minZoom: 0, maxZoom: 19, tileSize: 256, attribution: '',
+  });
+  const [mapDraftError, setMapDraftError] = useState('');
+  const [offlineMaps, setOfflineMaps] = useState([]);
+  const [offlineSourceId, setOfflineSourceId] = useState('osm');
+  const [offlineBounds, setOfflineBounds] = useState({ west: '', south: '', east: '', north: '', minZoom: 0, maxZoom: 10 });
+  const [offlineLoading, setOfflineLoading] = useState(false);
+  const [offlineError, setOfflineError] = useState('');
   const themeSelection = attributes.themeSelection || 'default';
   const customThemeColors = { ...KEYHAN_DEFAULT_PALETTE, ...(attributes.themeColors || {}) };
 
@@ -79,6 +98,22 @@ const PreferencesPage = () => {
 
   const mapStyles = useMapStyles();
   const mapOverlays = useMapOverlays();
+
+  useEffect(() => {
+    if (!admin) return undefined;
+    const controller = new AbortController();
+    fetchOrThrow('api/maps/offline', { signal: controller.signal })
+      .then((response) => response.json())
+      .then((items) => setOfflineMaps(Array.isArray(items) ? items : []))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [admin]);
+
+  const savedMaps = Array.isArray(attributes.customMaps) ? attributes.customMaps : [];
+  const offlineCandidates = mapStyles.filter((style) => {
+    const tiles = style.style?.sources?.custom?.tiles;
+    return style.available && Array.isArray(tiles) && tiles.some((tile) => /^https:\/\//i.test(tile) && /\{z\}/.test(tile) && /\{x\}/.test(tile) && /\{y\}/.test(tile));
+  });
 
   const positionAttributes = usePositionAttributes(t);
 
@@ -112,6 +147,117 @@ const PreferencesPage = () => {
     });
     dispatch(sessionActions.updateUser(await response.json()));
     navigate(-1);
+  });
+
+  const handleAddMap = () => {
+    const name = mapDraft.name.trim();
+    const url = mapDraft.url.trim();
+    if (!name || !url) {
+      setMapDraftError('نام نقشه و نشانی وب‌سرویس الزامی است.');
+      return;
+    }
+    const isTileTemplate = url.includes('{z}') && url.includes('{x}') && url.includes('{y}');
+    const sampleUrl = url.replaceAll('{z}', '1').replaceAll('{x}', '1').replaceAll('{y}', '1').replaceAll('{key}', 'access-key');
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(sampleUrl);
+    } catch {
+      setMapDraftError('نشانی وب‌سرویس معتبر نیست.');
+      return;
+    }
+    if (!['https:', 'http:'].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
+      setMapDraftError('نشانی نقشه باید یک آدرس کامل HTTP یا HTTPS باشد.');
+      return;
+    }
+    const minZoom = Number(mapDraft.minZoom);
+    const maxZoom = Number(mapDraft.maxZoom);
+    if (!Number.isFinite(minZoom) || !Number.isFinite(maxZoom) || minZoom < 0 || maxZoom < minZoom || maxZoom > 24) {
+      setMapDraftError('محدوده بزرگ‌نمایی معتبر نیست.');
+      return;
+    }
+    setMapDraftError('');
+    const entry = {
+      ...mapDraft,
+      id: `m${Date.now().toString(36)}`,
+      name,
+      url,
+      minZoom,
+      maxZoom,
+      tileSize: Number(mapDraft.tileSize) || 256,
+    };
+    setAttributes((previous) => {
+      const activeStyles = String(previous.activeMapStyles || 'openFreeMap,locationIqStreets,locationIqDark')
+        .split(',').map((id) => id.trim()).filter(Boolean);
+      const savedStyleId = `savedMap-${entry.id}`;
+      if (!activeStyles.includes(savedStyleId)) activeStyles.push(savedStyleId);
+      return {
+        ...previous,
+        customMaps: [...(Array.isArray(previous.customMaps) ? previous.customMaps : []), entry],
+        activeMapStyles: activeStyles.join(','),
+      };
+    });
+    setMapDraft({ name: '', url: '', key: '', keyParameter: 'key', minZoom: 0, maxZoom: 19, tileSize: 256, attribution: '' });
+    setMapDraftError('');
+  };
+
+  const handleDeleteMap = (mapId) => {
+    setAttributes((previous) => ({
+      ...previous,
+      customMaps: (Array.isArray(previous.customMaps) ? previous.customMaps : [])
+        .filter((item) => item.id !== mapId),
+      activeMapStyles: String(previous.activeMapStyles || '')
+        .split(',')
+        .filter((id) => id !== `savedMap-${mapId}`)
+        .join(','),
+    }));
+  };
+
+  const handleOfflineDownload = useCatch(async () => {
+    setOfflineLoading(true);
+    setOfflineError('');
+    try {
+      const source = mapStyles.find((style) => style.id === offlineSourceId);
+      const tileUrl = source?.style?.sources?.custom?.tiles?.[0];
+      if (!tileUrl) throw new Error('این سبک نقشه قابل دانلود آفلاین نیست؛ از منبع کاشی XYZ استفاده کنید.');
+      const bounds = Object.fromEntries(Object.entries(offlineBounds).map(([key, value]) => [key, Number(value)]));
+      if (![bounds.west, bounds.south, bounds.east, bounds.north].every(Number.isFinite)
+        || bounds.west >= bounds.east || bounds.south >= bounds.north
+        || bounds.west < -180 || bounds.east > 180 || bounds.south < -85.0511 || bounds.north > 85.0511) {
+        throw new Error('محدوده جغرافیایی معتبر وارد کنید (طول جغرافیایی -180 تا 180 و عرض جغرافیایی -85.0511 تا 85.0511).');
+      }
+      const response = await fetchOrThrow('api/maps/offline', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: `map-${Date.now().toString(36)}`,
+          name: source.title,
+          tileUrl,
+          minZoom: bounds.minZoom,
+          maxZoom: bounds.maxZoom,
+          west: bounds.west,
+          south: bounds.south,
+          east: bounds.east,
+          north: bounds.north,
+          tileSize: source.style?.sources?.custom?.tileSize || 256,
+          attribution: source.style?.sources?.custom?.attribution || '',
+        }),
+      });
+      const saved = await response.json();
+      setOfflineMaps((previous) => [...previous.filter((item) => item.id !== saved.id), saved]);
+      const serverResponse = await fetchOrThrow('api/server');
+      dispatch(sessionActions.updateServer(await serverResponse.json()));
+    } catch (error) {
+      setOfflineError(error.message || 'دانلود نقشه ناموفق بود.');
+    } finally {
+      setOfflineLoading(false);
+    }
+  });
+
+  const handleDeleteOfflineMap = useCatch(async (mapId) => {
+    await fetchOrThrow(`api/maps/offline/${encodeURIComponent(mapId)}`, { method: 'DELETE' });
+    setOfflineMaps((previous) => previous.filter((item) => item.id !== mapId));
+    const serverResponse = await fetchOrThrow('api/server');
+    dispatch(sessionActions.updateServer(await serverResponse.json()));
   });
 
   const handleReboot = useCatch(async () => {
@@ -251,8 +397,9 @@ const PreferencesPage = () => {
                       }
                     }}
                     multiple
+                    disabled={!canChangeMapStyle}
                   >
-                    {mapStyles.map((style) => (
+                    {mapStyles.filter((style) => canUseCustomMaps || (!style.savedMap && !style.offline)).map((style) => (
                       <MenuItem key={style.id} value={style.id}>
                         <Typography
                           component="span"
@@ -417,6 +564,108 @@ const PreferencesPage = () => {
                   />
                 </FormGroup>
               </SectionCard>
+              {showCustomMapSettings && canUseCustomMaps && <SectionCard title={<Typography variant="subtitle1">نقشه‌های سفارشی</Typography>}>
+                <Typography variant="body2" color="text.secondary">
+                  سرویس نقشه‌ی خود را با نشانی سبک JSON یا الگوی کاشی XYZ تعریف کنید. برای کاشی‌ها از جای‌نگهدارهای {'{z}'}, {'{x}'} و {'{y}'} استفاده کنید؛ کلید دسترسی می‌تواند با {'{key}'} در نشانی قرار گیرد یا از طریق پارامتر کلید ارسال شود.
+                </Typography>
+                <TextField
+                  label="نام دلخواه نقشه"
+                  value={mapDraft.name}
+                  onChange={(event) => setMapDraft({ ...mapDraft, name: event.target.value })}
+                  fullWidth
+                  size="small"
+                />
+                <TextField
+                  label="آدرس وب‌سرویس / Style URL / Tile URL"
+                  value={mapDraft.url}
+                  onChange={(event) => setMapDraft({ ...mapDraft, url: event.target.value })}
+                  placeholder="https://tiles.example.com/{z}/{x}/{y}.png?key={key}"
+                  fullWidth
+                  size="small"
+                  helperText="نشانی باید به سند Style JSON یا الگوی کاشی XYZ منتهی شود. برای کاشی، {z}، {x} و {y} لازم است."
+                />
+                <TextField
+                  label="کلید دسترسی (API Key)"
+                  type="password"
+                  value={mapDraft.key}
+                  onChange={(event) => setMapDraft({ ...mapDraft, key: event.target.value })}
+                  fullWidth
+                  size="small"
+                  autoComplete="new-password"
+                />
+                <TextField
+                  label="نام پارامتر کلید (خالی = بدون پارامتر)"
+                  value={mapDraft.keyParameter}
+                  onChange={(event) => setMapDraft({ ...mapDraft, keyParameter: event.target.value })}
+                  fullWidth
+                  size="small"
+                  helperText="در صورت استفاده از {key} در نشانی، این فیلد را خالی بگذارید."
+                />
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' }, gap: 1 }}>
+                  <TextField label="حداقل Zoom" type="number" size="small" value={mapDraft.minZoom} onChange={(event) => setMapDraft({ ...mapDraft, minZoom: event.target.value })} />
+                  <TextField label="حداکثر Zoom" type="number" size="small" value={mapDraft.maxZoom} onChange={(event) => setMapDraft({ ...mapDraft, maxZoom: event.target.value })} />
+                  <TextField label="Tile Size" select size="small" value={mapDraft.tileSize} onChange={(event) => setMapDraft({ ...mapDraft, tileSize: Number(event.target.value) })}>
+                    <MenuItem value={256}>256</MenuItem>
+                    <MenuItem value={512}>512</MenuItem>
+                  </TextField>
+                </Box>
+                <TextField
+                  label="متن انتساب / Attribution"
+                  value={mapDraft.attribution}
+                  onChange={(event) => setMapDraft({ ...mapDraft, attribution: event.target.value })}
+                  fullWidth
+                  size="small"
+                />
+                {mapDraftError && <Alert severity="error">{mapDraftError}</Alert>}
+                <Button startIcon={<AddIcon />} variant="outlined" onClick={handleAddMap} disabled={!mapDraft.name.trim() || !mapDraft.url.trim()}>
+                  افزودن نقشه به فهرست
+                </Button>
+                <Divider />
+                {savedMaps.length ? savedMaps.map((savedMap) => (
+                  <Box key={savedMap.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'space-between' }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography fontWeight={700}>{savedMap.name}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{savedMap.url}</Typography>
+                    </Box>
+                    <IconButton aria-label={`حذف ${savedMap.name}`} color="error" onClick={() => handleDeleteMap(savedMap.id)} size="small">
+                      <DeleteOutlineIcon />
+                    </IconButton>
+                  </Box>
+                )) : <Typography variant="body2" color="text.secondary">هنوز نقشه سفارشی ذخیره نشده است.</Typography>}
+              </SectionCard>}
+              {admin && showOfflineMapSettings && (
+                <SectionCard title={<Typography variant="subtitle1">ذخیره نقشه به‌صورت آفلاین روی سرور</Typography>}>
+                  <Alert severity="info">این قابلیت برای سرویس‌های کاشی XYZ (رستر) است. نقشه فقط در محدوده و Zoom انتخاب‌شده ذخیره می‌شود؛ تعداد کاشی‌ها در سرور محدود شده تا از دانلود بسیار بزرگ جلوگیری شود.</Alert>
+                  <FormControl>
+                    <InputLabel>منبع نقشه برای دانلود</InputLabel>
+                    <Select label="منبع نقشه برای دانلود" value={offlineSourceId} onChange={(event) => setOfflineSourceId(event.target.value)}>
+                      {offlineCandidates.map((source) => <MenuItem key={source.id} value={source.id}>{source.title}</MenuItem>)}
+                    </Select>
+                  </FormControl>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, gap: 1 }}>
+                    {['west', 'south', 'east', 'north'].map((key) => (
+                      <TextField key={key} required type="number" size="small" label={{ west: 'طول غربی', south: 'عرض جنوبی', east: 'طول شرقی', north: 'عرض شمالی' }[key]} value={offlineBounds[key]} onChange={(event) => setOfflineBounds({ ...offlineBounds, [key]: event.target.value })} />
+                    ))}
+                    <TextField label="Zoom شروع" type="number" size="small" value={offlineBounds.minZoom} onChange={(event) => setOfflineBounds({ ...offlineBounds, minZoom: event.target.value })} />
+                    <TextField label="Zoom پایان" type="number" size="small" value={offlineBounds.maxZoom} onChange={(event) => setOfflineBounds({ ...offlineBounds, maxZoom: event.target.value })} />
+                  </Box>
+                  {offlineError && <Alert severity="error">{offlineError}</Alert>}
+                  <Button variant="contained" startIcon={<DownloadIcon />} onClick={handleOfflineDownload} disabled={offlineLoading || !offlineCandidates.length || ['west', 'south', 'east', 'north'].some((key) => offlineBounds[key] === '')}>
+                    {offlineLoading ? 'در حال دانلود و ذخیره روی سرور…' : 'دانلود و ذخیره نقشه روی سرور'}
+                  </Button>
+                  <Divider />
+                  <Typography variant="subtitle2">نقشه‌های آفلاین ذخیره‌شده</Typography>
+                  {offlineMaps.length ? offlineMaps.map((offlineMap) => (
+                    <Box key={offlineMap.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography fontWeight={700}>{offlineMap.name}</Typography>
+                        <Typography variant="caption" color="text.secondary">{offlineMap.tileCount || 0} کاشی · Zoom {offlineMap.minZoom} تا {offlineMap.maxZoom}</Typography>
+                      </Box>
+                      <IconButton color="error" size="small" aria-label={`حذف نقشه ${offlineMap.name}`} onClick={() => handleDeleteOfflineMap(offlineMap.id)}><DeleteOutlineIcon /></IconButton>
+                    </Box>
+                  )) : <Typography variant="body2" color="text.secondary">هنوز بسته نقشه آفلاینی روی سرور ذخیره نشده است.</Typography>}
+                </SectionCard>
+              )}
               <SectionCard
                 title={
                   <>

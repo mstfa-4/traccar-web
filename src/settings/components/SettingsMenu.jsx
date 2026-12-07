@@ -22,6 +22,7 @@ import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAdministrator, useManager, useRestriction } from '../../common/util/permissions';
 import useFeatures from '../../common/util/useFeatures';
 import MenuItem from '../../common/components/MenuItem';
+import { canUiPage } from '../../common/util/uiPermissions';
 
 const SettingsMenu = () => {
   const t = useTranslation();
@@ -30,7 +31,8 @@ const SettingsMenu = () => {
   const readonly = useRestriction('readonly');
   const admin = useAdministrator();
   const manager = useManager();
-  const userId = useSelector((state) => state.session.user.id);
+  const user = useSelector((state) => state.session.user);
+  const userId = user.id;
   const supportLink = useSelector((state) => state.session.server?.attributes?.support);
   const billingLink = useSelector((state) => state.session.user?.attributes?.billingLink);
 
@@ -39,39 +41,39 @@ const SettingsMenu = () => {
   return (
     <>
       <List>
-        <MenuItem
+        {canUiPage(user, 'settings.preferences') && <MenuItem
           title={t('sharedPreferences')}
           link="/settings/preferences"
           icon={<TuneIcon />}
           selected={location.pathname === '/settings/preferences'}
-        />
+        />}
         {!readonly && (
           <>
-            <MenuItem
+            {canUiPage(user, 'settings.notifications') && <MenuItem
               title={t('sharedNotifications')}
               link="/settings/notifications"
               icon={<NotificationsIcon />}
               selected={location.pathname.startsWith('/settings/notification')}
-            />
-            <MenuItem
+            />}
+            {canUiPage(user, 'settings.user') && <MenuItem
               title={t('settingsUser')}
               link={`/settings/user/${userId}`}
               icon={<PersonIcon />}
               selected={location.pathname === `/settings/user/${userId}`}
-            />
-            <MenuItem
+            />}
+            {canUiPage(user, 'settings.devices') && <MenuItem
               title={t('deviceTitle')}
               link="/settings/devices"
               icon={<DnsIcon />}
               selected={location.pathname.startsWith('/settings/device')}
-            />
-            <MenuItem
+            />}
+            {canUiPage(user, 'geofences') && <MenuItem
               title={t('sharedGeofences')}
               link="/geofences"
               icon={<DrawIcon />}
               selected={location.pathname.startsWith('/settings/geofence')}
-            />
-            {!features.disableGroups && (
+            />}
+            {!features.disableGroups && canUiPage(user, 'settings.groups') && (
               <MenuItem
                 title={t('settingsGroups')}
                 link="/settings/groups"
@@ -79,7 +81,7 @@ const SettingsMenu = () => {
                 selected={location.pathname.startsWith('/settings/group')}
               />
             )}
-            {!features.disableDrivers && (
+            {!features.disableDrivers && canUiPage(user, 'settings.drivers') && (
               <MenuItem
                 title={t('sharedDrivers')}
                 link="/settings/drivers"
@@ -87,7 +89,7 @@ const SettingsMenu = () => {
                 selected={location.pathname.startsWith('/settings/driver')}
               />
             )}
-            {!features.disableCalendars && (
+            {!features.disableCalendars && canUiPage(user, 'settings.calendars') && (
               <MenuItem
                 title={t('sharedCalendars')}
                 link="/settings/calendars"
@@ -95,7 +97,7 @@ const SettingsMenu = () => {
                 selected={location.pathname.startsWith('/settings/calendar')}
               />
             )}
-            {!features.disableComputedAttributes && (
+            {!features.disableComputedAttributes && canUiPage(user, 'settings.attributes') && (
               <MenuItem
                 title={t('sharedComputedAttributes')}
                 link="/settings/attributes"
@@ -103,7 +105,7 @@ const SettingsMenu = () => {
                 selected={location.pathname.startsWith('/settings/attribute')}
               />
             )}
-            {!features.disableMaintenance && (
+            {!features.disableMaintenance && canUiPage(user, 'settings.maintenances') && (
               <MenuItem
                 title={t('sharedMaintenance')}
                 link="/settings/maintenances"
@@ -111,7 +113,7 @@ const SettingsMenu = () => {
                 selected={location.pathname.startsWith('/settings/maintenance')}
               />
             )}
-            {!features.disableSavedCommands && (
+            {!features.disableSavedCommands && canUiPage(user, 'settings.commands') && (
               <MenuItem
                 title={t('sharedSavedCommands')}
                 link="/settings/commands"
@@ -130,21 +132,21 @@ const SettingsMenu = () => {
       </List>
       <Divider />
       <List>
-        <MenuItem
+        {canUiPage(user, 'settings.protocols') && <MenuItem
           title={t('settingsProtocols')}
           link="/settings/protocols"
           icon={<RouterIcon />}
           selected={location.pathname === '/settings/protocols'}
-        />
+        />}
         {manager && (
           <>
-            <MenuItem
+            {canUiPage(user, 'settings.announcement') && <MenuItem
               title={t('serverAnnouncement')}
               link="/settings/announcement"
               icon={<CampaignIcon />}
               selected={location.pathname === '/settings/announcement'}
-            />
-            {admin && (
+            />}
+            {admin && canUiPage(user, 'settings.server') && (
               <MenuItem
                 title={t('settingsServer')}
                 link="/settings/server"
@@ -152,7 +154,7 @@ const SettingsMenu = () => {
                 selected={location.pathname === '/settings/server'}
               />
             )}
-            {admin && (
+            {admin && canUiPage(user, 'settings.backups') && (
               <MenuItem
                 title={t('settingsBackups')}
                 link="/settings/backups"
@@ -160,7 +162,7 @@ const SettingsMenu = () => {
                 selected={location.pathname === '/settings/backups'}
               />
             )}
-            <MenuItem
+            {canUiPage(user, 'settings.users') && <MenuItem
               title={t('settingsUsers')}
               link="/settings/users"
               icon={<PeopleIcon />}
@@ -168,7 +170,7 @@ const SettingsMenu = () => {
                 location.pathname.startsWith('/settings/user') &&
                 location.pathname !== `/settings/user/${userId}`
               }
-            />
+            />}
           </>
         )}
       </List>

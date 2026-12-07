@@ -12,6 +12,7 @@ import { useRestriction } from '../../common/util/permissions';
 import { useReportDisabled } from '../../common/util/reportPermissions';
 import { deviceEquality } from '../../common/util/deviceEquality';
 import { reportsActions } from '../../store';
+import { useUiActionAllowed, useUiSectionAllowed } from '../../common/util/uiPermissions';
 
 const getPeriodRange = (period) => {
   const now = dayjs();
@@ -57,6 +58,8 @@ export const updateReportParams = (searchParams, setSearchParams, key, values) =
 const ReportFilter = ({ children, trailingAction, onShow, onExport, onSchedule, deviceType, loading, formats }) => {
   const { classes } = useReportStyles();
   const t = useTranslation();
+  const canExport = useUiActionAllowed('reports.export');
+  const showReportFilters = useUiSectionAllowed('reports.filters');
   const dispatch = useDispatch();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -122,7 +125,7 @@ const ReportFilter = ({ children, trailingAction, onShow, onExport, onSchedule, 
     const result = {
       json: t('reportShow'),
     };
-    if (onExport && loaded) {
+    if (onExport && loaded && canExport) {
       formats.forEach((format) => {
         result[format] = `${t('reportExport')} (${format.toUpperCase()})`;
       });
@@ -198,6 +201,8 @@ const ReportFilter = ({ children, trailingAction, onShow, onExport, onSchedule, 
         break;
     }
   };
+
+  if (!showReportFilters) return null;
 
   return (
     <div className={classes.filter}>

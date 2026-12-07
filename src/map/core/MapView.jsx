@@ -7,6 +7,7 @@ import { useRef, useLayoutEffect, useEffect, useState, useMemo } from 'react';
 import { useTheme } from '@mui/material';
 import MapSwitcher from '../control/MapSwitcher';
 import { useAttributePreference, usePreference } from '../../common/util/preferences';
+import { useUiActionAllowed, useUiSectionAllowed } from '../../common/util/uiPermissions';
 import usePersistedState from '../../common/util/usePersistedState';
 import { mapImages } from './preloadImages';
 import useMapStyles from './useMapStyles';
@@ -86,6 +87,8 @@ const MapView = ({ children }) => {
   const mapReady = useMapReady();
 
   const mapStyles = useMapStyles();
+  const canChangeMapStyle = useUiActionAllowed('map.changeStyle');
+  const showMapControls = useUiSectionAllowed('map.controls');
   const activeMapStyles = useAttributePreference(
     'activeMapStyles',
     'openFreeMap,locationIqStreets,locationIqDark',
@@ -198,7 +201,7 @@ const MapView = ({ children }) => {
 
   return (
     <div style={{ width: '100%', height: '100%' }} ref={containerRef}>
-      <MapSwitcher styles={styles} selectedId={selectedStyleId} onSelect={setSelectedStyleId} />
+      {canChangeMapStyle && showMapControls && <MapSwitcher styles={styles} selectedId={selectedStyleId} onSelect={setSelectedStyleId} />}
       {mapReady && children}
     </div>
   );

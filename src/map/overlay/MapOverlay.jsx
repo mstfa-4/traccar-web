@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAttributePreference } from '../../common/util/preferences';
 import useMapLayer from '../core/useMapLayer';
 import useMapOverlays from './useMapOverlays';
+import { useUiSectionAllowed } from '../../common/util/uiPermissions';
 
 const MapOverlayLayer = ({ overlay }) => {
   useMapLayer({
@@ -23,6 +24,7 @@ const MapOverlayLayer = ({ overlay }) => {
 
 const MapOverlay = () => {
   const mapOverlays = useMapOverlays();
+  const canShowOverlays = useUiSectionAllowed('map.overlays');
   const selectedMapOverlay = useAttributePreference('selectedMapOverlay');
 
   const activeOverlays = useMemo(() => {
@@ -32,7 +34,9 @@ const MapOverlay = () => {
       .filter((overlay) => selectedIds.includes(overlay.id));
   }, [mapOverlays, selectedMapOverlay]);
 
-  return activeOverlays.map((overlay) => <MapOverlayLayer key={overlay.id} overlay={overlay} />);
+  return canShowOverlays
+    ? activeOverlays.map((overlay) => <MapOverlayLayer key={overlay.id} overlay={overlay} />)
+    : null;
 };
 
 export default MapOverlay;

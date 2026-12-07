@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import MainPage from './main/MainPage';
 import DashboardPage from './main/DashboardPage';
-import AlertsPage from './main/AlertsPage';
 import App from './App';
 import Loader from './common/components/Loader';
 import { useAsyncTask } from './reactHelper';
@@ -12,6 +11,7 @@ import { generateLoginToken } from './common/components/NativeInterface';
 import { useLocalization } from './common/components/LocalizationProvider';
 import fetchOrThrow from './common/util/fetchOrThrow';
 import { useReportDisabled } from './common/util/reportPermissions';
+import { UiRouteGuard } from './common/util/uiPermissions';
 import UpdateController from './UpdateController';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
@@ -171,6 +171,7 @@ const Navigation = () => {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/change-server" element={<ChangeServerPage />} />
         <Route path="/" element={<App />}>
+          <Route element={<UiRouteGuard />}>
           {/*
            * صفحه نقشه از ریشه سایت (SITE) به مسیر SITE/map منتقل شده و مسیر
            * ریشه به پیشخوان (SITE/dashboard) هدایت می‌شود که اولین صفحه پس از
@@ -178,7 +179,7 @@ const Navigation = () => {
            */}
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="alerts" element={<AlertsPage />} />
+          <Route path="alerts" element={<Navigate to="/dashboard" replace />} />
           <Route path="map" element={<MainPage />} />
 
           <Route path="position/:id" element={<PositionPage />} />
@@ -362,6 +363,7 @@ const Navigation = () => {
                 </ReportRoute>
               }
             />
+          </Route>
           </Route>
         </Route>
       </Routes>

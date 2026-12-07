@@ -18,6 +18,7 @@ const MapPositionMarkers = ({
   titleField,
   disabled,
   hideTitles,
+  replayStatus = false,
 }) => {
   const devices = useSelector((state) => state.devices.items);
   const deviceIcons = useDeviceIcons();
@@ -64,11 +65,25 @@ const MapPositionMarkers = ({
      * دستگاه انتخاب‌شده همیشه با نشانگر آبی (info) نمایش داده می‌شود.
      * اگر دستگاه رنگ اختصاصی در attribute داشته باشد، همان اولویت دارد.
      */
-    const color = showStatus
+    let color = showStatus
       ? position.attributes?.color || getDeviceStatusColor(resolveDeviceStatus(device, position))
       : 'neutral';
+    if (replayStatus) {
+      const motion = position.attributes?.motion;
+      const moving = motion === true || motion === 1
+        || ['true', '1'].includes(String(motion).toLowerCase())
+        || Number(position.speed) > 0.5;
+      const ignition = position.attributes?.ignition;
+      const acc = position.attributes?.acc;
+      const isOff = (value) => value === false || value === 0
+        || ['false', '0', 'off', 'no'].includes(String(value).toLowerCase());
+      const ignitionOff = isOff(ignition) || isOff(acc);
+      color = moving ? 'success' : ignitionOff ? 'error' : 'warning';
+    }
     const selected = device.id === selectedDeviceId;
-    const colorKey = selected ? 'info' : color;
+    // بازپخش باید وضعیت همان رکورد تاریخی را نشان دهد؛ انتخاب‌شدن دستگاه
+    // نباید نشانگر را مانند نقشه زنده به رنگ آبی تبدیل کند.
+    const colorKey = selected && !replayStatus ? 'info' : color;
     const titles = { name: device.name, fixTime: formatTime(position.fixTime, 'seconds') };
     const customIcon = deviceIcons[device.id];
     return {

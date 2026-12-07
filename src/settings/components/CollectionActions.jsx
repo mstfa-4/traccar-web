@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { makeStyles } from 'tss-react/mui';
 import RemoveDialog from '../../common/components/RemoveDialog';
 import { useTranslation } from '../../common/components/LocalizationProvider';
+import { uiResourceKey, useUiActionAllowed } from '../../common/util/uiPermissions';
 
 const useStyles = makeStyles()(() => ({
   row: {
@@ -22,6 +23,10 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
   const t = useTranslation();
 
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const resource = uiResourceKey(endpoint);
+  const canEdit = useUiActionAllowed(resource ? `${resource}.edit` : null);
+  const canDelete = useUiActionAllowed(resource ? `${resource}.delete` : null);
+  const showMenu = Boolean(customActions?.length || (!readonly && (canEdit && editPath || canDelete)));
 
   const [menuAnchorEl, setMenuAnchorEl] = useState(null);
   const [removing, setRemoving] = useState(false);
@@ -50,7 +55,7 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
 
   return (
     <>
-      {phone ? (
+      {showMenu && phone ? (
         <>
           <IconButton size="small" onClick={(event) => setMenuAnchorEl(event.currentTarget)}>
             <MoreVertIcon fontSize="small" />
@@ -62,15 +67,11 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
                   {action.title}
                 </MenuItem>
               ))}
-            {!readonly && (
-              <>
-                {editPath && <MenuItem onClick={handleEdit}>{t('sharedEdit')}</MenuItem>}
-                <MenuItem onClick={handleRemove}>{t('sharedRemove')}</MenuItem>
-              </>
-            )}
+            {!readonly && canEdit && editPath && <MenuItem onClick={handleEdit}>{t('sharedEdit')}</MenuItem>}
+            {!readonly && canDelete && <MenuItem onClick={handleRemove}>{t('sharedRemove')}</MenuItem>}
           </Menu>
         </>
-      ) : (
+      ) : showMenu ? (
         <div className={classes.row}>
           {customActions &&
             customActions.map((action) => (
@@ -80,31 +81,29 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
                 </IconButton>
               </Tooltip>
             ))}
-          {!readonly && (
-            <>
-              {editPath && (
+          {!readonly && canEdit && editPath && (
                 <Tooltip title={t('sharedEdit')}>
                   <IconButton size="small" onClick={handleEdit}>
                     <EditIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
               )}
+          {!readonly && canDelete && (
               <Tooltip title={t('sharedRemove')}>
                 <IconButton size="small" onClick={handleRemove}>
                   <DeleteIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
-            </>
           )}
         </div>
-      )}
-      <RemoveDialog
+      ) : null}
+      {canDelete && <RemoveDialog
         style={{ transform: 'none' }}
         open={removing}
         endpoint={endpoint}
         itemId={itemId}
         onResult={handleRemoveResult}
-      />
+      />}
     </>
   );
 };

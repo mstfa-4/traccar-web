@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
 import libertyStyle from './libertyStyle.json';
+import { canUiAction } from '../../common/util/uiPermissions';
 
 /*
  * تمام فونت‌های نقشه (گلیف‌های SDF) به‌صورت لوکال از خود وب اپ سرو می‌شوند
@@ -30,12 +31,12 @@ const libertyStyleLocal = {
   sprite: new URL('sprites/ofm', document.baseURI).href,
 };
 
-const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme }) => {
+const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme, tileSize = 256 }) => {
   const source = {
     type: 'raster',
     tiles,
     attribution,
-    tileSize: 256,
+    tileSize,
     minzoom: minZoom,
     maxzoom: maxZoom,
     scheme,
@@ -71,9 +72,68 @@ export default () => {
   const ordnanceSurveyKey =
     useAttributePreference('ordnanceSurveyKey') || 'EAZ8p83u72FTGiLjLC2MsTAl1ko6XQHC';
   const customMapUrl = useSelector((state) => state.session.server.mapUrl);
+  const customMaps = useSelector((state) => state.session.user?.attributes?.customMaps || []);
+  const offlineMaps = useSelector((state) => state.session.server?.attributes?.offlineMaps || []);
+  const currentUser = useSelector((state) => state.session.user);
+  const canUseCustomMaps = canUiAction(currentUser, 'map.useCustomMaps');
+
+  const buildCustomMapUrl = (profile) => {
+    let url = String(profile.url || '').trim();
+    const key = String(profile.key || '');
+    if (key) {
+      if (url.includes('{key}')) {
+        url = url.replaceAll('{key}', encodeURIComponent(key));
+      } else if (profile.keyParameter) {
+        const separator = url.includes('?') ? '&' : '?';
+        url += `${separator}${encodeURIComponent(profile.keyParameter)}=${encodeURIComponent(key)}`;
+      }
+    }
+    return url;
+  };
+
+  const savedMapStyles = canUseCustomMaps && Array.isArray(customMaps)
+    ? customMaps.filter((profile) => profile && profile.id && profile.name && profile.url).map((profile) => {
+        const url = buildCustomMapUrl(profile);
+        const isTileTemplate = url.includes('{z}') && url.includes('{x}') && url.includes('{y}');
+        return {
+          id: `savedMap-${profile.id}`,
+          title: profile.name,
+          style: isTileTemplate
+            ? styleCustom({
+                tiles: [url],
+                minZoom: Number.isFinite(Number(profile.minZoom)) ? Number(profile.minZoom) : undefined,
+                maxZoom: Number.isFinite(Number(profile.maxZoom)) ? Number(profile.maxZoom) : undefined,
+                attribution: profile.attribution || undefined,
+                tileSize: Number(profile.tileSize) || 256,
+              })
+            : url,
+          available: true,
+          savedMap: profile,
+        };
+      })
+    : [];
+
+  const offlineMapStyles = canUseCustomMaps && Array.isArray(offlineMaps)
+    ? offlineMaps.filter((profile) => profile && profile.id && profile.url).map((profile) => ({
+        id: `offlineMap-${profile.id}`,
+        title: `${profile.name || 'نقشه محلی'} (محلی)`,
+        style: styleCustom({
+          // URL() encodes braces, but MapLibre needs the XYZ placeholders intact.
+          tiles: [new URL(profile.url, document.baseURI).href.replace(/%7B(z|x|y)%7D/gi, '{$1}')],
+          minZoom: Number.isFinite(Number(profile.minZoom)) ? Number(profile.minZoom) : undefined,
+          maxZoom: Number.isFinite(Number(profile.maxZoom)) ? Number(profile.maxZoom) : undefined,
+          attribution: profile.attribution || 'ذخیره‌شده روی سرور',
+          tileSize: Number(profile.tileSize) || 256,
+        }),
+        available: true,
+        offline: true,
+      }))
+    : [];
 
   return useMemo(
     () => [
+      ...savedMapStyles,
+      ...offlineMapStyles,
       {
         id: 'openFreeMap',
         title: t('mapOpenFreeMap'),
@@ -387,6 +447,9 @@ export default () => {
       ordnanceSurveyKey,
       customMapUrl,
       googleKey,
+      customMaps,
+      offlineMaps,
+      canUseCustomMaps,
     ],
   );
 };

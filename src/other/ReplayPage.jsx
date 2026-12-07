@@ -16,6 +16,7 @@ import MapPositionMarkers from '../map/MapPositionMarkers';
 import { formatTime } from '../common/util/formatter';
 import ReportFilter from '../reports/components/ReportFilter';
 import { useTranslation } from '../common/components/LocalizationProvider';
+import { useUiActionAllowed, useUiSectionAllowed } from '../common/util/uiPermissions';
 import { useCatchCallback } from '../reactHelper';
 import MapCamera from '../map/MapCamera';
 import MapGeofence from '../map/MapGeofence';
@@ -92,6 +93,9 @@ const speedMarks = Array.from({ length: 100 }, (_, i) => ({ value: i + 1 }));
 
 const ReplayPage = () => {
   const t = useTranslation();
+  const canExportReplay = useUiActionAllowed('reports.export');
+  const showReplayTimeline = useUiSectionAllowed('replay.timeline');
+  const showReplayControls = useUiSectionAllowed('replay.controls');
   const { classes } = useStyles();
   const navigate = useNavigate();
   const timerRef = useRef();
@@ -212,6 +216,7 @@ const ReplayPage = () => {
             positions={[positions[index]]}
             onMarkerClick={onMarkerClick}
             titleField="fixTime"
+            replayStatus
           />
         )}
       </MapView>
@@ -228,9 +233,11 @@ const ReplayPage = () => {
             </Typography>
             {loaded && (
               <>
-                <IconButton onClick={handleDownload}>
-                  <DownloadIcon />
-                </IconButton>
+                {canExportReplay && (
+                  <IconButton onClick={handleDownload}>
+                    <DownloadIcon />
+                  </IconButton>
+                )}
                 <IconButton edge="end" onClick={() => setFilterOpen((open) => !open)}>
                   <TuneIcon />
                 </IconButton>
@@ -249,60 +256,68 @@ const ReplayPage = () => {
                * کاربرد اسلایدر مشخص باشد؛ ترتیب فیلدها: برچسب تایم لاین →
                * اسلایدر تایم‌لاین → برچسب و اسلایدر سرعت پخش → دکمه‌های پلی.
                */}
-              <div className={classes.sliderLabel}>
-                <Typography variant="caption">{t('reportTimeline')}</Typography>
-              </div>
-              <Slider
-                className={classes.slider}
-                max={positions.length - 1}
-                step={null}
-                marks={positions.map((_, index) => ({ value: index }))}
-                value={index}
-                onChange={(_, index) => setIndex(index)}
-              />
+              {showReplayTimeline && (
+                <>
+                  <div className={classes.sliderLabel}>
+                    <Typography variant="caption">{t('reportTimeline')}</Typography>
+                  </div>
+                  <Slider
+                    className={classes.slider}
+                    max={positions.length - 1}
+                    step={null}
+                    marks={positions.map((_, index) => ({ value: index }))}
+                    value={index}
+                    onChange={(_, nextIndex) => setIndex(nextIndex)}
+                  />
+                </>
+              )}
               {/*
                * سرعت پخش بلافاصله زیر اسلایدر تایم‌لاین و بالای دکمه‌های پلی
                * قرار گرفته است: برچسب «سرعت پخش» با مقدار انتخابی سمت دیگر ردیف
                * و زیر آن اسلایدر ۱ تا ۱۰۰ (مقدار ۱ = سرعت عادی، ۱۰۰ = سریع‌ترین).
                */}
-              <div className={classes.speedRow}>
-                <Typography variant="caption">{t('reportPlaybackSpeed')}</Typography>
-                <Typography variant="caption">{speed}</Typography>
-              </div>
-              <Slider
-                className={classes.slider}
-                min={1}
-                max={100}
-                step={null}
-                marks={speedMarks}
-                valueLabelDisplay="auto"
-                value={speed}
-                onChange={(_, value) => setSpeed(value)}
-              />
-              <div className={classes.controls}>
-                <Typography variant="caption">{`${index + 1}/${positions.length}`}</Typography>
-                <IconButton
-                  onClick={() => setIndex((index) => index - 1)}
-                  disabled={playing || index <= 0}
-                >
-                  <FastRewindIcon />
-                </IconButton>
-                <IconButton
-                  onClick={() => setPlaying(!playing)}
-                  disabled={index >= positions.length - 1}
-                >
-                  {playing ? <PauseIcon /> : <PlayArrowIcon />}
-                </IconButton>
-                <IconButton
-                  onClick={() => setIndex((index) => index + 1)}
-                  disabled={playing || index >= positions.length - 1}
-                >
-                  <FastForwardIcon />
-                </IconButton>
-                <Typography variant="caption">
-                  {formatTime(positions[index].fixTime, 'seconds')}
-                </Typography>
-              </div>
+              {showReplayControls && (
+                <>
+                  <div className={classes.speedRow}>
+                    <Typography variant="caption">{t('reportPlaybackSpeed')}</Typography>
+                    <Typography variant="caption">{speed}</Typography>
+                  </div>
+                  <Slider
+                    className={classes.slider}
+                    min={1}
+                    max={100}
+                    step={null}
+                    marks={speedMarks}
+                    valueLabelDisplay="auto"
+                    value={speed}
+                    onChange={(_, value) => setSpeed(value)}
+                  />
+                  <div className={classes.controls}>
+                    <Typography variant="caption">{`${index + 1}/${positions.length}`}</Typography>
+                    <IconButton
+                      onClick={() => setIndex((index) => index - 1)}
+                      disabled={playing || index <= 0}
+                    >
+                      <FastRewindIcon />
+                    </IconButton>
+                    <IconButton
+                      onClick={() => setPlaying(!playing)}
+                      disabled={index >= positions.length - 1}
+                    >
+                      {playing ? <PauseIcon /> : <PlayArrowIcon />}
+                    </IconButton>
+                    <IconButton
+                      onClick={() => setIndex((index) => index + 1)}
+                      disabled={playing || index >= positions.length - 1}
+                    >
+                      <FastForwardIcon />
+                    </IconButton>
+                    <Typography variant="caption">
+                      {formatTime(positions[index].fixTime, 'seconds')}
+                    </Typography>
+                  </div>
+                </>
+              )}
             </>
           )}
           <div style={{ display: loaded && !filterOpen ? 'none' : 'block' }}>

@@ -16,6 +16,7 @@ import { useAttributePreference } from '../common/util/preferences';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import useFeatures from '../common/util/useFeatures';
 import usePersistedState from '../common/util/usePersistedState';
+import { useUiSectionAllowed } from '../common/util/uiPermissions';
 
 const MainMap = lazy(() => import('./MainMap'));
 
@@ -154,6 +155,8 @@ const MainPage = () => {
   const t = useTranslation();
 
   const features = useFeatures();
+  const showMapDeviceList = useUiSectionAllowed('map.deviceList');
+  const showDeviceList = !features.disableDeviceList && showMapDeviceList;
 
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
@@ -219,7 +222,7 @@ const MainPage = () => {
        * دستگاه‌ها و تمام‌عرض رندر می‌شود.
        */}
       {desktop && (
-        <div className={cx(classes.mapPanel, !devicesOpen && classes.mapPanelFull)}>
+        <div className={cx(classes.mapPanel, (!devicesOpen || !showDeviceList) && classes.mapPanelFull)}>
           <Suspense fallback={null}>
             <MainMap
               filteredPositions={filteredPositions}
@@ -236,7 +239,7 @@ const MainPage = () => {
        * (requirement #2 و #4).
        */}
       <div className={cx(classes.sidebar, desktop && !devicesOpen && classes.sidebarClosed)}>
-        {!features.disableDeviceList && (
+        {showDeviceList && (
           <Paper square elevation={3} className={classes.header}>
             <MainToolbar
               onToggleDevices={() => setDevicesOpen((value) => !value)}
@@ -258,7 +261,7 @@ const MainPage = () => {
               </Suspense>
             </div>
           )}
-          {!features.disableDeviceList && (
+          {showDeviceList && (
             <Paper
               square
               className={cx(
@@ -287,7 +290,7 @@ const MainPage = () => {
        * آیکن MenuIcon) به‌صورت شناور نمایش داده می‌شود تا با کلیک روی آن سایدبار
        * دوباره باز شود (requirement #4).
        */}
-      {desktop && !features.disableDeviceList && !devicesOpen && (
+      {desktop && showDeviceList && !devicesOpen && (
         <Tooltip title={t('deviceListShow')} placement="left">
           <IconButton
             className={classes.sidebarReopen}
@@ -305,7 +308,7 @@ const MainPage = () => {
           position={selectedPosition}
           onClose={() => dispatch(devicesActions.selectId(null))}
           desktopPadding={
-            features.disableDeviceList || !devicesOpen
+            !showDeviceList || !devicesOpen
               ? 0
               : theme.dimensions.devicePanelWidthDesktop
           }
