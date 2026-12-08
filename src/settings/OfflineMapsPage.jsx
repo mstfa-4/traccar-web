@@ -13,7 +13,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteIcon from '@mui/icons-material/Delete';
 import MapIcon from '@mui/icons-material/Map';
 import DownloadIcon from '@mui/icons-material/Download';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -155,7 +155,7 @@ const OfflineMapsPage = () => {
                 {maps.map((map) => (
                   <ListItem key={map.name} divider secondaryAction={managementAllowed ? (
                     <IconButton aria-label="حذف نقشه" color="error" onClick={() => removeMap(map.name)} disabled={busy}>
-                      <DeleteOutlineIcon />
+                      <DeleteIcon />
                     </IconButton>
                   ) : null}>
                     <ListItemText
