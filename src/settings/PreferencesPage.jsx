@@ -28,7 +28,7 @@ import CardsGrid from './components/CardsGrid';
 import CachedIcon from '@mui/icons-material/Cached';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteIcon from '@mui/icons-material/Delete';
 import DownloadIcon from '@mui/icons-material/Download';
 import { useTranslation, useTranslationKeys } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
@@ -628,7 +628,7 @@ const PreferencesPage = () => {
                       <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{savedMap.url}</Typography>
                     </Box>
                     <IconButton aria-label={`حذف ${savedMap.name}`} color="error" onClick={() => handleDeleteMap(savedMap.id)} size="small">
-                      <DeleteOutlineIcon />
+                      <DeleteIcon />
                     </IconButton>
                   </Box>
                 )) : <Typography variant="body2" color="text.secondary">هنوز نقشه سفارشی ذخیره نشده است.</Typography>}
@@ -661,7 +661,7 @@ const PreferencesPage = () => {
                         <Typography fontWeight={700}>{offlineMap.name}</Typography>
                         <Typography variant="caption" color="text.secondary">{offlineMap.tileCount || 0} کاشی · Zoom {offlineMap.minZoom} تا {offlineMap.maxZoom}</Typography>
                       </Box>
-                      <IconButton color="error" size="small" aria-label={`حذف نقشه ${offlineMap.name}`} onClick={() => handleDeleteOfflineMap(offlineMap.id)}><DeleteOutlineIcon /></IconButton>
+                      <IconButton color="error" size="small" aria-label={`حذف نقشه ${offlineMap.name}`} onClick={() => handleDeleteOfflineMap(offlineMap.id)}><DeleteIcon /></IconButton>
                     </Box>
                   )) : <Typography variant="body2" color="text.secondary">هنوز بسته نقشه آفلاینی روی سرور ذخیره نشده است.</Typography>}
                 </SectionCard>
