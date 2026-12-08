@@ -116,7 +116,7 @@ const NotificationsPage = () => {
           disabled={loading}
         />
       </Table>
-      <AddFab editPath="/settings/notification" />
+      <AddFab permission="notifications.create" editPath="/settings/notification" />
     </PageLayout>
   );
 };

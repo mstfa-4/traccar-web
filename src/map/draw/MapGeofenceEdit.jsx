@@ -14,6 +14,7 @@ import { useCatchCallback } from '../../reactHelper';
 import drawTheme from './theme';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import fetchOrThrow from '../../common/util/fetchOrThrow';
+import { useUiPermission } from '../../common/util/uiPermissions';
 
 MapboxDraw.constants.classes.CONTROL_BASE = 'maplibregl-ctrl';
 MapboxDraw.constants.classes.CONTROL_PREFIX = 'maplibregl-ctrl-';
@@ -24,6 +25,9 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const t = useTranslation();
+  const canCreate = useUiPermission('geofences.create', 'actions');
+  const canEdit = useUiPermission('geofences.edit', 'actions');
+  const canDelete = useUiPermission('geofences.delete', 'actions');
   const [hintAnchor, setHintAnchor] = useState(null);
   const [hintDismissed, setHintDismissed] = useState(false);
 
@@ -32,9 +36,9 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
       new MapboxDraw({
         displayControlsDefault: false,
         controls: {
-          polygon: true,
-          line_string: true,
-          trash: true,
+          polygon: canCreate,
+          line_string: canCreate,
+          trash: canDelete && canEdit,
         },
         userProperties: true,
         styles: [
@@ -56,7 +60,7 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
           },
         ],
       }),
-    [],
+    [canCreate, canDelete, canEdit],
   );
 
   const geofences = useSelector((state) => state.geofences.items);
@@ -69,7 +73,11 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   useEffect(() => {
     refreshGeofences();
 
-    map.addControl(draw, theme.direction === 'rtl' ? 'top-right' : 'top-left');
+    const canManageGeofences = canCreate || canEdit || canDelete;
+    if (canManageGeofences) {
+      map.addControl(draw, theme.direction === 'rtl' ? 'top-right' : 'top-left');
+      if (!canEdit) draw.changeMode('static');
+    }
     setHintAnchor(map.getContainer().querySelector('.mapbox-gl-draw_polygon'));
 
     const dismissHint = () => setHintDismissed(true);
@@ -78,11 +86,12 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
     return () => {
       map.off('draw.modechange', dismissHint);
       map.off('draw.selectionchange', dismissHint);
-      map.removeControl(draw);
+      if (canManageGeofences) map.removeControl(draw);
     };
-  }, [refreshGeofences, draw, theme.direction]);
+  }, [refreshGeofences, draw, theme.direction, canCreate, canEdit, canDelete]);
 
   useEffect(() => {
+    if (!canCreate) return undefined;
     const listener = async (event) => {
       const feature = event.features[0];
       const newItem = { name: t('sharedGeofence'), area: geometryToArea(feature.geometry) };
@@ -102,9 +111,10 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
 
     map.on('draw.create', listener);
     return () => map.off('draw.create', listener);
-  }, [dispatch, navigate, draw, t]);
+  }, [dispatch, navigate, draw, t, canCreate]);
 
   useEffect(() => {
+    if (!canDelete) return undefined;
     const listener = async (event) => {
       const feature = event.features[0];
       try {
@@ -117,9 +127,10 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
 
     map.on('draw.delete', listener);
     return () => map.off('draw.delete', listener);
-  }, [dispatch, refreshGeofences]);
+  }, [dispatch, refreshGeofences, canDelete]);
 
   useEffect(() => {
+    if (!canEdit) return undefined;
     const listener = async (event) => {
       const feature = event.features[0];
       const item = Object.values(geofences).find((i) => i.id === feature.id);
@@ -140,7 +151,7 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
 
     map.on('draw.update', listener);
     return () => map.off('draw.update', listener);
-  }, [dispatch, geofences, refreshGeofences]);
+  }, [dispatch, geofences, refreshGeofences, canEdit]);
 
   useEffect(() => {
     draw.deleteAll();

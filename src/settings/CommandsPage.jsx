@@ -107,7 +107,7 @@ const CommandsPage = () => {
           disabled={loading}
         />
       </Table>
-      <AddFab editPath="/settings/command" disabled={limitCommands} />
+      <AddFab permission="commands.create" editPath="/settings/command" disabled={limitCommands} />
     </PageLayout>
   );
 };

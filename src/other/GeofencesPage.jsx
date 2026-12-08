@@ -11,10 +11,13 @@ import MapGeofenceEdit from '../map/draw/MapGeofenceEdit';
 import GeofencesList from './GeofencesList';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import MapGeocoder from '../map/control/MapGeocoder';
-import { messagesActions } from '../store';
+import { messagesActions, geofencesActions } from '../store';
 import MapScale from '../map/MapScale';
 import BackIcon from '../common/components/BackIcon';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import MapGeofence from '../map/MapGeofence';
+import { useUiPermission } from '../common/util/uiPermissions';
+import { useAsyncTask } from '../reactHelper';
 
 const useStyles = makeStyles()((theme) => ({
   root: {
@@ -57,10 +60,19 @@ const GeofencesPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const t = useTranslation();
+  const canCreate = useUiPermission('geofences.create', 'actions');
+  const canEdit = useUiPermission('geofences.edit', 'actions');
+  const canDelete = useUiPermission('geofences.delete', 'actions');
+
+  useAsyncTask(async ({ signal }) => {
+    const response = await fetchOrThrow('api/geofences', { signal });
+    dispatch(geofencesActions.refresh(await response.json()));
+  }, [dispatch]);
 
   const [selectedGeofenceId, setSelectedGeofenceId] = useState();
 
   const handleFile = (event) => {
+    if (!canCreate) return;
     const [file] = Array.from(event.target.files || []);
     if (!file) {
       return;
@@ -115,7 +127,7 @@ const GeofencesPage = () => {
             <Typography variant="h6" className={classes.title}>
               {t('sharedGeofences')}
             </Typography>
-            <label htmlFor="upload-gpx">
+            {canCreate && <label htmlFor="upload-gpx">
               <input
                 accept=".gpx"
                 id="upload-gpx"
@@ -128,14 +140,16 @@ const GeofencesPage = () => {
                   <UploadFileIcon />
                 </Tooltip>
               </IconButton>
-            </label>
+            </label>}
           </Toolbar>
           <Divider />
           <GeofencesList onGeofenceSelected={setSelectedGeofenceId} />
         </Paper>
         <div className={classes.mapContainer}>
           <MapView>
-            <MapGeofenceEdit selectedGeofenceId={selectedGeofenceId} />
+            {(canCreate || canEdit || canDelete)
+              ? <MapGeofenceEdit selectedGeofenceId={selectedGeofenceId} />
+              : <MapGeofence />}
           </MapView>
           <MapScale />
           <MapCurrentLocation />

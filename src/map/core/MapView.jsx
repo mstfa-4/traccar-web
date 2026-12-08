@@ -12,6 +12,7 @@ import { mapImages } from './preloadImages';
 import useMapStyles from './useMapStyles';
 import { scaleMapStyleTextSize } from './mapUtil';
 import { useAsyncTask } from '../../reactHelper';
+import { useUiPermission } from '../../common/util/uiPermissions';
 
 const element = document.createElement('div');
 element.style.width = '100%';
@@ -80,6 +81,7 @@ const initMap = async () => {
 
 const MapView = ({ children }) => {
   const theme = useTheme();
+  const canChangeMapStyle = useUiPermission('map.changeStyle', 'actions');
 
   const containerRef = useRef(null);
 
@@ -108,7 +110,9 @@ const MapView = ({ children }) => {
         .map((id) => id.trim())
         .filter(Boolean),
     );
-    const filtered = mapStyles.filter((s) => s.available && active.has(s.id));
+    const filtered = mapStyles.filter(
+      (s) => s.available && (active.has(s.id) || s.id.startsWith('offline:')),
+    );
     const fallback = mapStyles.filter((s) => s.available && s.id === 'osm');
     return filtered.length
       ? filtered
@@ -198,7 +202,9 @@ const MapView = ({ children }) => {
 
   return (
     <div style={{ width: '100%', height: '100%' }} ref={containerRef}>
-      <MapSwitcher styles={styles} selectedId={selectedStyleId} onSelect={setSelectedStyleId} />
+      {canChangeMapStyle && (
+        <MapSwitcher styles={styles} selectedId={selectedStyleId} onSelect={setSelectedStyleId} />
+      )}
       {mapReady && children}
     </div>
   );

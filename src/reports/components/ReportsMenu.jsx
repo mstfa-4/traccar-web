@@ -70,6 +70,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportCombined')}
             link={buildLink('/reports/combined')}
+            permission="reports.combined"
             icon={<StarIcon />}
             selected={location.pathname === '/reports/combined'}
           />
@@ -78,6 +79,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportPerformance')}
             link={buildLink('/reports/performance')}
+            permission="reports.performance"
             icon={<SpeedIcon />}
             selected={location.pathname === '/reports/performance'}
           />
@@ -86,6 +88,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportDeviceData')}
             link={buildLink('/reports/device-data')}
+            permission="reports.deviceData"
             icon={<StorageIcon />}
             selected={location.pathname === '/reports/device-data'}
           />
@@ -94,6 +97,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportEvents')}
             link={buildLink('/reports/events')}
+            permission="reports.events"
             icon={<NotificationsActiveIcon />}
             selected={location.pathname === '/reports/events'}
           />
@@ -102,6 +106,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('sharedGeofences')}
             link={buildLink('/reports/geofences')}
+            permission="reports.geofences"
             icon={<PlaceIcon />}
             selected={location.pathname === '/reports/geofences'}
           />
@@ -110,6 +115,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportTrips')}
             link={buildLink('/reports/trips')}
+            permission="reports.trips"
             icon={<PlayCircleFilledIcon />}
             selected={location.pathname === '/reports/trips'}
           />
@@ -118,6 +124,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportStops')}
             link={buildLink('/reports/stops')}
+            permission="reports.stops"
             icon={<PauseCircleFilledIcon />}
             selected={location.pathname === '/reports/stops'}
           />
@@ -126,6 +133,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportSummary')}
             link={buildLink('/reports/summary')}
+            permission="reports.summary"
             icon={<FormatListBulletedIcon />}
             selected={location.pathname === '/reports/summary'}
           />
@@ -134,17 +142,19 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportChart')}
             link={buildLink('/reports/chart')}
+            permission="reports.chart"
             icon={<TrendingUpIcon />}
             selected={location.pathname === '/reports/chart'}
           />
         )}
         {!replayDisabled && (
-          <MenuItem title={t('reportReplay')} link={buildLink('/replay')} icon={<RouteIcon />} />
+          <MenuItem title={t('reportReplay')} link={buildLink('/replay')} permission="replay" icon={<RouteIcon />} />
         )}
         {!routeDisabled && (
           <MenuItem
             title={t('reportPositions')}
             link={buildLink('/reports/route')}
+            permission="reports.positions"
             icon={<TimelineIcon />}
             selected={location.pathname === '/reports/route'}
           />
@@ -156,6 +166,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('sharedLogs')}
             link="/reports/logs"
+            permission="reports.logs"
             icon={<NotesIcon />}
             selected={location.pathname === '/reports/logs'}
           />
@@ -164,6 +175,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportScheduled')}
             link="/reports/scheduled"
+            permission="reports.scheduled"
             icon={<EventRepeatIcon />}
             selected={location.pathname === '/reports/scheduled'}
           />
@@ -172,6 +184,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('statisticsTitle')}
             link="/reports/statistics"
+            permission="reports.statistics"
             icon={<BarChartIcon />}
             selected={['/reports/statistics', '/reports/device-statistics'].includes(
               location.pathname,
@@ -182,6 +195,7 @@ const ReportsMenu = () => {
           <MenuItem
             title={t('reportAudit')}
             link="/reports/audit"
+            permission="reports.audit"
             icon={<VerifiedUserIcon />}
             selected={location.pathname === '/reports/audit'}
           />

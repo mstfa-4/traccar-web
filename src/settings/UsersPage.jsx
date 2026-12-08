@@ -186,7 +186,7 @@ const UsersPage = () => {
           </TableRow>
         </TableFooter>
       </Table>
-      <AddFab editPath="/settings/user" />
+      <AddFab permission="users.create" editPath="/settings/user" />
     </PageLayout>
   );
 };

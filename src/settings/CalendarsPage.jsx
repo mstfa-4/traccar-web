@@ -95,7 +95,7 @@ const CalendarsPage = () => {
           disabled={loading}
         />
       </Table>
-      <AddFab editPath="/settings/calendar" />
+      <AddFab permission="calendars.create" editPath="/settings/calendar" />
     </PageLayout>
   );
 };

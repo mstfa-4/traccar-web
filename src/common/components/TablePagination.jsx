@@ -79,8 +79,18 @@ export const useTablePagination = (
   items,
   { defaultPageSize = 10, storageKey = PAGE_SIZE_KEY } = {},
 ) => {
-  const [pageSize, setPageSizeState] = usePersistedState(storageKey, defaultPageSize);
+  const [storedPageSize, setPageSizeState] = usePersistedState(storageKey, defaultPageSize);
   const [page, setPage] = useState(1);
+  const pageSize = Number.isInteger(storedPageSize) && pageSizeOptions.includes(storedPageSize)
+    ? storedPageSize
+    : defaultPageSize;
+
+  useEffect(() => {
+    if (storedPageSize !== pageSize) {
+      setPageSizeState(pageSize);
+      setPage(1);
+    }
+  }, [storedPageSize, pageSize, setPageSizeState]);
 
   const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -97,7 +107,8 @@ export const useTablePagination = (
   }, [items, page, pageSize]);
 
   const setPageSize = (size) => {
-    setPageSizeState(size);
+    const normalized = pageSizeOptions.includes(Number(size)) ? Number(size) : defaultPageSize;
+    setPageSizeState(normalized);
     setPage(1);
   };
 

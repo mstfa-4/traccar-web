@@ -77,6 +77,7 @@ import {
 } from '../common/util/formatter';
 import { useAdministrator, useRestriction } from '../common/util/permissions';
 import { useFirstEnabledReport } from '../common/util/reportPermissions';
+import { useUiPermission } from '../common/util/uiPermissions';
 import { useAttributePreference } from '../common/util/preferences';
 import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
 import BottomMenu from '../common/components/BottomMenu';
@@ -104,8 +105,8 @@ const CATEGORY_TRANSLATIONS = {
 
 const useStyles = makeStyles()((theme) => ({
   root: {
-    height: '100%',
-    maxHeight: '100%',
+    height: '100dvh',
+    maxHeight: '100dvh',
     minHeight: 0,
     minWidth: 0,
     boxSizing: 'border-box',
@@ -622,6 +623,9 @@ const DashboardPage = () => {
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
   const admin = useAdministrator();
+  const canShowOnMap = useUiPermission('dashboard.showOnMap', 'actions');
+  const canOpenReports = useUiPermission('dashboard.openReports', 'actions');
+  const canDeviceNotes = useUiPermission('dashboard.deviceNotes', 'actions');
   const reportsDisabled = useRestriction('disableReports');
   const readonly = useRestriction('readonly');
   const firstReport = useFirstEnabledReport();
@@ -648,12 +652,20 @@ const DashboardPage = () => {
 
   useAsyncTask(
     async ({ signal }) => {
-      const response = await fetchOrThrow('api/devices', { signal });
-      dispatch(devicesActions.refresh(await response.json()));
-      const positionsResponse = await fetchOrThrow('api/positions', { signal });
-      dispatch(sessionActions.updatePositions(await positionsResponse.json()));
-      const groupsResponse = await fetchOrThrow('api/groups', { signal });
-      dispatch(groupsActions.refresh(await groupsResponse.json()));
+      // Device rows are the primary dashboard data. Load each resource
+      // independently so a temporary positions/groups failure cannot prevent
+      // the device list from being populated.
+      const deviceLoad = fetchOrThrow('api/devices', { signal }).then(async (response) => {
+        dispatch(devicesActions.refresh(await response.json()));
+      });
+      const positionLoad = fetchOrThrow('api/positions', { signal }).then(async (response) => {
+        dispatch(sessionActions.updatePositions(await response.json()));
+      });
+      const groupLoad = fetchOrThrow('api/groups', { signal }).then(async (response) => {
+        dispatch(groupsActions.refresh(await response.json()));
+      });
+      // Do not wait for a slower positions/groups endpoint before rendering devices.
+      await Promise.allSettled([deviceLoad, positionLoad, groupLoad]);
     },
     [dispatch],
   );
@@ -1244,19 +1256,21 @@ const DashboardPage = () => {
                         </span>
                       </TableCell>
                       <TableCell className={`${classes.bodyCell} ${classes.actionCell}`}>
-                        <Tooltip title={t('dashboardShowOnMap')} placement="left">
-                          <IconButton
-                            size="small"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              onShowOnMap(rowDevice);
-                            }}
-                            disabled={disabled}
-                          >
-                            <VisibilityIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        {!reportsDisabled && firstReport && (
+                        {canShowOnMap && (
+                          <Tooltip title={t('dashboardShowOnMap')} placement="left">
+                            <IconButton
+                              size="small"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onShowOnMap(rowDevice);
+                              }}
+                              disabled={disabled}
+                            >
+                              <VisibilityIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                        {canOpenReports && !reportsDisabled && firstReport && (
                           <Tooltip title={t('dashboardOpenReports')} placement="left">
                             <IconButton
                               size="small"
@@ -1269,7 +1283,7 @@ const DashboardPage = () => {
                             </IconButton>
                           </Tooltip>
                         )}
-                        <Tooltip title={t('dashboardDeviceNotes')} placement="left">
+                        {canDeviceNotes && <Tooltip title={t('dashboardDeviceNotes')} placement="left">
                           <IconButton
                             size="small"
                             onClick={(event) => {
@@ -1282,7 +1296,7 @@ const DashboardPage = () => {
                           >
                             <NoteAltIcon fontSize="small" />
                           </IconButton>
-                        </Tooltip>
+                        </Tooltip>}
                       </TableCell>
                     </TableRow>
                   );
@@ -1326,15 +1340,17 @@ const DashboardPage = () => {
                     {t('deviceImei')}: {device.uniqueId}
                   </Typography>
                 </Box>
-                <Tooltip title={t('dashboardShowOnMap')}>
-                  <IconButton
-                    size="small"
-                    onClick={() => onShowOnMap(device)}
-                    disabled={!admin && device.disabled}
-                  >
-                    <VisibilityIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
+                {canShowOnMap && (
+                  <Tooltip title={t('dashboardShowOnMap')}>
+                    <IconButton
+                      size="small"
+                      onClick={() => onShowOnMap(device)}
+                      disabled={!admin && device.disabled}
+                    >
+                      <VisibilityIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                )}
               </Box>
               <Box className={classes.panelBody}>
                 {renderSpecSection(t('deviceSpecifications'), basicRows)}
@@ -1358,7 +1374,7 @@ const DashboardPage = () => {
        */}
       {desktop && !features.disableTabs && <BottomMenu />}
       <Dialog
-        open={Boolean(notesDialogDevice)}
+        open={Boolean(notesDialogDevice) && canDeviceNotes}
         onClose={() => setNotesDialogDevice(null)}
         fullWidth
         maxWidth="sm"

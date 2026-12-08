@@ -132,7 +132,7 @@ const GroupsPage = () => {
           disabled={loading}
         />
       </Table>
-      <AddFab editPath="/settings/group" />
+      <AddFab permission="groups.create" editPath="/settings/group" />
     </PageLayout>
   );
 };

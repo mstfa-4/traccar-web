@@ -121,7 +121,7 @@ const MaintenacesPage = () => {
           disabled={loading}
         />
       </Table>
-      <AddFab editPath="/settings/maintenance" />
+      <AddFab permission="maintenance.create" editPath="/settings/maintenance" />
     </PageLayout>
   );
 };

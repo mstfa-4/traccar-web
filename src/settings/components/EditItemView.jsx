@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { Container, Button, Skeleton, Typography, TextField } from '@mui/material';
 import SectionCard from './SectionCard';
 import CardsGrid from './CardsGrid';
@@ -8,6 +9,7 @@ import { useTranslation } from '../../common/components/LocalizationProvider';
 import PageLayout from '../../common/components/PageLayout';
 import useSettingsStyles from '../common/useSettingsStyles';
 import fetchOrThrow from '../../common/util/fetchOrThrow';
+import { useUiPermission } from '../../common/util/uiPermissions';
 
 const EditItemView = ({
   children,
@@ -25,6 +27,23 @@ const EditItemView = ({
   const t = useTranslation();
 
   const { id } = useParams();
+  const currentUserId = useSelector((state) => state.session.user.id);
+  const savePermissionByEndpoint = {
+    users: id ? (Number(id) !== currentUserId ? 'settings.userEdit' : '__unrestricted') : 'users.create',
+    devices: id ? 'device.edit' : 'device.create',
+    geofences: id ? 'geofences.edit' : 'geofences.create',
+    groups: id ? 'groups.edit' : 'groups.create',
+    drivers: id ? 'drivers.edit' : 'drivers.create',
+    calendars: id ? 'calendars.edit' : 'calendars.create',
+    commands: id ? 'commands.edit' : 'commands.create',
+    notifications: id ? 'notifications.edit' : 'notifications.create',
+    maintenance: id ? 'maintenance.edit' : 'maintenance.create',
+    maintenances: id ? 'maintenance.edit' : 'maintenance.create',
+    attributes: id ? 'attributes.edit' : 'attributes.create',
+    'attributes/computed': id ? 'attributes.edit' : 'attributes.create',
+  };
+  const saveAction = savePermissionByEndpoint[endpoint] || '__unrestricted';
+  const canSave = useUiPermission(saveAction, 'actions');
   const [saving, setSaving] = useState(false);
 
   useAsyncTask(
@@ -100,7 +119,7 @@ const EditItemView = ({
             color="primary"
             variant="contained"
             onClick={handleSave}
-            disabled={saving || !item || !validate()}
+            disabled={saving || !item || !validate() || !canSave}
           >
             {t('sharedSave')}
           </Button>

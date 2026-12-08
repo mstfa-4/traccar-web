@@ -18,10 +18,12 @@ import MapIcon from '@mui/icons-material/Map';
 import PersonIcon from '@mui/icons-material/Person';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import NotificationsIcon from '@mui/icons-material/Notifications';
+import AlertsPage from '../../main/AlertsPage';
 
 import { sessionActions } from '../../store';
 import { useTranslation } from './LocalizationProvider';
 import { useRestriction } from '../util/permissions';
+import { useUiPermission } from '../util/uiPermissions';
 import { useFirstEnabledReport } from '../util/reportPermissions';
 import { nativePostMessage } from './NativeInterface';
 
@@ -33,6 +35,11 @@ const BottomMenu = () => {
   const theme = useTheme();
 
   const readonly = useRestriction('readonly');
+  const canDashboard = useUiPermission('dashboard');
+  const canMap = useUiPermission('map');
+  const canReports = useUiPermission('reports');
+  const canSettings = useUiPermission('settings');
+  const canAlerts = useUiPermission('alerts');
   const disableReports = useRestriction('disableReports');
   const firstReport = useFirstEnabledReport();
   const devices = useSelector((state) => state.devices.items);
@@ -41,6 +48,12 @@ const BottomMenu = () => {
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);
 
   const [anchorEl, setAnchorEl] = useState(null);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const showAlertsAction = location.pathname === '/dashboard' || location.pathname === '/map' || location.pathname.startsWith('/map/');
+
+  useEffect(() => {
+    if (!showAlertsAction) setAlertsOpen(false);
+  }, [showAlertsAction]);
 
   /*
    * تعداد اعلان‌های خوانده‌نشده (بج آیکن «اعلانات») با هر تغییر مسیر و سپس هر
@@ -49,6 +62,10 @@ const BottomMenu = () => {
    */
   const [alertCount, setAlertCount] = useState(0);
   useEffect(() => {
+    if (!showAlertsAction || !canAlerts) {
+      setAlertCount(0);
+      return undefined;
+    }
     let cancelled = false;
     const controller = new AbortController();
     const loadCount = () => {
@@ -68,7 +85,7 @@ const BottomMenu = () => {
       controller.abort();
       clearInterval(interval);
     };
-  }, [location.pathname]);
+  }, [location.pathname, showAlertsAction, canAlerts]);
 
   const currentSelection = () => {
     if (
@@ -146,7 +163,7 @@ const BottomMenu = () => {
         navigate('/map');
         break;
       case 'alerts':
-        navigate('/alerts');
+        setAlertsOpen(true);
         break;
       case 'reports': {
         if (firstReport == null) {
@@ -325,35 +342,39 @@ const BottomMenu = () => {
         }}
       >
         {/* The dashboard remains the first item, followed by the map. */}
-        <BottomNavigationAction
-          label={t('dashboardTitle')}
-          icon={<DashboardIcon />}
-          value="dashboard"
-        />
-        <BottomNavigationAction
-          label={t('mapTitle')}
-          icon={
-            <Badge color="error" variant="dot" overlap="circular" invisible={socket !== false}>
-              <MapIcon />
-            </Badge>
-          }
-          value="map"
-        />
-        {!disableReports && firstReport != null && (
+        {canDashboard && (
+          <BottomNavigationAction
+            label={t('dashboardTitle')}
+            icon={<DashboardIcon />}
+            value="dashboard"
+          />
+        )}
+        {canMap && (
+          <BottomNavigationAction
+            label={t('mapTitle')}
+            icon={(
+              <Badge color="error" variant="dot" overlap="circular" invisible={socket !== false}>
+                <MapIcon />
+              </Badge>
+            )}
+            value="map"
+          />
+        )}
+        {canReports && !disableReports && firstReport != null && (
           <BottomNavigationAction
             label={t('reportTitle')}
             icon={<DescriptionIcon />}
             value="reports"
           />
         )}
-        {!readonly && (
+        {!readonly && canSettings && (
           <BottomNavigationAction
             label={t('settingsTitle')}
             icon={<SettingsIcon />}
             value="settings"
           />
         )}
-        <BottomNavigationAction
+        {showAlertsAction && canAlerts && <BottomNavigationAction
           label={t('alertsTitle')}
           icon={
             <Badge color="error" badgeContent={alertCount} max={99} invisible={alertCount === 0}>
@@ -361,7 +382,7 @@ const BottomMenu = () => {
             </Badge>
           }
           value="alerts"
-        />
+        />}
         <BottomNavigationAction label={t('settingsUser')} icon={<PersonIcon />} value="account" />
       </BottomNavigation>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
@@ -372,6 +393,7 @@ const BottomMenu = () => {
           <Typography color="error">{t('loginLogout')}</Typography>
         </MenuItem>
       </Menu>
+      <AlertsPage open={alertsOpen && showAlertsAction && canAlerts} onClose={() => setAlertsOpen(false)} />
     </Paper>
   );
 };

@@ -1,15 +1,14 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
 import libertyStyle from './libertyStyle.json';
+import defaultOfflineStyle from './defaultOfflineStyle.json';
 
 /*
- * تمام فونت‌های نقشه (گلیف‌های SDF) به‌صورت لوکال از خود وب اپ سرو می‌شوند
- * (پوشه public/fonts) تا هیچ درخواستی به CDNهای خارجی مثل cdn.traccar.com
- * ارسال نشود. فایل‌های pbf با فونت DejaVu Sans ساخته شده‌اند که علاوه بر
- * لاتین/سیریلیک، پوشش کامل عربی و فارسی (شامل Arabic Presentation Forms)
- * را دارند.
+ * مسیر گلیف‌های سبک‌های برداری موجود در اپ در همین دامنه نگه داشته می‌شود.
+ * سبک پیش‌فرض نقشه آفلاین Protomaps عمداً لایه متنی ندارد تا برای نمایش
+ * نقشه به سرویس فونت یا منبع بیرونی نیاز نداشته باشد.
  */
 /*
  * ساخت URL با الحاق رشته انجام می‌شود چون سازندهٔ URL مرورگر، آکولادهای
@@ -71,6 +70,66 @@ export default () => {
   const ordnanceSurveyKey =
     useAttributePreference('ordnanceSurveyKey') || 'EAZ8p83u72FTGiLjLC2MsTAl1ko6XQHC';
   const customMapUrl = useSelector((state) => state.session.server.mapUrl);
+  const [offlineStyles, setOfflineStyles] = useState([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadOfflineStyles = async () => {
+      try {
+        const response = await fetch('api/offline-maps', { signal: controller.signal });
+        if (!response.ok) return;
+        const maps = await response.json();
+        const styles = await Promise.all((Array.isArray(maps) ? maps : []).map(async (offlineMap) => {
+          try {
+            let style = defaultOfflineStyle;
+            if (offlineMap.styleAvailable) {
+              const styleResponse = await fetch(
+                `api/offline-maps/${encodeURIComponent(offlineMap.id)}/style`,
+                { signal: controller.signal },
+              );
+              if (styleResponse.ok) {
+                try {
+                  style = await styleResponse.json();
+                } catch {
+                  // Fall back to the built-in Protomaps V4 style if the sidecar
+                  // was uploaded incompletely or is not valid JSON.
+                  style = defaultOfflineStyle;
+                }
+              }
+            }
+            const archiveUrl = `pmtiles://${new URL(`api/offline-maps/${encodeURIComponent(offlineMap.name)}`, document.baseURI).href}`;
+            const replaceTokens = (value) => {
+              if (typeof value === 'string') return value.replaceAll('$PMTILES_URL', archiveUrl);
+              if (Array.isArray(value)) return value.map(replaceTokens);
+              if (value && typeof value === 'object') {
+                return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, replaceTokens(child)]));
+              }
+              return value;
+            };
+            const localStyle = replaceTokens(style);
+            // Keep sidecar glyph/sprite URLs intact. The built-in Protomaps
+            // fallback intentionally has no symbol layers, so it remains fully
+            // offline without depending on an unbundled font service.
+            return {
+              id: `offline:${offlineMap.id}`,
+              title: offlineMap.title || `آفلاین - ${offlineMap.id}`,
+              style: localStyle,
+              available: true,
+              offline: true,
+            };
+          } catch (error) {
+            if (error.name !== 'AbortError') console.warn('Unable to load offline map style', error);
+            return null;
+          }
+        }));
+        if (!controller.signal.aborted) setOfflineStyles(styles.filter(Boolean));
+      } catch (error) {
+        if (error.name !== 'AbortError') console.warn('Unable to list offline maps', error);
+      }
+    };
+    loadOfflineStyles();
+    return () => controller.abort();
+  }, []);
 
   return useMemo(
     () => [
@@ -375,6 +434,7 @@ export default () => {
               }),
         available: Boolean(customMapUrl),
       },
+      ...offlineStyles,
     ],
     [
       t,
@@ -387,6 +447,7 @@ export default () => {
       ordnanceSurveyKey,
       customMapUrl,
       googleKey,
+      offlineStyles,
     ],
   );
 };

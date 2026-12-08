@@ -97,7 +97,7 @@ const DriversPage = () => {
           disabled={loading}
         />
       </Table>
-      <AddFab editPath="/settings/driver" />
+      <AddFab permission="drivers.create" editPath="/settings/driver" />
     </PageLayout>
   );
 };

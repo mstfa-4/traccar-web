@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { makeStyles } from 'tss-react/mui';
 import RemoveDialog from '../../common/components/RemoveDialog';
 import { useTranslation } from '../../common/components/LocalizationProvider';
+import { useUiPermission } from '../../common/util/uiPermissions';
 
 const useStyles = makeStyles()(() => ({
   row: {
@@ -22,6 +23,14 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
   const t = useTranslation();
 
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const prefix = ({
+    devices: 'device', groups: 'groups', users: 'users', calendars: 'calendars',
+    'attributes/computed': 'attributes', attributes: 'attributes', drivers: 'drivers',
+    commands: 'commands', notifications: 'notifications', maintenance: 'maintenance',
+    maintenances: 'maintenance',
+  })[endpoint] || endpoint;
+  const canEdit = useUiPermission(endpoint === 'users' ? 'settings.userEdit' : `${prefix}.edit`, 'actions');
+  const canDelete = useUiPermission(`${prefix}.delete`, 'actions');
 
   const [menuAnchorEl, setMenuAnchorEl] = useState(null);
   const [removing, setRemoving] = useState(false);
@@ -64,8 +73,8 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
               ))}
             {!readonly && (
               <>
-                {editPath && <MenuItem onClick={handleEdit}>{t('sharedEdit')}</MenuItem>}
-                <MenuItem onClick={handleRemove}>{t('sharedRemove')}</MenuItem>
+                {editPath && canEdit && <MenuItem onClick={handleEdit}>{t('sharedEdit')}</MenuItem>}
+                {canDelete && <MenuItem onClick={handleRemove}>{t('sharedRemove')}</MenuItem>}
               </>
             )}
           </Menu>
@@ -82,18 +91,20 @@ const CollectionActions = ({ itemId, editPath, endpoint, onReload, customActions
             ))}
           {!readonly && (
             <>
-              {editPath && (
+              {editPath && canEdit && (
                 <Tooltip title={t('sharedEdit')}>
                   <IconButton size="small" onClick={handleEdit}>
                     <EditIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
               )}
-              <Tooltip title={t('sharedRemove')}>
-                <IconButton size="small" onClick={handleRemove}>
-                  <DeleteIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
+              {canDelete && (
+                <Tooltip title={t('sharedRemove')}>
+                  <IconButton size="small" onClick={handleRemove}>
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
             </>
           )}
         </div>

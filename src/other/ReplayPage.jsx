@@ -212,6 +212,7 @@ const ReplayPage = () => {
             positions={[positions[index]]}
             onMarkerClick={onMarkerClick}
             titleField="fixTime"
+            historicalStatus
           />
         )}
       </MapView>

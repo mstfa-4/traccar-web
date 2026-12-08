@@ -109,7 +109,7 @@ const ComputedAttributesPage = () => {
           disabled={loading}
         />
       </Table>
-      <AddFab editPath="/settings/attribute" disabled={!administrator} />
+      <AddFab permission="attributes.create" editPath="/settings/attribute" disabled={!administrator} />
     </PageLayout>
   );
 };

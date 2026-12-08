@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Chip,
+  Dialog,
   IconButton,
   List,
   ListItem,
@@ -14,7 +15,6 @@ import {
   Tabs,
   Tooltip,
   Typography,
-  useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
@@ -26,18 +26,17 @@ import { useNavigate } from 'react-router-dom';
 import { devicesActions } from '../store';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { formatTime } from '../common/util/formatter';
-import BottomMenu from '../common/components/BottomMenu';
-import useFeatures from '../common/util/useFeatures';
+import { useUiPermission } from '../common/util/uiPermissions';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { useCatch } from '../reactHelper';
 
 const useStyles = makeStyles()((theme) => ({
   root: {
     height: '100%',
+    maxHeight: '100%',
+    minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-    minHeight: 0,
-    paddingBottom: 'calc(78px + env(safe-area-inset-bottom, 0px))',
     background: `linear-gradient(180deg, ${alpha(theme.palette.primary.main, 0.055)}, transparent 280px)`,
   },
   header: {
@@ -188,16 +187,14 @@ const useStyles = makeStyles()((theme) => ({
  *     نشده بود هر 24 ساعت اعلان جدید صادر می‌شود.
  *  ۲) تاریخچه اعلانات — اعلان‌هایی که کاربر خوانده‌شده علامت‌گذاری کرده است.
  */
-const AlertsPage = () => {
+const AlertsPage = ({ open = false, onClose }) => {
   const { classes } = useStyles();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const theme = useTheme();
   const t = useTranslation();
-
-  const features = useFeatures();
-
-  const desktop = useMediaQuery(theme.breakpoints.up('md'));
+  const canMarkRead = useUiPermission('alerts.markRead', 'actions');
+  const canMarkAllRead = useUiPermission('alerts.markAllRead', 'actions');
 
   const [tab, setTab] = useState(0);
   const [newAlerts, setNewAlerts] = useState([]);
@@ -216,10 +213,10 @@ const AlertsPage = () => {
   });
 
   useEffect(() => {
-    loadAlerts();
+    if (open) loadAlerts();
     return undefined;
     // eslint-disable-next-line @eslint-react/exhaustive-deps
-  }, [timestamp]);
+  }, [timestamp, open]);
 
   /*
    * علامت‌گذاری اعلان‌ها با مقاوم‌سازی شبکه‌ای (requirement #4):
@@ -274,11 +271,12 @@ const AlertsPage = () => {
   const onShowOnMap = useCallback(
     (deviceId) => {
       if (devices[deviceId]) {
+        onClose?.();
         dispatch(devicesActions.selectId(deviceId));
         navigate('/map');
       }
     },
-    [devices, dispatch, navigate],
+    [devices, dispatch, navigate, onClose],
   );
 
   const renderAlert = (alert, unread) => {
@@ -339,7 +337,7 @@ const AlertsPage = () => {
             </>
           }
         />
-        {unread && (
+        {unread && canMarkRead && (
           <Button
             size="small"
             variant="outlined"
@@ -362,10 +360,31 @@ const AlertsPage = () => {
   const unreadCount = newAlerts.length;
 
   return (
-    <div className={classes.root}>
+    <Dialog
+      open={Boolean(open)}
+      onClose={onClose}
+      fullWidth
+      maxWidth="md"
+      aria-labelledby="alerts-dialog-title"
+      sx={{
+        '& .MuiDialog-container': {
+          alignItems: 'flex-end',
+          paddingBottom: 'calc(90px + env(safe-area-inset-bottom, 0px))',
+        },
+        '& .MuiDialog-paper': {
+          width: 'min(760px, calc(100vw - 24px))',
+          height: 'min(68dvh, 680px)',
+          maxHeight: 'min(72dvh, 720px)',
+          m: 0,
+          borderRadius: 3,
+          overflow: 'hidden',
+        },
+      }}
+    >
+      <div className={classes.root}>
       <Paper elevation={0} className={classes.header}>
-        <Typography className={classes.title}>{t('alertsTitle')}</Typography>
-        {tab === 0 && unreadCount > 0 && (
+        <Typography id="alerts-dialog-title" className={classes.title}>{t('alertsTitle')}</Typography>
+        {tab === 0 && unreadCount > 0 && canMarkAllRead && (
           <Button
             size="small"
             variant="contained"
@@ -436,13 +455,8 @@ const AlertsPage = () => {
             ))}
         </List>
       </Box>
-      {/*
-       * در دسکتاپ همان منوی پایین سایدبار (پیشخوان، نقشه، گزارش‌ها، تنظیمات،
-       * اعلانات، حساب کاربری) در انتهای صفحه اعلانات نیز نمایش داده می‌شود؛
-       * در موبایل BottomMenu توسط App رندر می‌شود.
-       */}
-      {desktop && !features.disableTabs && <BottomMenu />}
-    </div>
+      </div>
+    </Dialog>
   );
 };
 

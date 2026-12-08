@@ -1,9 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import MainPage from './main/MainPage';
 import DashboardPage from './main/DashboardPage';
-import AlertsPage from './main/AlertsPage';
 import App from './App';
 import Loader from './common/components/Loader';
 import { useAsyncTask } from './reactHelper';
@@ -12,6 +11,8 @@ import { generateLoginToken } from './common/components/NativeInterface';
 import { useLocalization } from './common/components/LocalizationProvider';
 import fetchOrThrow from './common/util/fetchOrThrow';
 import { useReportDisabled } from './common/util/reportPermissions';
+import { useUiPermission } from './common/util/uiPermissions';
+import { useAdministrator } from './common/util/permissions';
 import UpdateController from './UpdateController';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
@@ -72,6 +73,7 @@ const EmulatorPage = lazy(() => import('./other/EmulatorPage'));
 const StreamPage = lazy(() => import('./other/StreamPage'));
 const AuditPage = lazy(() => import('./reports/AuditPage'));
 const BackupsPage = lazy(() => import('./settings/BackupsPage'));
+const OfflineMapsPage = lazy(() => import('./settings/OfflineMapsPage'));
 
 /*
  * Guards a report route: if the report type is disabled for the current user
@@ -84,6 +86,25 @@ const ReportRoute = ({ reportKey, children }) => {
     return <Navigate to="/" replace />;
   }
   return children;
+};
+
+const UiRoute = ({ permission, children }) => {
+  const allowed = useUiPermission(permission);
+  return allowed ? children : (
+    <div role="alert" style={{ padding: 24, textAlign: 'center' }}>
+      دسترسی شما به این صفحه توسط مدیر سیستم محدود شده است.
+    </div>
+  );
+};
+
+const AdminUiRoute = ({ permission, children }) => {
+  const administrator = useAdministrator();
+  const allowed = useUiPermission(permission);
+  return administrator && allowed ? children : (
+    <div role="alert" style={{ padding: 24, textAlign: 'center' }}>
+      این صفحه فقط برای مدیران سیستم در دسترس است.
+    </div>
+  );
 };
 
 const Navigation = () => {
@@ -177,76 +198,77 @@ const Navigation = () => {
            * ورود کاربر است.
            */}
           <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="alerts" element={<AlertsPage />} />
-          <Route path="map" element={<MainPage />} />
+          <Route path="dashboard" element={<UiRoute permission="dashboard"><DashboardPage /></UiRoute>} />
+          <Route path="alerts" element={<Navigate to="/dashboard" replace />} />
+          <Route path="map" element={<UiRoute permission="map"><MainPage /></UiRoute>} />
 
-          <Route path="position/:id" element={<PositionPage />} />
-          <Route path="network/:positionId" element={<NetworkPage />} />
-          <Route path="event/:id" element={<EventPage />} />
+          <Route path="position/:id" element={<UiRoute permission="events"><PositionPage /></UiRoute>} />
+          <Route path="network/:positionId" element={<UiRoute permission="network"><NetworkPage /></UiRoute>} />
+          <Route path="event/:id" element={<UiRoute permission="events"><EventPage /></UiRoute>} />
           <Route
             path="replay"
             element={
               <ReportRoute reportKey="replay">
-                <ReplayPage />
+                <UiRoute permission="replay"><ReplayPage /></UiRoute>
               </ReportRoute>
             }
           />
-          <Route path="geofences" element={<GeofencesPage />} />
-          <Route path="emulator" element={<EmulatorPage />} />
-          <Route path="stream" element={<StreamPage />} />
+          <Route path="geofences" element={<UiRoute permission="geofences"><GeofencesPage /></UiRoute>} />
+          <Route path="emulator" element={<UiRoute permission="emulator"><EmulatorPage /></UiRoute>} />
+          <Route path="stream" element={<UiRoute permission="stream"><StreamPage /></UiRoute>} />
 
-          <Route path="settings">
-            <Route path="account" element={<AccountPage />} />
-            <Route path=":type/:id/share" element={<SharePage />} />
-            <Route path="accumulators/:deviceId" element={<AccumulatorsPage />} />
-            <Route path="announcement" element={<AnnouncementPage />} />
-            <Route path="protocols" element={<ProtocolsPage />} />
-            <Route path="calendars" element={<CalendarsPage />} />
-            <Route path="calendar/:id" element={<CalendarPage />} />
-            <Route path="calendar" element={<CalendarPage />} />
-            <Route path="commands" element={<CommandsPage />} />
-            <Route path="command/:id" element={<CommandPage />} />
-            <Route path="command" element={<CommandPage />} />
-            <Route path="attributes" element={<ComputedAttributesPage />} />
-            <Route path="attribute/:id" element={<ComputedAttributePage />} />
-            <Route path="attribute" element={<ComputedAttributePage />} />
-            <Route path="devices" element={<DevicesPage />} />
-            <Route path="device/:id/connections" element={<DeviceConnectionsPage />} />
-            <Route path="device/:id/command" element={<CommandDevicePage />} />
-            <Route path="device/:id" element={<DevicePage />} />
-            <Route path="device" element={<DevicePage />} />
-            <Route path="drivers" element={<DriversPage />} />
-            <Route path="driver/:id" element={<DriverPage />} />
-            <Route path="driver" element={<DriverPage />} />
-            <Route path="geofence/:id" element={<GeofencePage />} />
-            <Route path="geofence" element={<GeofencePage />} />
-            <Route path="groups" element={<GroupsPage />} />
-            <Route path="group/:id/connections" element={<GroupConnectionsPage />} />
-            <Route path="group/:id/command" element={<CommandGroupPage />} />
-            <Route path="group/:id" element={<GroupPage />} />
-            <Route path="group" element={<GroupPage />} />
-            <Route path="maintenances" element={<MaintenancesPage />} />
-            <Route path="maintenance/:id" element={<MaintenancePage />} />
-            <Route path="maintenance" element={<MaintenancePage />} />
-            <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="notification/:id" element={<NotificationPage />} />
-            <Route path="notification" element={<NotificationPage />} />
-            <Route path="preferences" element={<PreferencesPage />} />
-            <Route path="backups" element={<BackupsPage />} />
-            <Route path="server" element={<ServerPage />} />
-            <Route path="users" element={<UsersPage />} />
-            <Route path="user/:id/connections" element={<UserConnectionsPage />} />
-            <Route path="user/:id" element={<UserPage />} />
-            <Route path="user" element={<UserPage />} />
+          <Route path="settings" element={<UiRoute permission="settings"><Outlet /></UiRoute>}>
+            <Route path="account" element={<UiRoute permission="settings.account"><AccountPage /></UiRoute>} />
+            <Route path=":type/:id/share" element={<UiRoute permission="settings.user"><SharePage /></UiRoute>} />
+            <Route path="accumulators/:deviceId" element={<UiRoute permission="settings.accumulators"><AccumulatorsPage /></UiRoute>} />
+            <Route path="announcement" element={<UiRoute permission="settings.announcement"><AnnouncementPage /></UiRoute>} />
+            <Route path="protocols" element={<UiRoute permission="settings.protocols"><ProtocolsPage /></UiRoute>} />
+            <Route path="calendars" element={<UiRoute permission="settings.calendars"><CalendarsPage /></UiRoute>} />
+            <Route path="calendar/:id" element={<UiRoute permission="settings.calendars"><CalendarPage /></UiRoute>} />
+            <Route path="calendar" element={<UiRoute permission="settings.calendars"><CalendarPage /></UiRoute>} />
+            <Route path="commands" element={<UiRoute permission="settings.commands"><CommandsPage /></UiRoute>} />
+            <Route path="command/:id" element={<UiRoute permission="settings.commands"><CommandPage /></UiRoute>} />
+            <Route path="command" element={<UiRoute permission="settings.commands"><CommandPage /></UiRoute>} />
+            <Route path="attributes" element={<UiRoute permission="settings.attributes"><ComputedAttributesPage /></UiRoute>} />
+            <Route path="attribute/:id" element={<UiRoute permission="settings.attributes"><ComputedAttributePage /></UiRoute>} />
+            <Route path="attribute" element={<UiRoute permission="settings.attributes"><ComputedAttributePage /></UiRoute>} />
+            <Route path="devices" element={<UiRoute permission="settings.devices"><DevicesPage /></UiRoute>} />
+            <Route path="device/:id/connections" element={<UiRoute permission="settings.devices"><DeviceConnectionsPage /></UiRoute>} />
+            <Route path="device/:id/command" element={<UiRoute permission="settings.devices"><CommandDevicePage /></UiRoute>} />
+            <Route path="device/:id" element={<UiRoute permission="settings.devices"><DevicePage /></UiRoute>} />
+            <Route path="device" element={<UiRoute permission="settings.devices"><DevicePage /></UiRoute>} />
+            <Route path="drivers" element={<UiRoute permission="settings.drivers"><DriversPage /></UiRoute>} />
+            <Route path="driver/:id" element={<UiRoute permission="settings.drivers"><DriverPage /></UiRoute>} />
+            <Route path="driver" element={<UiRoute permission="settings.drivers"><DriverPage /></UiRoute>} />
+            <Route path="geofence/:id" element={<UiRoute permission="settings.geofences"><GeofencePage /></UiRoute>} />
+            <Route path="geofence" element={<UiRoute permission="settings.geofences"><GeofencePage /></UiRoute>} />
+            <Route path="groups" element={<UiRoute permission="settings.groups"><GroupsPage /></UiRoute>} />
+            <Route path="group/:id/connections" element={<UiRoute permission="settings.groups"><GroupConnectionsPage /></UiRoute>} />
+            <Route path="group/:id/command" element={<UiRoute permission="settings.groups"><CommandGroupPage /></UiRoute>} />
+            <Route path="group/:id" element={<UiRoute permission="settings.groups"><GroupPage /></UiRoute>} />
+            <Route path="group" element={<UiRoute permission="settings.groups"><GroupPage /></UiRoute>} />
+            <Route path="maintenances" element={<UiRoute permission="settings.maintenance"><MaintenancesPage /></UiRoute>} />
+            <Route path="maintenance/:id" element={<UiRoute permission="settings.maintenance"><MaintenancePage /></UiRoute>} />
+            <Route path="maintenance" element={<UiRoute permission="settings.maintenance"><MaintenancePage /></UiRoute>} />
+            <Route path="notifications" element={<UiRoute permission="settings.notifications"><NotificationsPage /></UiRoute>} />
+            <Route path="notification/:id" element={<UiRoute permission="settings.notifications"><NotificationPage /></UiRoute>} />
+            <Route path="notification" element={<UiRoute permission="settings.notifications"><NotificationPage /></UiRoute>} />
+            <Route path="preferences" element={<UiRoute permission="settings.preferences"><PreferencesPage /></UiRoute>} />
+            <Route path="backups" element={<UiRoute permission="settings.backups"><BackupsPage /></UiRoute>} />
+            <Route path="maps" element={<AdminUiRoute permission="settings.maps"><OfflineMapsPage /></AdminUiRoute>} />
+            <Route path="server" element={<UiRoute permission="settings.server"><ServerPage /></UiRoute>} />
+            <Route path="users" element={<UiRoute permission="settings.users"><UsersPage /></UiRoute>} />
+            <Route path="user/:id/connections" element={<UiRoute permission="settings.user"><UserConnectionsPage /></UiRoute>} />
+            <Route path="user/:id" element={<UiRoute permission="settings.user"><UserPage /></UiRoute>} />
+            <Route path="user" element={<UiRoute permission="settings.user"><UserPage /></UiRoute>} />
           </Route>
 
-          <Route path="reports">
+          <Route path="reports" element={<UiRoute permission="reports"><Outlet /></UiRoute>}>
             <Route
               path="combined"
               element={
                 <ReportRoute reportKey="combined">
-                  <CombinedReportPage />
+                  <UiRoute permission="reports.combined"><CombinedReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -254,7 +276,7 @@ const Navigation = () => {
               path="performance"
               element={
                 <ReportRoute reportKey="performance">
-                  <PerformanceReportPage />
+                  <UiRoute permission="reports.performance"><PerformanceReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -262,7 +284,7 @@ const Navigation = () => {
               path="device-data"
               element={
                 <ReportRoute reportKey="performance">
-                  <DeviceDataReportPage />
+                  <UiRoute permission="reports.deviceData"><DeviceDataReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -270,7 +292,7 @@ const Navigation = () => {
               path="chart"
               element={
                 <ReportRoute reportKey="chart">
-                  <ChartReportPage />
+                  <UiRoute permission="reports.chart"><ChartReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -278,7 +300,7 @@ const Navigation = () => {
               path="events"
               element={
                 <ReportRoute reportKey="events">
-                  <EventReportPage />
+                  <UiRoute permission="reports.events"><EventReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -286,7 +308,7 @@ const Navigation = () => {
               path="geofences"
               element={
                 <ReportRoute reportKey="geofences">
-                  <GeofenceReportPage />
+                  <UiRoute permission="reports.geofences"><GeofenceReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -294,7 +316,7 @@ const Navigation = () => {
               path="route"
               element={
                 <ReportRoute reportKey="route">
-                  <PositionsReportPage />
+                  <UiRoute permission="reports.positions"><PositionsReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -302,7 +324,7 @@ const Navigation = () => {
               path="stops"
               element={
                 <ReportRoute reportKey="stops">
-                  <StopReportPage />
+                  <UiRoute permission="reports.stops"><StopReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -310,7 +332,7 @@ const Navigation = () => {
               path="summary"
               element={
                 <ReportRoute reportKey="summary">
-                  <SummaryReportPage />
+                  <UiRoute permission="reports.summary"><SummaryReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -318,7 +340,7 @@ const Navigation = () => {
               path="trips"
               element={
                 <ReportRoute reportKey="trips">
-                  <TripReportPage />
+                  <UiRoute permission="reports.trips"><TripReportPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -326,7 +348,7 @@ const Navigation = () => {
               path="scheduled"
               element={
                 <ReportRoute reportKey="scheduled">
-                  <ScheduledPage />
+                  <UiRoute permission="reports.scheduled"><ScheduledPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -334,7 +356,7 @@ const Navigation = () => {
               path="statistics"
               element={
                 <ReportRoute reportKey="statistics">
-                  <StatisticsPage />
+                  <UiRoute permission="reports.statistics"><StatisticsPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -342,7 +364,7 @@ const Navigation = () => {
               path="device-statistics"
               element={
                 <ReportRoute reportKey="statistics">
-                  <DeviceStatisticsPage />
+                  <UiRoute permission="reports.statistics"><DeviceStatisticsPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -350,7 +372,7 @@ const Navigation = () => {
               path="audit"
               element={
                 <ReportRoute reportKey="audit">
-                  <AuditPage />
+                  <UiRoute permission="reports.audit"><AuditPage /></UiRoute>
                 </ReportRoute>
               }
             />
@@ -358,7 +380,7 @@ const Navigation = () => {
               path="logs"
               element={
                 <ReportRoute reportKey="logs">
-                  <LogsPage />
+                  <UiRoute permission="reports.logs"><LogsPage /></UiRoute>
                 </ReportRoute>
               }
             />

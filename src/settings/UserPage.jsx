@@ -44,6 +44,8 @@ import { map } from '../map/core/MapView';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { REPORT_TYPES, setReportEnabled } from '../common/util/reportPermissions';
+import { isPrimaryAdministrator } from '../common/util/uiPermissions';
+import UiPermissionsCard from './components/UiPermissionsCard';
 
 const UserPage = () => {
   const { classes } = useSettingsStyles();
@@ -519,11 +521,15 @@ const UserPage = () => {
               ))}
             </SectionCard>
           )}
+          {isPrimaryAdministrator(currentUser) && item.id !== 1 && (
+            <UiPermissionsCard item={item} setItem={setItem} />
+          )}
           <EditAttributesCard
             attribute={attribute}
             attributes={item.attributes}
             setAttributes={(attributes) => setItem({ ...item, attributes })}
             definitions={{ ...commonUserAttributes, ...userAttributes }}
+            excludeAttributes={['uiPermissions']}
             focusAttribute={attribute}
           />
           {registrationEnabled && item.id === currentUser.id && !manager && (

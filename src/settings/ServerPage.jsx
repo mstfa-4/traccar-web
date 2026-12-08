@@ -39,12 +39,14 @@ import useMapStyles from '../map/core/useMapStyles';
 import { map } from '../map/core/MapView';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import { useUiPermission } from '../common/util/uiPermissions';
 
 const ServerPage = () => {
   const { classes } = useSettingsStyles();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const t = useTranslation();
+  const canEditServer = useUiPermission('settings.serverEdit', 'actions');
 
   const mapStyles = useMapStyles();
   const commonUserAttributes = useCommonUserAttributes(t);
@@ -63,6 +65,7 @@ const ServerPage = () => {
   }, []);
 
   const handleFileChange = useCatch(async (newFile) => {
+    if (!canEditServer) return;
     if (newFile) {
       await fetchOrThrow(`api/server/file/${encodeURIComponent(newFile.name)}`, {
         method: 'POST',
@@ -73,6 +76,7 @@ const ServerPage = () => {
   });
 
   const handleSave = useCatch(async () => {
+    if (!canEditServer) return;
     const response = await fetchOrThrow('api/server', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -372,7 +376,7 @@ const ServerPage = () => {
                       key={file}
                       disableGutters
                       secondaryAction={
-                        <IconButton onClick={() => setRemovedFile(file)}>
+                        <IconButton onClick={() => setRemovedFile(file)} disabled={!canEditServer}>
                           <DeleteIcon />
                         </IconButton>
                       }
@@ -382,7 +386,7 @@ const ServerPage = () => {
                   ))}
                 </List>
                 <RemoveDialog
-                  open={Boolean(removedFile)}
+                  open={Boolean(removedFile) && canEditServer}
                   endpoint="server/file"
                   itemId={encodeURIComponent(removedFile || '')}
                   onResult={(removed) => {
@@ -443,7 +447,7 @@ const ServerPage = () => {
           <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
             {t('sharedCancel')}
           </Button>
-          <Button type="button" color="primary" variant="contained" onClick={handleSave}>
+          <Button type="button" color="primary" variant="contained" onClick={handleSave} disabled={!canEditServer}>
             {t('sharedSave')}
           </Button>
         </div>

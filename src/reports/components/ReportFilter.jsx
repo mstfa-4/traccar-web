@@ -10,6 +10,7 @@ import SelectField from '../../common/components/SelectField';
 import JalaliDateTimeField from '../../common/components/JalaliDateTimeField';
 import { useRestriction } from '../../common/util/permissions';
 import { useReportDisabled } from '../../common/util/reportPermissions';
+import { useUiPermission } from '../../common/util/uiPermissions';
 import { deviceEquality } from '../../common/util/deviceEquality';
 import { reportsActions } from '../../store';
 
@@ -63,6 +64,7 @@ const ReportFilter = ({ children, trailingAction, onShow, onExport, onSchedule, 
 
   const readonly = useRestriction('readonly');
   const scheduledDisabled = useReportDisabled('scheduled');
+  const canExport = useUiPermission('report.export', 'actions');
 
   const devices = useSelector((state) => state.devices.items, deviceEquality(['id', 'name']));
   const groups = useSelector((state) => state.groups.items);
@@ -122,7 +124,7 @@ const ReportFilter = ({ children, trailingAction, onShow, onExport, onSchedule, 
     const result = {
       json: t('reportShow'),
     };
-    if (onExport && loaded) {
+    if (onExport && loaded && canExport) {
       formats.forEach((format) => {
         result[format] = `${t('reportExport')} (${format.toUpperCase()})`;
       });

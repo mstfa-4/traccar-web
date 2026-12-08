@@ -16,6 +16,7 @@ import HelpIcon from '@mui/icons-material/Help';
 import PaymentIcon from '@mui/icons-material/Payment';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import CalculateIcon from '@mui/icons-material/Calculate';
+import MapIcon from '@mui/icons-material/Map';
 import { useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
@@ -42,6 +43,7 @@ const SettingsMenu = () => {
         <MenuItem
           title={t('sharedPreferences')}
           link="/settings/preferences"
+          permission="settings.preferences"
           icon={<TuneIcon />}
           selected={location.pathname === '/settings/preferences'}
         />
@@ -50,24 +52,28 @@ const SettingsMenu = () => {
             <MenuItem
               title={t('sharedNotifications')}
               link="/settings/notifications"
+              permission="settings.notifications"
               icon={<NotificationsIcon />}
               selected={location.pathname.startsWith('/settings/notification')}
             />
             <MenuItem
               title={t('settingsUser')}
               link={`/settings/user/${userId}`}
+              permission="settings.user"
               icon={<PersonIcon />}
               selected={location.pathname === `/settings/user/${userId}`}
             />
             <MenuItem
               title={t('deviceTitle')}
               link="/settings/devices"
+              permission="settings.devices"
               icon={<DnsIcon />}
               selected={location.pathname.startsWith('/settings/device')}
             />
             <MenuItem
               title={t('sharedGeofences')}
               link="/geofences"
+              permission="settings.geofences"
               icon={<DrawIcon />}
               selected={location.pathname.startsWith('/settings/geofence')}
             />
@@ -75,6 +81,7 @@ const SettingsMenu = () => {
               <MenuItem
                 title={t('settingsGroups')}
                 link="/settings/groups"
+                permission="settings.groups"
                 icon={<FolderIcon />}
                 selected={location.pathname.startsWith('/settings/group')}
               />
@@ -83,6 +90,7 @@ const SettingsMenu = () => {
               <MenuItem
                 title={t('sharedDrivers')}
                 link="/settings/drivers"
+                permission="settings.drivers"
                 icon={<PersonIcon />}
                 selected={location.pathname.startsWith('/settings/driver')}
               />
@@ -91,6 +99,7 @@ const SettingsMenu = () => {
               <MenuItem
                 title={t('sharedCalendars')}
                 link="/settings/calendars"
+                permission="settings.calendars"
                 icon={<TodayIcon />}
                 selected={location.pathname.startsWith('/settings/calendar')}
               />
@@ -99,6 +108,7 @@ const SettingsMenu = () => {
               <MenuItem
                 title={t('sharedComputedAttributes')}
                 link="/settings/attributes"
+                permission="settings.attributes"
                 icon={<CalculateIcon />}
                 selected={location.pathname.startsWith('/settings/attribute')}
               />
@@ -107,6 +117,7 @@ const SettingsMenu = () => {
               <MenuItem
                 title={t('sharedMaintenance')}
                 link="/settings/maintenances"
+                permission="settings.maintenance"
                 icon={<BuildIcon />}
                 selected={location.pathname.startsWith('/settings/maintenance')}
               />
@@ -115,6 +126,7 @@ const SettingsMenu = () => {
               <MenuItem
                 title={t('sharedSavedCommands')}
                 link="/settings/commands"
+                permission="settings.commands"
                 icon={<SendIcon />}
                 selected={location.pathname.startsWith('/settings/command')}
               />
@@ -133,6 +145,7 @@ const SettingsMenu = () => {
         <MenuItem
           title={t('settingsProtocols')}
           link="/settings/protocols"
+          permission="settings.protocols"
           icon={<RouterIcon />}
           selected={location.pathname === '/settings/protocols'}
         />
@@ -141,6 +154,7 @@ const SettingsMenu = () => {
             <MenuItem
               title={t('serverAnnouncement')}
               link="/settings/announcement"
+              permission="settings.announcement"
               icon={<CampaignIcon />}
               selected={location.pathname === '/settings/announcement'}
             />
@@ -148,6 +162,7 @@ const SettingsMenu = () => {
               <MenuItem
                 title={t('settingsServer')}
                 link="/settings/server"
+                permission="settings.server"
                 icon={<SettingsIcon />}
                 selected={location.pathname === '/settings/server'}
               />
@@ -156,13 +171,24 @@ const SettingsMenu = () => {
               <MenuItem
                 title={t('settingsBackups')}
                 link="/settings/backups"
+                permission="settings.backups"
                 icon={<ArchiveIcon />}
                 selected={location.pathname === '/settings/backups'}
+              />
+            )}
+            {admin && (
+              <MenuItem
+                title="نقشه‌های آفلاین"
+                link="/settings/maps"
+                permission="settings.maps"
+                icon={<MapIcon />}
+                selected={location.pathname === '/settings/maps'}
               />
             )}
             <MenuItem
               title={t('settingsUsers')}
               link="/settings/users"
+              permission="settings.users"
               icon={<PeopleIcon />}
               selected={
                 location.pathname.startsWith('/settings/user') &&

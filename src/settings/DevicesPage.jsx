@@ -237,7 +237,7 @@ const DevicesPage = () => {
           </TableRow>
         </TableFooter>
       </Table>
-      <AddFab editPath="/settings/device" />
+      <AddFab permission="device.create" editPath="/settings/device" />
       {!readonly && (
         <BaseFab
           color="secondary"

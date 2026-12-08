@@ -23,6 +23,7 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import { useCatch, useCatchCallback } from '../reactHelper';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
+import { useUiPermission } from '../common/util/uiPermissions';
 import {
   formatAltitude,
   formatBoolean,
@@ -245,6 +246,7 @@ const collapseDuplicateFixTimes = (positions) => {
 };
 
 const DeviceDataReportPage = () => {
+  const canExport = useUiPermission('report.export', 'actions');
   const { classes } = useReportStyles();
   const t = useTranslation();
   const theme = useTheme();
@@ -399,7 +401,7 @@ const DeviceDataReportPage = () => {
               size="small"
               startIcon={<FileDownloadIcon />}
               onClick={onExport}
-              disabled={!items.length || loading}
+              disabled={!items.length || loading || !canExport}
               sx={{ whiteSpace: 'nowrap', minHeight: 40 }}
             >
               {t('reportExport')} (Excel)

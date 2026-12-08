@@ -14,6 +14,7 @@ const MapPositionMarkers = ({
   onMapClick,
   onMarkerClick,
   showStatus,
+  historicalStatus = false,
   selectedPosition,
   titleField,
   disabled,
@@ -64,11 +65,25 @@ const MapPositionMarkers = ({
      * دستگاه انتخاب‌شده همیشه با نشانگر آبی (info) نمایش داده می‌شود.
      * اگر دستگاه رنگ اختصاصی در attribute داشته باشد، همان اولویت دارد.
      */
-    const color = showStatus
-      ? position.attributes?.color || getDeviceStatusColor(resolveDeviceStatus(device, position))
-      : 'neutral';
+    const attributes = position.attributes || {};
+    const ignitionState = String(
+      attributes.ignitionStatus ?? attributes.ignition ?? attributes.engineStatus ?? '',
+    ).toLowerCase();
+    const engineOff = attributes.ignition === false
+      || attributes.engineOn === false
+      || attributes.ignitionStatus === false
+      || ['off', 'false', '0', 'خاموش'].includes(ignitionState);
+    const moving = attributes.motion === true || Number(position.speed || 0) > 0.5;
+    const historicalColor = engineOff ? 'error' : moving ? 'success' : 'warning';
+    const color = historicalStatus
+      ? historicalColor
+      : showStatus
+        ? position.attributes?.color || getDeviceStatusColor(resolveDeviceStatus(device, position))
+        : 'neutral';
     const selected = device.id === selectedDeviceId;
-    const colorKey = selected ? 'info' : color;
+    // During replay the marker must retain the color of that historical fix,
+    // even when its device is the currently selected device.
+    const colorKey = historicalStatus ? color : selected ? 'info' : color;
     const titles = { name: device.name, fixTime: formatTime(position.fixTime, 'seconds') };
     const customIcon = deviceIcons[device.id];
     return {
