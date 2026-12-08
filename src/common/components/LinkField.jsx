@@ -5,7 +5,6 @@ import { messagesActions } from '../../store';
 import { useCatchCallback, useAsyncTask } from '../../reactHelper';
 import { useTranslation } from './LocalizationProvider';
 import fetchOrThrow from '../util/fetchOrThrow';
-import { useUiActionAllowed } from '../util/uiPermissions';
 
 const defaultTitleGetter = (item) => item.name;
 const SELECT_ALL_OPTION_ID = '__select_all__';
@@ -21,7 +20,6 @@ const LinkField = ({
   showSelectAll = false,
 }) => {
   const t = useTranslation();
-  const canManagePermissions = useUiActionAllowed('permissions.manage');
   const dispatch = useDispatch();
   const [active, setActive] = useState(false);
   const [items, setItems] = useState();
@@ -90,8 +88,6 @@ const LinkField = ({
     },
     [linked, items, baseId, keyBase, keyLink, dispatch, t],
   );
-
-  if (!canManagePermissions) return null;
 
   return (
     <Autocomplete

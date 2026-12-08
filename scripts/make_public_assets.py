@@ -3,19 +3,19 @@
 local UI fonts (Vazirmatn) and styles.css — all served locally."""
 import os
 import shutil
-from pathlib import Path
 from PIL import Image, ImageDraw
 
-WEB = Path(__file__).resolve().parents[1]
-PUB = WEB / 'public'
-(PUB / 'fonts-ui').mkdir(parents=True, exist_ok=True)
+WEB = '/home/z/my-project/work/gps-web'
+PUB = os.path.join(WEB, 'public')
+os.makedirs(PUB, exist_ok=True)
+os.makedirs(os.path.join(PUB, 'fonts-ui'), exist_ok=True)
 
 # ------------------------------------------------ local Vazirmatn UI fonts
-src_fonts = WEB / 'node_modules' / 'vazirmatn' / 'fonts' / 'webfonts'
+src_fonts = os.path.join(WEB, 'node_modules', 'vazirmatn', 'fonts', 'webfonts')
 for weight in ('Regular', 'Medium', 'SemiBold', 'Bold'):
     shutil.copy2(
-        src_fonts / f'Vazirmatn-{weight}.woff2',
-        PUB / 'fonts-ui' / f'Vazirmatn-{weight}.woff2',
+        os.path.join(src_fonts, f'Vazirmatn-{weight}.woff2'),
+        os.path.join(PUB, 'fonts-ui', f'Vazirmatn-{weight}.woff2'),
     )
 print('copied vazirmatn woff2 files')
 
@@ -60,7 +60,7 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 """
-with open(PUB / 'styles.css', 'w', encoding='utf-8') as fh:
+with open(os.path.join(PUB, 'styles.css'), 'w') as fh:
     fh.write(styles)
 print('wrote styles.css')
 
@@ -91,14 +91,14 @@ def make_icon(size):
         )
     return img
 
-make_icon(512).save(PUB / 'pwa-512x512.png')
-make_icon(192).save(PUB / 'pwa-192x192.png')
-make_icon(64).save(PUB / 'pwa-64x64.png')
-make_icon(180).save(PUB / 'apple-touch-icon-180x180.png')
-make_icon(256).save(PUB / 'logo.png')
+make_icon(512).save(os.path.join(PUB, 'pwa-512x512.png'))
+make_icon(192).save(os.path.join(PUB, 'pwa-192x192.png'))
+make_icon(64).save(os.path.join(PUB, 'pwa-64x64.png'))
+make_icon(180).save(os.path.join(PUB, 'apple-touch-icon-180x180.png'))
+make_icon(256).save(os.path.join(PUB, 'logo.png'))
 ico = make_icon(64)
 img32 = make_icon(32)
-ico.save(PUB / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
+ico.save(os.path.join(PUB, 'favicon.ico'), sizes=[(16, 16), (32, 32), (48, 48)])
 print('wrote icons')
 
 # ------------------------------------------------ manifest
@@ -117,6 +117,6 @@ manifest = {
     ],
 }
 import json
-with open(PUB / 'manifest.webmanifest', 'w', encoding='utf-8') as fh:
+with open(os.path.join(PUB, 'manifest.webmanifest'), 'w') as fh:
     json.dump(manifest, fh, ensure_ascii=False, indent=2)
 print('wrote manifest.webmanifest')

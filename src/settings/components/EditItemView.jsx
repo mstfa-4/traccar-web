@@ -8,7 +8,6 @@ import { useTranslation } from '../../common/components/LocalizationProvider';
 import PageLayout from '../../common/components/PageLayout';
 import useSettingsStyles from '../common/useSettingsStyles';
 import fetchOrThrow from '../../common/util/fetchOrThrow';
-import { uiResourceKey, useUiActionAllowed } from '../../common/util/uiPermissions';
 
 const EditItemView = ({
   children,
@@ -27,8 +26,6 @@ const EditItemView = ({
 
   const { id } = useParams();
   const [saving, setSaving] = useState(false);
-  const resource = uiResourceKey(endpoint);
-  const canSave = useUiActionAllowed(resource ? `${resource}.${id ? 'edit' : 'create'}` : null);
 
   useAsyncTask(
     async ({ signal }) => {
@@ -103,7 +100,7 @@ const EditItemView = ({
             color="primary"
             variant="contained"
             onClick={handleSave}
-            disabled={saving || !item || !validate() || !canSave}
+            disabled={saving || !item || !validate()}
           >
             {t('sharedSave')}
           </Button>

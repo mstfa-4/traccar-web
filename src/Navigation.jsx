@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import MainPage from './main/MainPage';
 import DashboardPage from './main/DashboardPage';
+import AlertsPage from './main/AlertsPage';
 import App from './App';
 import Loader from './common/components/Loader';
 import { useAsyncTask } from './reactHelper';
@@ -11,7 +12,6 @@ import { generateLoginToken } from './common/components/NativeInterface';
 import { useLocalization } from './common/components/LocalizationProvider';
 import fetchOrThrow from './common/util/fetchOrThrow';
 import { useReportDisabled } from './common/util/reportPermissions';
-import { UiRouteGuard } from './common/util/uiPermissions';
 import UpdateController from './UpdateController';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
@@ -56,7 +56,6 @@ const GeofencesPage = lazy(() => import('./other/GeofencesPage'));
 const GeofencePage = lazy(() => import('./settings/GeofencePage'));
 const EventPage = lazy(() => import('./other/EventPage'));
 const PreferencesPage = lazy(() => import('./settings/PreferencesPage'));
-const MapsPage = lazy(() => import('./settings/MapsPage'));
 const AccumulatorsPage = lazy(() => import('./settings/AccumulatorsPage'));
 const CommandDevicePage = lazy(() => import('./settings/CommandDevicePage'));
 const CommandGroupPage = lazy(() => import('./settings/CommandGroupPage'));
@@ -172,7 +171,6 @@ const Navigation = () => {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/change-server" element={<ChangeServerPage />} />
         <Route path="/" element={<App />}>
-          <Route element={<UiRouteGuard />}>
           {/*
            * صفحه نقشه از ریشه سایت (SITE) به مسیر SITE/map منتقل شده و مسیر
            * ریشه به پیشخوان (SITE/dashboard) هدایت می‌شود که اولین صفحه پس از
@@ -180,7 +178,7 @@ const Navigation = () => {
            */}
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="alerts" element={<Navigate to="/dashboard" replace />} />
+          <Route path="alerts" element={<AlertsPage />} />
           <Route path="map" element={<MainPage />} />
 
           <Route path="position/:id" element={<PositionPage />} />
@@ -235,7 +233,6 @@ const Navigation = () => {
             <Route path="notification/:id" element={<NotificationPage />} />
             <Route path="notification" element={<NotificationPage />} />
             <Route path="preferences" element={<PreferencesPage />} />
-            <Route path="maps" element={<MapsPage />} />
             <Route path="backups" element={<BackupsPage />} />
             <Route path="server" element={<ServerPage />} />
             <Route path="users" element={<UsersPage />} />
@@ -365,7 +362,6 @@ const Navigation = () => {
                 </ReportRoute>
               }
             />
-          </Route>
           </Route>
         </Route>
       </Routes>

@@ -39,7 +39,6 @@ import { sessionActions } from '../store';
 import { useAdministrator, useRestriction } from '../common/util/permissions';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
-import { useUiActionAllowed } from '../common/util/uiPermissions';
 import {
   KEYHAN_PRESETS, KEYHAN_DEFAULT_PALETTE, KEYHAN_THEME_FIELDS, KEYHAN_THEME_FIELD_GROUPS,
 } from '../common/theme/palettes';
@@ -63,8 +62,6 @@ const PreferencesPage = () => {
 
   const admin = useAdministrator();
   const readonly = useRestriction('readonly');
-  const canUseCustomMaps = useUiActionAllowed('map.useCustomMaps');
-  const canChangeMapStyle = useUiActionAllowed('map.changeStyle');
 
   const user = useSelector((state) => state.session.user);
   const [attributes, setAttributes] = useState(user.attributes || {});
@@ -254,9 +251,8 @@ const PreferencesPage = () => {
                       }
                     }}
                     multiple
-                    disabled={!canChangeMapStyle}
                   >
-                    {mapStyles.filter((style) => canUseCustomMaps || (!style.savedMap && !style.offline)).map((style) => (
+                    {mapStyles.map((style) => (
                       <MenuItem key={style.id} value={style.id}>
                         <Typography
                           component="span"

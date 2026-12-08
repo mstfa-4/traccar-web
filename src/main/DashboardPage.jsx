@@ -78,7 +78,6 @@ import {
 import { useAdministrator, useRestriction } from '../common/util/permissions';
 import { useFirstEnabledReport } from '../common/util/reportPermissions';
 import { useAttributePreference } from '../common/util/preferences';
-import { getUiPageKey, useUiPageAllowed, useUiSectionAllowed } from '../common/util/uiPermissions';
 import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
 import BottomMenu from '../common/components/BottomMenu';
 import useFeatures from '../common/util/useFeatures';
@@ -626,11 +625,6 @@ const DashboardPage = () => {
   const reportsDisabled = useRestriction('disableReports');
   const readonly = useRestriction('readonly');
   const firstReport = useFirstEnabledReport();
-  const showDeviceInfo = useUiSectionAllowed('dashboard.deviceInfo');
-  const showDeviceTable = useUiSectionAllowed('dashboard.deviceTable');
-  const showDashboardFilters = useUiSectionAllowed('dashboard.filters');
-  const canShowMap = useUiPageAllowed('map');
-  const canOpenReportPage = useUiPageAllowed(firstReport ? getUiPageKey(firstReport.path) : null);
 
   const devices = useSelector((state) => state.devices.items);
   const positions = useSelector((state) => state.session.positions);
@@ -1121,8 +1115,6 @@ const DashboardPage = () => {
         <Typography className={classes.subtitle}>
           {t('dashboardDeviceCount')} {pagination.total}
         </Typography>
-        {showDashboardFilters && (
-          <>
         <TextField
           className={classes.searchField}
           value={search}
@@ -1176,10 +1168,8 @@ const DashboardPage = () => {
             </MenuItem>
           ))}
         </TextField>
-          </>
-        )}
       </Paper>
-      {showDashboardFilters && <Box className={classes.chipsRow}>
+      <Box className={classes.chipsRow}>
         {deviceCategoryKeys.map((key) => {
           const mainColor =
             theme.palette[deviceCategoryColorKeys[key]]?.main || theme.palette.primary.main;
@@ -1194,15 +1184,9 @@ const DashboardPage = () => {
             />
           );
         })}
-      </Box>}
-      <Box
-        className={classes.contentRow}
-        sx={showDeviceTable && showDeviceInfo ? undefined : {
-          gridTemplateColumns: 'minmax(0, 1fr)',
-          gridTemplateRows: 'minmax(0, 1fr)',
-        }}
-      >
-        {showDeviceTable && <Paper elevation={0} className={`${classes.tableSide} ${classes.glassCard}`}>
+      </Box>
+      <Box className={classes.contentRow}>
+        <Paper elevation={0} className={`${classes.tableSide} ${classes.glassCard}`}>
           <Box className={classes.tableScroll}>
             <Table size="small" stickyHeader>
               <TableHead>
@@ -1260,7 +1244,7 @@ const DashboardPage = () => {
                         </span>
                       </TableCell>
                       <TableCell className={`${classes.bodyCell} ${classes.actionCell}`}>
-                        {canShowMap && <Tooltip title={t('dashboardShowOnMap')} placement="left">
+                        <Tooltip title={t('dashboardShowOnMap')} placement="left">
                           <IconButton
                             size="small"
                             onClick={(event) => {
@@ -1271,8 +1255,8 @@ const DashboardPage = () => {
                           >
                             <VisibilityIcon fontSize="small" />
                           </IconButton>
-                        </Tooltip>}
-                        {!reportsDisabled && firstReport && canOpenReportPage && (
+                        </Tooltip>
+                        {!reportsDisabled && firstReport && (
                           <Tooltip title={t('dashboardOpenReports')} placement="left">
                             <IconButton
                               size="small"
@@ -1328,8 +1312,7 @@ const DashboardPage = () => {
               </tfoot>
             </Table>
           </Paper>
-        </Paper>}
-        {showDeviceInfo && (
+        </Paper>
         <Paper elevation={0} className={`${classes.panelSide} ${classes.glassCard}`}>
           {device ? (
             <>
@@ -1367,7 +1350,6 @@ const DashboardPage = () => {
             </Box>
           )}
         </Paper>
-        )}
       </Box>
       {/*
        * در دسکتاپ همان منوی پایین سایدبار (پیشخوان، نقشه، گزارش‌ها، تنظیمات،

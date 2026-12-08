@@ -44,7 +44,6 @@ import { map } from '../map/core/MapView';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { REPORT_TYPES, setReportEnabled } from '../common/util/reportPermissions';
-import { UI_PERMISSION_ACTIONS, UI_PERMISSION_PAGES, UI_PERMISSION_SECTIONS, isUiSuperUser } from '../common/util/uiPermissions';
 
 const UserPage = () => {
   const { classes } = useSettingsStyles();
@@ -57,7 +56,6 @@ const UserPage = () => {
   const fixedEmail = useRestriction('fixedEmail');
 
   const currentUser = useSelector((state) => state.session.user);
-  const isMasterAdmin = isUiSuperUser(currentUser);
   const server = useSelector((state) => state.session.server);
   const registrationEnabled = useSelector((state) => state.session.server.registration);
   const openIdForced = useSelector((state) => state.session.server.openIdForce);
@@ -137,22 +135,6 @@ const UserPage = () => {
     item.email &&
     (item.id || item.password || openIdForced) &&
     (admin || !totpForce || item.totpKey);
-
-  const setUiPermission = (category, key, allowed) => {
-    setItem((previous) => ({
-      ...previous,
-      attributes: {
-        ...(previous.attributes || {}),
-        uiPermissions: {
-          ...(previous.attributes?.uiPermissions || {}),
-          [category]: {
-            ...(previous.attributes?.uiPermissions?.[category] || {}),
-            [key]: allowed,
-          },
-        },
-      },
-    }));
-  };
 
   return (
     <EditItemView
@@ -536,70 +518,6 @@ const UserPage = () => {
                 />
               ))}
             </SectionCard>
-          )}
-          {isMasterAdmin && (
-            <>
-              <SectionCard
-                title={<Typography variant="subtitle1">سطح دسترسی صفحه‌ها و بخش‌ها</Typography>}
-              >
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                  این تنظیمات برای تمام کاربران، از جمله مدیران دیگر، اعمال می‌شود. گزینه‌های فعال به‌صورت پیش‌فرض مجاز هستند.
-                </Typography>
-                <FormGroup sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, columnGap: 2 }}>
-                  {UI_PERMISSION_PAGES.map((permission) => (
-                    <FormControlLabel
-                      key={permission.key}
-                      control={(
-                        <Switch
-                          checked={item.attributes?.uiPermissions?.pages?.[permission.key] !== false}
-                          onChange={(event) => setUiPermission('pages', permission.key, event.target.checked)}
-                        />
-                      )}
-                      label={permission.label}
-                    />
-                  ))}
-                </FormGroup>
-              </SectionCard>
-              <SectionCard
-                title={<Typography variant="subtitle1">سطح دسترسی دکمه‌ها و عملیات</Typography>}
-              >
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                  دسترسی ایجاد، ویرایش و حذف در API نیز بررسی می‌شود؛ سایر گزینه‌ها مربوط به نمایش و عملکرد اجزای رابط کاربری هستند.
-                </Typography>
-                <FormGroup sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, columnGap: 2 }}>
-                  {UI_PERMISSION_ACTIONS.map((permission) => (
-                    <FormControlLabel
-                      key={permission.key}
-                      control={(
-                        <Switch
-                          checked={item.attributes?.uiPermissions?.actions?.[permission.key] !== false}
-                          onChange={(event) => setUiPermission('actions', permission.key, event.target.checked)}
-                        />
-                      )}
-                      label={permission.label}
-                    />
-                  ))}
-                </FormGroup>
-              </SectionCard>
-              <SectionCard
-                title={<Typography variant="subtitle1">سطح دسترسی اجزای داخلی صفحه‌ها</Typography>}
-              >
-                <FormGroup sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, columnGap: 2 }}>
-                  {UI_PERMISSION_SECTIONS.map((permission) => (
-                    <FormControlLabel
-                      key={permission.key}
-                      control={(
-                        <Switch
-                          checked={item.attributes?.uiPermissions?.sections?.[permission.key] !== false}
-                          onChange={(event) => setUiPermission('sections', permission.key, event.target.checked)}
-                        />
-                      )}
-                      label={permission.label}
-                    />
-                  ))}
-                </FormGroup>
-              </SectionCard>
-            </>
           )}
           <EditAttributesCard
             attribute={attribute}

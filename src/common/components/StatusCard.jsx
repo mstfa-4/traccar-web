@@ -28,7 +28,6 @@ import RemoveDialog from './RemoveDialog';
 import PositionValue from './PositionValue';
 import { useDeviceReadonly, useRestriction } from '../util/permissions';
 import { useReportDisabled } from '../util/reportPermissions';
-import { useUiActionAllowed } from '../util/uiPermissions';
 import usePositionAttributes from '../attributes/usePositionAttributes';
 import { devicesActions } from '../../store';
 import { useCatch, useCatchCallback } from '../../reactHelper';
@@ -145,8 +144,6 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
     'fixTime,address,speed,totalDistance',
   );
 
-  const canCreateGeofence = useUiActionAllowed('geofences.create');
-  const canManagePermissions = useUiActionAllowed('permissions.manage');
   const navigationAppLink = useAttributePreference('navigationAppLink');
   const navigationAppTitle = useAttributePreference('navigationAppTitle');
 
@@ -304,9 +301,7 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
           >
             {t('linkLiveVideo')}
           </MenuItem>
-          {!readonly && canCreateGeofence && canManagePermissions && (
-            <MenuItem onClick={handleGeofence}>{t('sharedCreateGeofence')}</MenuItem>
-          )}
+          {!readonly && <MenuItem onClick={handleGeofence}>{t('sharedCreateGeofence')}</MenuItem>}
           <MenuItem
             component="a"
             target="_blank"

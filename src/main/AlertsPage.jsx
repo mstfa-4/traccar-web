@@ -4,8 +4,6 @@ import {
   Box,
   Button,
   Chip,
-  Dialog,
-  DialogContent,
   IconButton,
   List,
   ListItem,
@@ -16,21 +14,22 @@ import {
   Tabs,
   Tooltip,
   Typography,
+  useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
-import CloseIcon from '@mui/icons-material/Close';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { devicesActions } from '../store';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { formatTime } from '../common/util/formatter';
+import BottomMenu from '../common/components/BottomMenu';
+import useFeatures from '../common/util/useFeatures';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { useCatch } from '../reactHelper';
-import { canUiAction, canUiSection } from '../common/util/uiPermissions';
 
 const useStyles = makeStyles()((theme) => ({
   root: {
@@ -189,54 +188,38 @@ const useStyles = makeStyles()((theme) => ({
  *     نشده بود هر 24 ساعت اعلان جدید صادر می‌شود.
  *  ۲) تاریخچه اعلانات — اعلان‌هایی که کاربر خوانده‌شده علامت‌گذاری کرده است.
  */
-const AlertsPage = ({ open = false, onClose = () => {} }) => {
+const AlertsPage = () => {
   const { classes } = useStyles();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const theme = useTheme();
   const t = useTranslation();
 
+  const features = useFeatures();
+
+  const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
   const [tab, setTab] = useState(0);
   const [newAlerts, setNewAlerts] = useState([]);
   const [historyAlerts, setHistoryAlerts] = useState([]);
   const [timestamp, setTimestamp] = useState(0);
-  const currentUser = useSelector((state) => state.session.user);
-  const showNewAlerts = canUiSection(currentUser, 'alerts.new');
-  const showAlertHistory = canUiSection(currentUser, 'alerts.history');
-  const canMarkAlertsRead = canUiAction(currentUser, 'alerts.markRead');
-  const canShowAlertDeviceOnMap = canUiAction(currentUser, 'alerts.showOnMap');
-  const activeTab = showNewAlerts && showAlertHistory ? tab : 0;
-  const activeKind = showNewAlerts ? (activeTab === 0 ? 'new' : 'history') : showAlertHistory ? 'history' : 'none';
 
   const loadAlerts = useCatch(async ({ signal } = {}) => {
-    const requests = [];
-    if (showNewAlerts) {
-      requests.push(
-        fetchOrThrow('api/alerts?read=false', { signal })
-          .then((response) => response.json())
-          .then(setNewAlerts),
-      );
-    } else {
-      setNewAlerts([]);
-    }
-    if (showAlertHistory) {
-      requests.push(
-        fetchOrThrow('api/alerts?read=true', { signal })
-          .then((response) => response.json())
-          .then(setHistoryAlerts),
-      );
-    } else {
-      setHistoryAlerts([]);
-    }
-    await Promise.all(requests);
+    const [newResponse, historyResponse] = await Promise.all([
+      fetchOrThrow('api/alerts?read=false', { signal }),
+      fetchOrThrow('api/alerts?read=true', { signal }),
+    ]);
+    const newItems = await newResponse.json();
+    const historyItems = await historyResponse.json();
+    setNewAlerts(newItems);
+    setHistoryAlerts(historyItems);
   });
 
   useEffect(() => {
-    if (open) loadAlerts();
+    loadAlerts();
     return undefined;
     // eslint-disable-next-line @eslint-react/exhaustive-deps
-  }, [open, timestamp]);
+  }, [timestamp]);
 
   /*
    * علامت‌گذاری اعلان‌ها با مقاوم‌سازی شبکه‌ای (requirement #4):
@@ -293,10 +276,9 @@ const AlertsPage = ({ open = false, onClose = () => {} }) => {
       if (devices[deviceId]) {
         dispatch(devicesActions.selectId(deviceId));
         navigate('/map');
-        onClose();
       }
     },
-    [devices, dispatch, navigate, onClose],
+    [devices, dispatch, navigate],
   );
 
   const renderAlert = (alert, unread) => {
@@ -310,21 +292,19 @@ const AlertsPage = ({ open = false, onClose = () => {} }) => {
         disablePadding
         className={`${classes.alertItem} ${unread ? classes.unreadAlert : classes.readAlert}`}
       >
-        {canShowAlertDeviceOnMap && (
-          <ListItemAvatar>
-            <Tooltip title={t('dashboardShowOnMap')} placement="left">
-              <IconButton
-                size="small"
-                className={classes.alertIcon}
-                onClick={() => onShowOnMap(alert.deviceId)}
-              >
-                <Badge color="error" variant="dot" overlap="circular" invisible={!unread}>
-                  <NotificationsActiveIcon />
-                </Badge>
-              </IconButton>
-            </Tooltip>
-          </ListItemAvatar>
-        )}
+        <ListItemAvatar>
+          <Tooltip title={t('dashboardShowOnMap')} placement="left">
+            <IconButton
+              size="small"
+              className={classes.alertIcon}
+              onClick={() => onShowOnMap(alert.deviceId)}
+            >
+              <Badge color="error" variant="dot" overlap="circular" invisible={!unread}>
+                <NotificationsActiveIcon />
+              </Badge>
+            </IconButton>
+          </Tooltip>
+        </ListItemAvatar>
         <ListItemText
           className={classes.alertText}
           disableTypography
@@ -359,7 +339,7 @@ const AlertsPage = ({ open = false, onClose = () => {} }) => {
             </>
           }
         />
-        {unread && canMarkAlertsRead && (
+        {unread && (
           <Button
             size="small"
             variant="outlined"
@@ -382,108 +362,87 @@ const AlertsPage = ({ open = false, onClose = () => {} }) => {
   const unreadCount = newAlerts.length;
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      fullWidth
-      maxWidth="md"
-      scroll="paper"
-      aria-labelledby="alerts-dialog-title"
-      sx={{
-        '& .MuiDialog-container': { alignItems: 'flex-end' },
-        '& .MuiDialog-paper': {
-          m: { xs: 1, sm: 2 },
-          mb: { xs: 'calc(78px + env(safe-area-inset-bottom, 0px))', sm: 2 },
-          width: '100%',
-          maxHeight: 'min(76vh, 760px)',
-          height: 'min(76vh, 760px)',
-          borderRadius: { xs: 3, sm: 4 },
-          overflow: 'hidden',
-        },
-      }}
-    >
-      <DialogContent sx={{ p: 0, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
-        <div className={classes.root} style={{ width: '100%', height: '100%', paddingBottom: 0 }}>
-          <Paper elevation={0} className={classes.header}>
-            <Typography id="alerts-dialog-title" className={classes.title}>{t('alertsTitle')}</Typography>
-            <IconButton size="small" aria-label="بستن" onClick={onClose}><CloseIcon /></IconButton>
-            {activeKind === 'new' && unreadCount > 0 && canMarkAlertsRead && (
-              <Button
-                size="small"
-                variant="contained"
-                startIcon={<DoneAllIcon />}
-                onClick={markAllRead}
-                sx={{ borderRadius: 2.5, fontWeight: 800, px: 1.5 }}
-              >
-                {t('alertMarkAllRead')}
-              </Button>
-            )}
-          </Paper>
-          <Tabs
-            value={activeTab}
-            onChange={(event, value) => setTab(value)}
-            variant="fullWidth"
-            sx={{
-              mx: 1.5,
-              mt: 1.1,
-              px: 0.55,
-              minHeight: 48,
-              borderRadius: 16,
-              border: `1px solid ${alpha(theme.palette.primary.main, 0.14)}`,
-              backgroundColor: alpha(theme.palette.background.paper, 0.78),
-              boxShadow: `0 5px 16px ${alpha(theme.palette.primary.main, 0.045)}`,
-              '& .MuiTabs-indicator': {
-                height: 3,
-                borderRadius: 99,
-                backgroundColor: theme.palette.primary.main,
-              },
-              '& .MuiTab-root': {
-                minHeight: 46,
-                borderRadius: 12,
-                fontSize: '0.82rem',
-                fontWeight: 800,
-                color: theme.palette.text.secondary,
-              },
-              '& .MuiTab-root.Mui-selected': {
-                color: theme.palette.primary.main,
-              },
-              '& .MuiBadge-badge': {
-                fontWeight: 800,
-                boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
-              },
-            }}
+    <div className={classes.root}>
+      <Paper elevation={0} className={classes.header}>
+        <Typography className={classes.title}>{t('alertsTitle')}</Typography>
+        {tab === 0 && unreadCount > 0 && (
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<DoneAllIcon />}
+            onClick={markAllRead}
+            sx={{ borderRadius: 2.5, fontWeight: 800, px: 1.5 }}
           >
-            {showNewAlerts && (
-              <Tab
-                label={
-                  <Badge color="error" badgeContent={unreadCount} max={99}>
-                    {t('alertsNew')}
-                  </Badge>
-                }
-              />
-            )}
-            {showAlertHistory && <Tab label={t('alertsHistory')} />}
-          </Tabs>
-          <Box className={classes.scroll}>
-            <List className={classes.list}>
-              {activeKind === 'new' &&
-                (newAlerts.length ? (
-                  newAlerts.map((alert) => renderAlert(alert, true))
-                ) : (
-                  <Typography className={classes.empty}>{t('alertsEmpty')}</Typography>
-                ))}
-              {activeKind === 'history' &&
-                (historyAlerts.length ? (
-                  historyAlerts.map((alert) => renderAlert(alert, false))
-                ) : (
-                  <Typography className={classes.empty}>{t('alertsHistoryEmpty')}</Typography>
-                ))}
-              {activeKind === 'none' && <Typography className={classes.empty}>نمایش بخش‌های اعلانات برای حساب شما غیرفعال است.</Typography>}
-            </List>
-          </Box>
-        </div>
-      </DialogContent>
-    </Dialog>
+            {t('alertMarkAllRead')}
+          </Button>
+        )}
+      </Paper>
+      <Tabs
+        value={tab}
+        onChange={(event, value) => setTab(value)}
+        variant="fullWidth"
+        sx={{
+          mx: 1.5,
+          mt: 1.1,
+          px: 0.55,
+          minHeight: 48,
+          borderRadius: 16,
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.14)}`,
+          backgroundColor: alpha(theme.palette.background.paper, 0.78),
+          boxShadow: `0 5px 16px ${alpha(theme.palette.primary.main, 0.045)}`,
+          '& .MuiTabs-indicator': {
+            height: 3,
+            borderRadius: 99,
+            backgroundColor: theme.palette.primary.main,
+          },
+          '& .MuiTab-root': {
+            minHeight: 46,
+            borderRadius: 12,
+            fontSize: '0.82rem',
+            fontWeight: 800,
+            color: theme.palette.text.secondary,
+          },
+          '& .MuiTab-root.Mui-selected': {
+            color: theme.palette.primary.main,
+          },
+          '& .MuiBadge-badge': {
+            fontWeight: 800,
+            boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
+          },
+        }}
+      >
+        <Tab
+          label={
+            <Badge color="error" badgeContent={unreadCount} max={99}>
+              {t('alertsNew')}
+            </Badge>
+          }
+        />
+        <Tab label={t('alertsHistory')} />
+      </Tabs>
+      <Box className={classes.scroll}>
+        <List className={classes.list}>
+          {tab === 0 &&
+            (newAlerts.length ? (
+              newAlerts.map((alert) => renderAlert(alert, true))
+            ) : (
+              <Typography className={classes.empty}>{t('alertsEmpty')}</Typography>
+            ))}
+          {tab === 1 &&
+            (historyAlerts.length ? (
+              historyAlerts.map((alert) => renderAlert(alert, false))
+            ) : (
+              <Typography className={classes.empty}>{t('alertsHistoryEmpty')}</Typography>
+            ))}
+        </List>
+      </Box>
+      {/*
+       * در دسکتاپ همان منوی پایین سایدبار (پیشخوان، نقشه، گزارش‌ها، تنظیمات،
+       * اعلانات، حساب کاربری) در انتهای صفحه اعلانات نیز نمایش داده می‌شود؛
+       * در موبایل BottomMenu توسط App رندر می‌شود.
+       */}
+      {desktop && !features.disableTabs && <BottomMenu />}
+    </div>
   );
 };
 

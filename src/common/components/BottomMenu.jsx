@@ -18,14 +18,12 @@ import MapIcon from '@mui/icons-material/Map';
 import PersonIcon from '@mui/icons-material/Person';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import NotificationsIcon from '@mui/icons-material/Notifications';
-import AlertsPage from '../../main/AlertsPage';
 
 import { sessionActions } from '../../store';
 import { useTranslation } from './LocalizationProvider';
 import { useRestriction } from '../util/permissions';
 import { useFirstEnabledReport } from '../util/reportPermissions';
 import { nativePostMessage } from './NativeInterface';
-import { canUiPage, canUiSection, getUiPageKey } from '../util/uiPermissions';
 
 const BottomMenu = () => {
   const navigate = useNavigate();
@@ -43,7 +41,6 @@ const BottomMenu = () => {
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);
 
   const [anchorEl, setAnchorEl] = useState(null);
-  const [alertsOpen, setAlertsOpen] = useState(false);
 
   /*
    * تعداد اعلان‌های خوانده‌نشده (بج آیکن «اعلانات») با هر تغییر مسیر و سپس هر
@@ -149,7 +146,7 @@ const BottomMenu = () => {
         navigate('/map');
         break;
       case 'alerts':
-        setAlertsOpen(true);
+        navigate('/alerts');
         break;
       case 'reports': {
         if (firstReport == null) {
@@ -184,13 +181,7 @@ const BottomMenu = () => {
     }
   };
 
-  const showAlertsButton = (location.pathname === '/dashboard' || location.pathname === '/map' || location.pathname === '/')
-    && canUiPage(user, 'alerts')
-    && (canUiSection(user, 'alerts.new') || canUiSection(user, 'alerts.history'));
-  const canReports = firstReport != null && canUiPage(user, getUiPageKey(firstReport.path));
-
   return (
-    <>
     <Paper
       elevation={0}
       sx={{
@@ -334,12 +325,12 @@ const BottomMenu = () => {
         }}
       >
         {/* The dashboard remains the first item, followed by the map. */}
-        {canUiPage(user, 'dashboard') && <BottomNavigationAction
+        <BottomNavigationAction
           label={t('dashboardTitle')}
           icon={<DashboardIcon />}
           value="dashboard"
-        />}
-        {canUiPage(user, 'map') && <BottomNavigationAction
+        />
+        <BottomNavigationAction
           label={t('mapTitle')}
           icon={
             <Badge color="error" variant="dot" overlap="circular" invisible={socket !== false}>
@@ -347,22 +338,22 @@ const BottomMenu = () => {
             </Badge>
           }
           value="map"
-        />}
-        {!disableReports && canReports && (
+        />
+        {!disableReports && firstReport != null && (
           <BottomNavigationAction
             label={t('reportTitle')}
             icon={<DescriptionIcon />}
             value="reports"
           />
         )}
-        {!readonly && canUiPage(user, 'settings.preferences') && (
+        {!readonly && (
           <BottomNavigationAction
             label={t('settingsTitle')}
             icon={<SettingsIcon />}
             value="settings"
           />
         )}
-        {showAlertsButton && <BottomNavigationAction
+        <BottomNavigationAction
           label={t('alertsTitle')}
           icon={
             <Badge color="error" badgeContent={alertCount} max={99} invisible={alertCount === 0}>
@@ -370,8 +361,8 @@ const BottomMenu = () => {
             </Badge>
           }
           value="alerts"
-        />}
-        {canUiPage(user, 'settings.account') && <BottomNavigationAction label={t('settingsUser')} icon={<PersonIcon />} value="account" />}
+        />
+        <BottomNavigationAction label={t('settingsUser')} icon={<PersonIcon />} value="account" />
       </BottomNavigation>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
         <MenuItem onClick={handleAccount}>
@@ -382,8 +373,6 @@ const BottomMenu = () => {
         </MenuItem>
       </Menu>
     </Paper>
-    <AlertsPage open={alertsOpen} onClose={() => setAlertsOpen(false)} />
-    </>
   );
 };
 

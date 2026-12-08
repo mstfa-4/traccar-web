@@ -23,7 +23,6 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import { useCatch, useCatchCallback } from '../reactHelper';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
-import { useUiActionAllowed } from '../common/util/uiPermissions';
 import {
   formatAltitude,
   formatBoolean,
@@ -248,7 +247,6 @@ const collapseDuplicateFixTimes = (positions) => {
 const DeviceDataReportPage = () => {
   const { classes } = useReportStyles();
   const t = useTranslation();
-  const canExport = useUiActionAllowed('reports.export');
   const theme = useTheme();
   const devices = useSelector((state) => state.devices.items);
   const distanceUnit = useAttributePreference('distanceUnit');
@@ -395,7 +393,7 @@ const DeviceDataReportPage = () => {
           deviceType="single"
           loading={loading}
           trailingAction={
-            canExport && <Button
+            <Button
               variant="contained"
               color="primary"
               size="small"

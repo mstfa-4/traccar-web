@@ -3,9 +3,6 @@ import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
 import libertyStyle from './libertyStyle.json';
-import { canUiAction } from '../../common/util/uiPermissions';
-
-const EMPTY_LIST = Object.freeze([]);
 
 /*
  * تمام فونت‌های نقشه (گلیف‌های SDF) به‌صورت لوکال از خود وب اپ سرو می‌شوند
@@ -30,15 +27,15 @@ const localGlyphs = new URL('fonts/', document.baseURI).href + '{fontstack}/{ran
 const libertyStyleLocal = {
   ...libertyStyle,
   glyphs: localGlyphs,
-  sprite: new URL('sprites/ofm_f384/ofm', document.baseURI).href,
+  sprite: new URL('sprites/ofm', document.baseURI).href,
 };
 
-const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme, tileSize = 256 }) => {
+const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme }) => {
   const source = {
     type: 'raster',
     tiles,
     attribution,
-    tileSize,
+    tileSize: 256,
     minzoom: minZoom,
     maxzoom: maxZoom,
     scheme,
@@ -60,20 +57,6 @@ const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme, tileSize = 
   };
 };
 
-const buildCustomMapUrl = (profile) => {
-  let url = String(profile.url || '').trim();
-  const key = String(profile.key || '');
-  if (key) {
-    if (url.includes('{key}')) {
-      url = url.replaceAll('{key}', encodeURIComponent(key));
-    } else if (profile.keyParameter) {
-      const separator = url.includes('?') ? '&' : '?';
-      url += `${separator}${encodeURIComponent(profile.keyParameter)}=${encodeURIComponent(key)}`;
-    }
-  }
-  return url;
-};
-
 export default () => {
   const t = useTranslation();
 
@@ -88,172 +71,9 @@ export default () => {
   const ordnanceSurveyKey =
     useAttributePreference('ordnanceSurveyKey') || 'EAZ8p83u72FTGiLjLC2MsTAl1ko6XQHC';
   const customMapUrl = useSelector((state) => state.session.server.mapUrl);
-  const customMaps = useSelector((state) => state.session.user?.attributes?.customMaps || EMPTY_LIST);
-  const offlineMaps = useSelector((state) => state.session.server?.attributes?.offlineMaps || EMPTY_LIST);
-  const mbtilesMaps = useSelector((state) => state.session.server?.attributes?.mbtilesMaps || EMPTY_LIST);
-  const currentUser = useSelector((state) => state.session.user);
-  const canUseCustomMaps = canUiAction(currentUser, 'map.useCustomMaps');
-
-  const savedMapStyles = useMemo(() => (canUseCustomMaps && Array.isArray(customMaps)
-    ? customMaps.filter((profile) => profile && profile.id && profile.name && profile.url).map((profile) => {
-        const url = buildCustomMapUrl(profile);
-        const isTileTemplate = url.includes('{z}') && url.includes('{x}') && url.includes('{y}');
-        return {
-          id: `savedMap-${profile.id}`,
-          title: profile.name,
-          style: isTileTemplate
-            ? styleCustom({
-                tiles: [url],
-                minZoom: Number.isFinite(Number(profile.minZoom)) ? Number(profile.minZoom) : undefined,
-                maxZoom: Number.isFinite(Number(profile.maxZoom)) ? Number(profile.maxZoom) : undefined,
-                attribution: profile.attribution || undefined,
-                tileSize: Number(profile.tileSize) || 256,
-              })
-            : url,
-          available: true,
-          savedMap: profile,
-        };
-      })
-    : []), [customMaps, canUseCustomMaps]);
-
-  const offlineMapStyles = useMemo(() => (canUseCustomMaps && Array.isArray(offlineMaps)
-    ? offlineMaps.filter((profile) => profile && profile.id && profile.url).map((profile) => ({
-        id: `offlineMap-${profile.id}`,
-        title: `${profile.name || 'نقشه محلی'} (محلی)`,
-        style: styleCustom({
-          // URL() encodes braces, but MapLibre needs the XYZ placeholders intact.
-          tiles: [new URL(profile.url, document.baseURI).href.replace(/%7B(z|x|y)%7D/gi, '{$1}')],
-          minZoom: Number.isFinite(Number(profile.minZoom)) ? Number(profile.minZoom) : undefined,
-          maxZoom: Number.isFinite(Number(profile.maxZoom)) ? Number(profile.maxZoom) : undefined,
-          attribution: profile.attribution || 'ذخیره‌شده روی سرور',
-          tileSize: Number(profile.tileSize) || 256,
-        }),
-        available: true,
-        offline: true,
-      }))
-    : []), [offlineMaps, canUseCustomMaps]);
-
-  // Keep the MBTiles style array referentially stable between renders. It is
-  // a dependency of the combined style list, which in turn controls MapView's
-  // setStyle effect. Recreating it on every render caused setStyle to run
-  // repeatedly and could leave the map page and its navigation unresponsive.
-  const mbtilesMapStyles = useMemo(() => (canUseCustomMaps && Array.isArray(mbtilesMaps)
-    ? mbtilesMaps.filter((profile) => profile && profile.id && profile.url).map((profile) => {
-        // Old releases stored XYZ files under /maps/offline in the web root.
-        // Rewrite that legacy URL to the persistent authenticated media API.
-        const normalizedUrl = String(profile.url).replace(/^\/?maps\/offline\//, 'api/maps/offline/')
-          .replace(/\/\{y\}\.(?:png|jpe?g|webp)(?=\?|$)/i, '/{y}');
-        const tileUrl = new URL(normalizedUrl, document.baseURI).href
-          .replace(/%7B(z|x|y)%7D/gi, '{$1}');
-        const format = String(profile.format || 'pbf').toLowerCase();
-        let mapStyle;
-        if (format === 'pbf') {
-          const sourceLayers = Array.isArray(profile.vectorLayers) ? profile.vectorLayers : [];
-          const has = (name) => sourceLayers.includes(name);
-          const layers = [{
-            id: 'mbtiles-background',
-            type: 'background',
-            paint: { 'background-color': '#f5f2eb' },
-          }];
-          if (has('ocean')) layers.push({
-            id: 'mbtiles-ocean', type: 'fill', source: 'mbtiles', 'source-layer': 'ocean',
-            paint: { 'fill-color': '#a9cfe8' },
-          });
-          if (has('land')) layers.push({
-            id: 'mbtiles-land', type: 'fill', source: 'mbtiles', 'source-layer': 'land',
-            paint: { 'fill-color': '#f5f2eb' },
-          });
-          if (has('water_polygons')) layers.push({
-            id: 'mbtiles-water', type: 'fill', source: 'mbtiles', 'source-layer': 'water_polygons',
-            paint: { 'fill-color': '#a9cfe8' },
-          });
-          if (has('water_lines')) layers.push({
-            id: 'mbtiles-water-lines', type: 'line', source: 'mbtiles', 'source-layer': 'water_lines',
-            paint: { 'line-color': '#8bbddc', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 15, 2.5] },
-          });
-          if (has('streets')) layers.push({
-            id: 'mbtiles-streets', type: 'line', source: 'mbtiles', 'source-layer': 'streets',
-            paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.35, 10, 1, 16, 5] },
-          });
-          if (has('boundaries')) layers.push({
-            id: 'mbtiles-boundaries', type: 'line', source: 'mbtiles', 'source-layer': 'boundaries',
-            paint: { 'line-color': '#b3a5a0', 'line-dasharray': [2, 1], 'line-width': 1 },
-          });
-          if (has('buildings')) layers.push({
-            id: 'mbtiles-buildings', type: 'fill', source: 'mbtiles', 'source-layer': 'buildings', minzoom: 13,
-            paint: { 'fill-color': '#dedbd5', 'fill-outline-color': '#c9c4bd' },
-          });
-          ['bridges', 'aerialways', 'ferries'].filter(has).forEach((sourceLayer) => layers.push({
-            id: `mbtiles-line-${sourceLayer}`,
-            type: 'line',
-            source: 'mbtiles',
-            'source-layer': sourceLayer,
-            paint: { 'line-color': '#b5a58d', 'line-width': 1.2 },
-          }));
-          ['sites', 'addresses'].filter(has).forEach((sourceLayer) => layers.push({
-            id: `mbtiles-point-${sourceLayer}`,
-            type: 'circle',
-            source: 'mbtiles',
-            'source-layer': sourceLayer,
-            paint: { 'circle-radius': 2.5, 'circle-color': '#8d6e63', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 0.6 },
-          }));
-          ['place_labels', 'street_labels', 'boundary_labels', 'water_lines_labels', 'pois', 'public_transport']
-            .filter(has)
-            .forEach((sourceLayer) => layers.push({
-              id: `mbtiles-label-${sourceLayer}`,
-              type: 'symbol',
-              source: 'mbtiles',
-              'source-layer': sourceLayer,
-              layout: {
-                'text-field': ['coalesce', ['get', 'name:fa'], ['get', 'name:latin'], ['get', 'name:en'], ['get', 'name']],
-                ...(sourceLayer.includes('street') || sourceLayer.includes('water_lines') ? { 'symbol-placement': 'line' } : {}),
-                'text-font': ['Noto Sans Regular'],
-                'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 12, 12, 17, 15],
-                'text-allow-overlap': false,
-                'text-ignore-placement': false,
-              },
-              paint: { 'text-color': '#333333', 'text-halo-color': '#ffffff', 'text-halo-width': 1.2 },
-            }));
-          mapStyle = {
-            version: 8,
-            glyphs: localGlyphs,
-            sources: {
-              mbtiles: {
-                type: 'vector',
-                tiles: [tileUrl],
-                minzoom: Number(profile.minZoom) || 0,
-                maxzoom: Number(profile.maxZoom) || 14,
-                attribution: profile.attribution || '© OpenStreetMap contributors',
-                ...(Array.isArray(profile.bounds) && profile.bounds.length === 4 ? { bounds: profile.bounds } : {}),
-              },
-            },
-            layers,
-          };
-        } else {
-          mapStyle = styleCustom({
-            tiles: [tileUrl],
-            minZoom: Number.isFinite(Number(profile.minZoom)) ? Number(profile.minZoom) : undefined,
-            maxZoom: Number.isFinite(Number(profile.maxZoom)) ? Number(profile.maxZoom) : undefined,
-            attribution: profile.attribution || 'ذخیره‌شده روی سرور',
-            tileSize: Number(profile.tileSize) || 256,
-          });
-        }
-        return {
-          id: `mbtiles-${profile.id}`,
-          title: `${profile.name || 'نقشه آفلاین'} (MBTiles)`,
-          style: mapStyle,
-          available: true,
-          offline: true,
-          mbtiles: true,
-        };
-      })
-    : []), [mbtilesMaps, canUseCustomMaps]);
 
   return useMemo(
     () => [
-      ...savedMapStyles,
-      ...offlineMapStyles,
-      ...mbtilesMapStyles,
       {
         id: 'openFreeMap',
         title: t('mapOpenFreeMap'),
@@ -567,9 +387,6 @@ export default () => {
       ordnanceSurveyKey,
       customMapUrl,
       googleKey,
-      savedMapStyles,
-      offlineMapStyles,
-      mbtilesMapStyles,
     ],
   );
 };

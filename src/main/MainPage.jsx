@@ -16,7 +16,6 @@ import { useAttributePreference } from '../common/util/preferences';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import useFeatures from '../common/util/useFeatures';
 import usePersistedState from '../common/util/usePersistedState';
-import { useUiSectionAllowed } from '../common/util/uiPermissions';
 
 const MainMap = lazy(() => import('./MainMap'));
 
@@ -67,8 +66,7 @@ const useStyles = makeStyles()((theme) => ({
     position: 'fixed',
     top: 0,
     bottom: 0,
-    right: 0,
-    left: 'auto',
+    insetInlineEnd: 0,
     width: theme.dimensions.mapPanelWidthDesktop,
     zIndex: 1,
   },
@@ -156,8 +154,6 @@ const MainPage = () => {
   const t = useTranslation();
 
   const features = useFeatures();
-  const showMapDeviceList = useUiSectionAllowed('map.deviceList');
-  const showDeviceList = !features.disableDeviceList && showMapDeviceList;
 
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
@@ -223,7 +219,7 @@ const MainPage = () => {
        * دستگاه‌ها و تمام‌عرض رندر می‌شود.
        */}
       {desktop && (
-        <div className={cx(classes.mapPanel, (!devicesOpen || !showDeviceList) && classes.mapPanelFull)}>
+        <div className={cx(classes.mapPanel, !devicesOpen && classes.mapPanelFull)}>
           <Suspense fallback={null}>
             <MainMap
               filteredPositions={filteredPositions}
@@ -240,7 +236,7 @@ const MainPage = () => {
        * (requirement #2 و #4).
        */}
       <div className={cx(classes.sidebar, desktop && !devicesOpen && classes.sidebarClosed)}>
-        {showDeviceList && (
+        {!features.disableDeviceList && (
           <Paper square elevation={3} className={classes.header}>
             <MainToolbar
               onToggleDevices={() => setDevicesOpen((value) => !value)}
@@ -262,7 +258,7 @@ const MainPage = () => {
               </Suspense>
             </div>
           )}
-          {showDeviceList && (
+          {!features.disableDeviceList && (
             <Paper
               square
               className={cx(
@@ -280,14 +276,18 @@ const MainPage = () => {
             </Paper>
           )}
         </div>
+        {desktop && !features.disableTabs && (
+          <div className={classes.footer}>
+            <BottomMenu />
+          </div>
+        )}
       </div>
-      {desktop && !features.disableTabs && <BottomMenu />}
       {/*
        * پس از بسته شدن کامل سایدبار در دسکتاپ، همان دکمه جمع‌کردن (با همان
        * آیکن MenuIcon) به‌صورت شناور نمایش داده می‌شود تا با کلیک روی آن سایدبار
        * دوباره باز شود (requirement #4).
        */}
-      {desktop && showDeviceList && !devicesOpen && (
+      {desktop && !features.disableDeviceList && !devicesOpen && (
         <Tooltip title={t('deviceListShow')} placement="left">
           <IconButton
             className={classes.sidebarReopen}
@@ -305,7 +305,7 @@ const MainPage = () => {
           position={selectedPosition}
           onClose={() => dispatch(devicesActions.selectId(null))}
           desktopPadding={
-            !showDeviceList || !devicesOpen
+            features.disableDeviceList || !devicesOpen
               ? 0
               : theme.dimensions.devicePanelWidthDesktop
           }

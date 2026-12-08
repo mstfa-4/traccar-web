@@ -4,11 +4,9 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import { googleProtocol } from 'maplibre-google-maps';
 import { Protocol } from 'pmtiles';
 import { useRef, useLayoutEffect, useEffect, useState, useMemo } from 'react';
-import { useTheme, Box, Alert, Button, Typography } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { useTheme } from '@mui/material';
 import MapSwitcher from '../control/MapSwitcher';
 import { useAttributePreference, usePreference } from '../../common/util/preferences';
-import { useUiActionAllowed, useUiSectionAllowed } from '../../common/util/uiPermissions';
 import usePersistedState from '../../common/util/usePersistedState';
 import { mapImages } from './preloadImages';
 import useMapStyles from './useMapStyles';
@@ -82,18 +80,12 @@ const initMap = async () => {
 
 const MapView = ({ children }) => {
   const theme = useTheme();
-  const navigate = useNavigate();
-  const [styleLoadError, setStyleLoadError] = useState(false);
-  const [styleErrorMessage, setStyleErrorMessage] = useState('');
-  const [styleRetryKey, setStyleRetryKey] = useState(0);
 
   const containerRef = useRef(null);
 
   const mapReady = useMapReady();
 
   const mapStyles = useMapStyles();
-  const canChangeMapStyle = useUiActionAllowed('map.changeStyle');
-  const showMapControls = useUiSectionAllowed('map.controls');
   const activeMapStyles = useAttributePreference(
     'activeMapStyles',
     'openFreeMap,locationIqStreets,locationIqDark',
@@ -160,70 +152,32 @@ const MapView = ({ children }) => {
       return;
     }
     updateReadyValue(false);
-    setStyleLoadError(false);
-    setStyleErrorMessage('');
     map.coordinateSystem = style.coordinateSystem;
-
+    map.setStyle(style.style, { diff: false });
+    map.setTransformRequest(style.transformRequest);
     /*
-     * آماده‌شدن رابط نقشه فقط به بارگذاری Style وابسته است، نه به پایان
-     * دانلود تمام کاشی‌های خارجی. map.loaded() تا زمانی که هر منبع کاشی
-     * پاسخ دهد false می‌ماند و polling قبلی می‌توانست بی‌نهایت ادامه پیدا
-     * کند؛ به همین دلیل از رویداد style.load استفاده می‌کنیم.
+     * نوشته‌های استایل پایه (نام خیابان‌ها، شهرها و POIها) با هر بارگذاری
+     * استایل کوچک می‌شوند تا متن روی نقشه یکدست کوچک‌تر باشد (requirement #2).
+     * این شنونده فقط لایه‌های همان استایل پایه را پردازش می‌کند؛ لایه‌های خود
+     * برنامه پس از رویداد styledata اضافه می‌شوند و مقادیر مستقل دارند.
      */
-    let disposed = false;
-    let timeoutId;
     const scaleBaseText = () => scaleMapStyleTextSize(map, 0.8);
-    const handleMapError = (event) => {
-      if (disposed) return;
-      const message = event?.error?.message;
-      if (message) {
-        setStyleErrorMessage((current) => current || String(message).slice(0, 240));
+    map.on('style.load', scaleBaseText);
+    let timeoutId;
+    const waiting = () => {
+      if (!map.loaded()) {
+        timeoutId = setTimeout(waiting, 33);
+      } else {
+        initMap();
+        updateReadyValue(true);
       }
     };
-    const handleStyleLoad = async () => {
-      if (disposed) return;
-      clearTimeout(timeoutId);
-      try {
-        scaleBaseText();
-        await initMap();
-        if (!disposed) {
-          setStyleLoadError(false);
-          setStyleErrorMessage('');
-          updateReadyValue(true);
-        }
-      } catch (error) {
-        console.error('Map initialization failed after style load', error);
-        if (!disposed) {
-          setStyleLoadError(true);
-          setStyleErrorMessage(String(error?.message || 'Map initialization failed').slice(0, 240));
-          updateReadyValue(false);
-        }
-      }
-    };
-
-    map.once('style.load', handleStyleLoad);
-    map.on('error', handleMapError);
-    timeoutId = setTimeout(() => {
-      if (!disposed) setStyleLoadError(true);
-    }, 20000);
-
-    try {
-      map.setTransformRequest(style.transformRequest);
-      map.setStyle(style.style, { diff: false });
-    } catch (error) {
-      clearTimeout(timeoutId);
-      setStyleLoadError(true);
-      setStyleErrorMessage(String(error?.message || 'Map style could not be applied').slice(0, 240));
-      console.error('Map style could not be applied', error);
-    }
-
+    map.once('styledata', waiting);
     return () => {
-      disposed = true;
       clearTimeout(timeoutId);
-      map.off('style.load', handleStyleLoad);
-      map.off('error', handleMapError);
+      map.off('style.load', scaleBaseText);
     };
-  }, [styles, selectedStyleId, setSelectedStyleId, styleRetryKey]);
+  }, [styles, selectedStyleId, setSelectedStyleId]);
 
   useLayoutEffect(() => {
     const currentEl = containerRef.current;
@@ -243,24 +197,9 @@ const MapView = ({ children }) => {
   }, [containerRef]);
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative' }} ref={containerRef}>
-      {canChangeMapStyle && showMapControls && <MapSwitcher styles={styles} selectedId={selectedStyleId} onSelect={setSelectedStyleId} />}
+    <div style={{ width: '100%', height: '100%' }} ref={containerRef}>
+      <MapSwitcher styles={styles} selectedId={selectedStyleId} onSelect={setSelectedStyleId} />
       {mapReady && children}
-      {styleLoadError && !mapReady && (
-        <Box sx={{ position: 'absolute', inset: 0, zIndex: 20, display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
-          <Alert severity="error" sx={{ maxWidth: 480, width: '100%' }}>
-            <Typography fontWeight={700} gutterBottom>بارگذاری سبک نقشه انجام نشد</Typography>
-            <Typography variant="body2" sx={{ mb: 2 }}>
-              اتصال به سبک نقشه کامل نشد. می‌توانید دوباره تلاش کنید یا بدون رفرش صفحه به پیشخوان برگردید.
-            </Typography>
-            {styleErrorMessage && <Typography variant="caption" component="div" sx={{ mb: 2, overflowWrap: 'anywhere' }} dir="ltr">{styleErrorMessage}</Typography>}
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              <Button size="small" variant="contained" onClick={() => { setStyleErrorMessage(''); setStyleRetryKey((value) => value + 1); }}>تلاش مجدد</Button>
-              <Button size="small" onClick={() => navigate('/dashboard')}>بازگشت به پیشخوان</Button>
-            </Box>
-          </Alert>
-        </Box>
-      )}
     </div>
   );
 };

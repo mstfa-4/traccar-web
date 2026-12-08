@@ -19,7 +19,6 @@ import MapScale from '../map/MapScale';
 import MapRuler from '../map/control/MapRuler';
 import MapNotification from '../map/control/MapNotification';
 import useFeatures from '../common/util/useFeatures';
-import { useUiSectionAllowed } from '../common/util/uiPermissions';
 
 const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
   const theme = useTheme();
@@ -30,7 +29,6 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
   const eventsAvailable = useSelector((state) => !!state.events.items.length);
 
   const features = useFeatures();
-  const showMapControls = useUiSectionAllowed('map.controls');
 
   const [rulerActive, setRulerActive] = useState(false);
 
@@ -60,14 +58,14 @@ const MainMap = ({ filteredPositions, selectedPosition, onEventsClick }) => {
         />
         <MapDefaultCamera filteredPositions={filteredPositions} />
         <MapSelectedDevice />
-        {showMapControls && <MapRuler positions={filteredPositions} onActiveChange={setRulerActive} />}
-        {showMapControls && !features.disableEvents && (
+        <MapRuler positions={filteredPositions} onActiveChange={setRulerActive} />
+        {!features.disableEvents && (
           <MapNotification enabled={eventsAvailable} onClick={onEventsClick} />
         )}
       </MapView>
       <MapScale />
-      {showMapControls && <MapCurrentLocation />}
-      {showMapControls && <MapGeocoder />}
+      <MapCurrentLocation />
+      <MapGeocoder />
       {/*
        * با چیدمان جدید، نوار نقشه (مابقی صفحه پس از سایدبار 25vw) و سایدبار دو پنل مجزای کنار هم هستند
        * و نقشه دیگر زیر سایدبار پنهان نمی‌شود؛ بنابراین فقط یک فاصله کوچک
