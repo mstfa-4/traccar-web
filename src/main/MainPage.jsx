@@ -67,7 +67,8 @@ const useStyles = makeStyles()((theme) => ({
     position: 'fixed',
     top: 0,
     bottom: 0,
-    insetInlineEnd: 0,
+    right: 0,
+    left: 'auto',
     width: theme.dimensions.mapPanelWidthDesktop,
     zIndex: 1,
   },
@@ -279,12 +280,8 @@ const MainPage = () => {
             </Paper>
           )}
         </div>
-        {desktop && !features.disableTabs && (
-          <div className={classes.footer}>
-            <BottomMenu />
-          </div>
-        )}
       </div>
+      {desktop && !features.disableTabs && <BottomMenu />}
       {/*
        * پس از بسته شدن کامل سایدبار در دسکتاپ، همان دکمه جمع‌کردن (با همان
        * آیکن MenuIcon) به‌صورت شناور نمایش داده می‌شود تا با کلیک روی آن سایدبار

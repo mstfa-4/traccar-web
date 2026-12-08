@@ -19,3 +19,17 @@ node_modules
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Locally generated, non-source assets required for map rendering
+/.map-assets-venv/
+/public/fonts/
+/public/fonts-ui/
+/public/sprites/ofm_f384/
+/public/styles.css
+/public/pwa-64x64.png
+/public/pwa-192x192.png
+/public/pwa-512x512.png
+/public/apple-touch-icon-180x180.png
+/public/favicon.ico
+/public/logo.png
+/public/manifest.webmanifest

@@ -29,6 +29,7 @@ export const UI_PERMISSION_PAGES = [
   { key: 'reports.logs', label: 'گزارش لاگ‌ها' },
   { key: 'settings.account', label: 'تنظیمات حساب کاربری' },
   { key: 'settings.preferences', label: 'تنظیمات ترجیحات' },
+  { key: 'settings.maps', label: 'مدیریت نقشه‌ها' },
   { key: 'settings.server', label: 'تنظیمات سرور' },
   { key: 'settings.users', label: 'فهرست کاربران' },
   { key: 'settings.user', label: 'مدیریت کاربر' },
@@ -176,6 +177,7 @@ export const getUiPageKey = (pathname) => {
     if (first === 'group' && segments[3] === 'command') return 'settings.connections';
     if (first === 'account') return 'settings.account';
     if (first === 'preferences') return 'settings.preferences';
+    if (first === 'maps') return 'settings.maps';
     if (first === 'server') return 'settings.server';
     if (first === 'users') return 'settings.users';
     if (first === 'user') return 'settings.user';

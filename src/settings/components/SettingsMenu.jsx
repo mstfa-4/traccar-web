@@ -1,5 +1,6 @@
 import { Divider, List } from '@mui/material';
 import TuneIcon from '@mui/icons-material/Tune';
+import MapIcon from '@mui/icons-material/Map';
 import DrawIcon from '@mui/icons-material/Draw';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import FolderIcon from '@mui/icons-material/Folder';
@@ -46,6 +47,12 @@ const SettingsMenu = () => {
           link="/settings/preferences"
           icon={<TuneIcon />}
           selected={location.pathname === '/settings/preferences'}
+        />}
+        {canUiPage(user, 'settings.maps') && <MenuItem
+          title={t('settingsMaps')}
+          link="/settings/maps"
+          icon={<MapIcon />}
+          selected={location.pathname === '/settings/maps'}
         />}
         {!readonly && (
           <>

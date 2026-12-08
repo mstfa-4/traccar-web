@@ -16,6 +16,7 @@ import math
 import os
 import struct
 import sys
+from pathlib import Path
 
 import freetype
 import numpy as np
@@ -184,6 +185,11 @@ def generate_stack(renderer, stack_name, out_dir):
             g = renderer.glyph_pbf(cp)
             if g is not None:
                 parts.append(g)
+        # Only publish ranges that contain at least one glyph. MapLibre treats
+        # a missing PBF range as an empty range, and omitting empty files keeps
+        # the generated public directory much smaller.
+        if not parts:
+            continue
         range_str = f"{begin}-{end}"
         stack_payload = (
             proto_string(1, stack_name)
@@ -199,7 +205,7 @@ def generate_stack(renderer, stack_name, out_dir):
 
 
 def main():
-    out_dir = sys.argv[1] if len(sys.argv) > 1 else "/home/z/my-project/work/gps-web/public/fonts"
+    out_dir = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parents[1] / "public" / "fonts")
 
     dejavu = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     dejavu_bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"

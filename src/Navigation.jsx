@@ -56,6 +56,7 @@ const GeofencesPage = lazy(() => import('./other/GeofencesPage'));
 const GeofencePage = lazy(() => import('./settings/GeofencePage'));
 const EventPage = lazy(() => import('./other/EventPage'));
 const PreferencesPage = lazy(() => import('./settings/PreferencesPage'));
+const MapsPage = lazy(() => import('./settings/MapsPage'));
 const AccumulatorsPage = lazy(() => import('./settings/AccumulatorsPage'));
 const CommandDevicePage = lazy(() => import('./settings/CommandDevicePage'));
 const CommandGroupPage = lazy(() => import('./settings/CommandGroupPage'));
@@ -234,6 +235,7 @@ const Navigation = () => {
             <Route path="notification/:id" element={<NotificationPage />} />
             <Route path="notification" element={<NotificationPage />} />
             <Route path="preferences" element={<PreferencesPage />} />
+            <Route path="maps" element={<MapsPage />} />
             <Route path="backups" element={<BackupsPage />} />
             <Route path="server" element={<ServerPage />} />
             <Route path="users" element={<UsersPage />} />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import {
   useTheme,
   Menu,
@@ -16,6 +17,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 import { map } from '../core/MapView';
 import usePersistedState from '../../common/util/usePersistedState';
 import { useTranslation } from '../../common/components/LocalizationProvider';
+import { canUiPage } from '../../common/util/uiPermissions';
 
 const collectTitles = () => {
   const titles = [];
@@ -58,6 +60,7 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
   const theme = useTheme();
   const t = useTranslation();
   const navigate = useNavigate();
+  const user = useSelector((state) => state.session.user);
   const { classes, cx } = useStyles();
   const [anchorEl, setAnchorEl] = useState(null);
 
@@ -150,7 +153,7 @@ const MapSwitcher = ({ styles, selectedId, onSelect }) => {
       <MenuItem
         onClick={() => {
           setAnchorEl(null);
-          navigate('/settings/preferences');
+          navigate(canUiPage(user, 'settings.maps') ? '/settings/maps' : '/settings/preferences');
         }}
       >
         <ListItemIcon>

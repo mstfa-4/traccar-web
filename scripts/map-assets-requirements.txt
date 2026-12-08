@@ -1,0 +1,3 @@
+Pillow>=10.0,<13
+freetype-py>=2.4,<3
+numpy>=1.26,<3
