@@ -27,7 +27,11 @@ import MapOverlay from '../map/overlay/MapOverlay';
 
 const useStyles = makeStyles()((theme) => ({
   root: {
-    height: '100%',
+    position: 'relative',
+    width: '100%',
+    height: '100dvh',
+    minHeight: 0,
+    overflow: 'hidden',
   },
   sidebar: {
     display: 'flex',
@@ -138,7 +142,7 @@ const ReplayPage = () => {
     if (playing && positions.length > 0) {
       // بازه‌ی پایه ۵۰۰ میلی‌ثانیه است؛ ضریب سرعت آن را کوتاه می‌کند (۵۰۰ ÷ سرعت)
       timerRef.current = setInterval(() => {
-        setIndex((index) => index + 1);
+        setIndex((current) => Math.min(current + 1, positions.length - 1));
       }, 500 / speed);
     } else {
       clearInterval(timerRef.current);
@@ -301,7 +305,7 @@ const ReplayPage = () => {
                   <FastForwardIcon />
                 </IconButton>
                 <Typography variant="caption">
-                  {formatTime(positions[index].fixTime, 'seconds')}
+                  {positions[index] ? formatTime(positions[index].fixTime, 'seconds') : ''}
                 </Typography>
               </div>
             </>
@@ -311,10 +315,11 @@ const ReplayPage = () => {
           </div>
         </Paper>
       </div>
-      {showCard && index < positions.length && (
+      {showCard && positions[index] && (
         <StatusCard
           deviceId={selectedDeviceId}
           position={positions[index]}
+          anchorToMarker
           onClose={() => setShowCard(false)}
           disableActions
         />

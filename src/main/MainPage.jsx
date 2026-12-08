@@ -303,6 +303,7 @@ const MainPage = () => {
         <StatusCard
           deviceId={selectedDeviceId}
           position={selectedPosition}
+          anchorToMarker
           onClose={() => dispatch(devicesActions.selectId(null))}
           desktopPadding={
             features.disableDeviceList || !devicesOpen

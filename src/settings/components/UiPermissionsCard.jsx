@@ -2,13 +2,47 @@ import { Box, Divider, FormControlLabel, FormGroup, Switch, Typography } from '@
 import SectionCard from './SectionCard';
 import { UI_PERMISSION_ACTIONS, UI_PERMISSION_PAGES } from '../../common/util/uiPermissions';
 
+const legacyReportPermissionPages = {
+  combined: 'reports.combined',
+  performance: 'reports.performance',
+  events: 'reports.events',
+  geofences: 'reports.geofences',
+  trips: 'reports.trips',
+  stops: 'reports.stops',
+  summary: 'reports.summary',
+  chart: 'reports.chart',
+  replay: 'replay',
+  route: 'reports.positions',
+  logs: 'reports.logs',
+  scheduled: 'reports.scheduled',
+  statistics: 'reports.statistics',
+  audit: 'reports.audit',
+};
+
 const UiPermissionsCard = ({ item, setItem }) => {
-  const permissions = item.attributes?.uiPermissions || {};
+  const storedPermissions = item.attributes?.uiPermissions || {};
+  const legacyDisabledReports = Array.isArray(item.attributes?.disabledReports)
+    ? item.attributes.disabledReports
+    : [];
+  const legacyPagePermissions = Object.fromEntries(
+    legacyDisabledReports
+      .filter((key) => legacyReportPermissionPages[key])
+      .map((key) => [legacyReportPermissionPages[key], false]),
+  );
+  const permissions = {
+    ...storedPermissions,
+    pages: { ...legacyPagePermissions, ...(storedPermissions.pages || {}) },
+  };
+
   const update = (group, key, value) => {
+    const attributes = { ...item.attributes };
+    // Migrate old per-report restrictions into the unified UI permission matrix.
+    // Explicit entries already stored in uiPermissions take precedence.
+    delete attributes.disabledReports;
     setItem({
       ...item,
       attributes: {
-        ...item.attributes,
+        ...attributes,
         uiPermissions: {
           ...permissions,
           [group]: { ...(permissions[group] || {}), [key]: value },

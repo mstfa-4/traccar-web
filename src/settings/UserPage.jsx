@@ -43,7 +43,6 @@ import useMapStyles from '../map/core/useMapStyles';
 import { map } from '../map/core/MapView';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
-import { REPORT_TYPES, setReportEnabled } from '../common/util/reportPermissions';
 import { isPrimaryAdministrator } from '../common/util/uiPermissions';
 import UiPermissionsCard from './components/UiPermissionsCard';
 
@@ -496,31 +495,6 @@ const UserPage = () => {
               />
             </FormGroup>
           </SectionCard>
-          {manager && (
-            <SectionCard
-              title={
-                <>
-                  <Typography variant="subtitle1">{t('userReportPermissions')}</Typography>
-                </>
-              }
-            >
-              {REPORT_TYPES.map((report) => (
-                <FormControlLabel
-                  key={report.key}
-                  control={
-                    <Switch
-                      checked={!(item.attributes?.disabledReports || []).includes(report.key)}
-                      onChange={(e) =>
-                        setItem(setReportEnabled(item, report.key, e.target.checked))
-                      }
-                    />
-                  }
-                  label={t(report.title)}
-                  disabled={!admin && item.id === currentUser.id}
-                />
-              ))}
-            </SectionCard>
-          )}
           {isPrimaryAdministrator(currentUser) && item.id !== 1 && (
             <UiPermissionsCard item={item} setItem={setItem} />
           )}

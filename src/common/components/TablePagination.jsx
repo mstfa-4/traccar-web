@@ -14,13 +14,9 @@ import {
 } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import { useTranslation } from './LocalizationProvider';
-import usePersistedState from '../util/usePersistedState';
 
-// Allowed page sizes for the "نمایش در هر صفحه" selector (requirement #2).
-// The default value is 10 and the selection is persisted per user.
+// Page-size choices for the per-table selector.
 export const pageSizeOptions = [10, 20, 30, 40, 50, 100, 200, 300, 400, 500, 1000];
-
-const PAGE_SIZE_KEY = 'tablePageSize';
 
 const useStyles = makeStyles()((theme) => ({
   footerCell: {
@@ -73,24 +69,12 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-// Client-side pagination engine shared by every data table (requirement #2).
-// `items` must be the *filtered* list; slicing and page state are handled here.
-export const useTablePagination = (
-  items,
-  { defaultPageSize = 10, storageKey = PAGE_SIZE_KEY } = {},
-) => {
-  const [storedPageSize, setPageSizeState] = usePersistedState(storageKey, defaultPageSize);
+// Client-side pagination engine shared by every data table. `items` must be
+// the filtered list; both page size and page number are local to this mount.
+export const useTablePagination = (items, { defaultPageSize = 10 } = {}) => {
+  // Deliberately keep this state local: every page visit/reload starts at 10.
+  const [pageSize, setPageSizeState] = useState(defaultPageSize);
   const [page, setPage] = useState(1);
-  const pageSize = Number.isInteger(storedPageSize) && pageSizeOptions.includes(storedPageSize)
-    ? storedPageSize
-    : defaultPageSize;
-
-  useEffect(() => {
-    if (storedPageSize !== pageSize) {
-      setPageSizeState(pageSize);
-      setPage(1);
-    }
-  }, [storedPageSize, pageSize, setPageSizeState]);
 
   const total = items.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

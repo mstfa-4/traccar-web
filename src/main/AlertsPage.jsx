@@ -44,8 +44,8 @@ const useStyles = makeStyles()((theme) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: theme.spacing(1),
-    margin: theme.spacing(1.25, 1.5, 0),
-    padding: theme.spacing(1.35, 1.75),
+    margin: theme.spacing(0.9, 1.1, 0),
+    padding: theme.spacing(0.85, 1.1),
     flexWrap: 'wrap',
     borderRadius: 18,
     border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
@@ -54,7 +54,7 @@ const useStyles = makeStyles()((theme) => ({
   },
   title: {
     fontWeight: 900,
-    fontSize: '1.12rem',
+    fontSize: '0.96rem',
     letterSpacing: '-0.02em',
     color: theme.palette.text.primary,
   },
@@ -65,20 +65,20 @@ const useStyles = makeStyles()((theme) => ({
     overscrollBehavior: 'contain',
   },
   list: {
-    maxWidth: 1080,
+    maxWidth: 800,
     width: '100%',
     margin: '0 auto',
-    padding: theme.spacing(1.5, 1.75, 2.5),
+    padding: theme.spacing(0.85, 1.1, 1.5),
   },
   alertItem: {
     position: 'relative',
-    borderRadius: 18,
-    marginBottom: theme.spacing(1.25),
+    borderRadius: 14,
+    marginBottom: theme.spacing(0.75),
     border: `1px solid ${alpha(theme.palette.primary.main, 0.15)}`,
     display: 'flex',
     alignItems: 'flex-start',
-    gap: theme.spacing(1.25),
-    padding: theme.spacing(1.5),
+    gap: theme.spacing(0.8),
+    padding: theme.spacing(0.85, 1),
     flexWrap: 'wrap',
     background: `linear-gradient(140deg, ${alpha(theme.palette.background.paper, 0.96)}, ${alpha(theme.palette.primary.main, 0.045)})`,
     boxShadow: `0 7px 22px ${alpha(theme.palette.primary.main, 0.055)}, inset 0 1px 0 ${alpha('#FFFFFF', 0.3)}`,
@@ -89,7 +89,7 @@ const useStyles = makeStyles()((theme) => ({
       boxShadow: `0 12px 28px ${alpha(theme.palette.primary.main, 0.1)}`,
     },
     '& .MuiListItemAvatar-root': {
-      minWidth: 42,
+      minWidth: 34,
       marginTop: 1,
     },
   },
@@ -100,8 +100,8 @@ const useStyles = makeStyles()((theme) => ({
     opacity: 0.92,
   },
   alertIcon: {
-    width: 40,
-    height: 40,
+    width: 32,
+    height: 32,
     color: theme.palette.primary.main,
     background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.17)}, ${alpha(theme.palette.primary.main, 0.07)})`,
     border: `1px solid ${alpha(theme.palette.primary.main, 0.13)}`,
@@ -111,7 +111,7 @@ const useStyles = makeStyles()((theme) => ({
   },
   alertTitle: {
     fontWeight: 850,
-    fontSize: '0.95rem',
+    fontSize: '0.84rem',
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(0.75),
@@ -142,15 +142,15 @@ const useStyles = makeStyles()((theme) => ({
   },
   alertBody: {
     color: theme.palette.text.primary,
-    fontSize: '0.84rem',
-    lineHeight: 1.8,
+    fontSize: '0.78rem',
+    lineHeight: 1.65,
     whiteSpace: 'normal',
     overflowWrap: 'anywhere',
   },
   meta: {
     color: theme.palette.text.secondary,
-    fontSize: '0.75rem',
-    lineHeight: 1.7,
+    fontSize: '0.68rem',
+    lineHeight: 1.55,
     fontVariantNumeric: 'tabular-nums',
     marginTop: theme.spacing(0.45),
   },
@@ -170,7 +170,7 @@ const useStyles = makeStyles()((theme) => ({
   empty: {
     color: theme.palette.text.secondary,
     textAlign: 'center',
-    padding: theme.spacing(5, 2),
+    padding: theme.spacing(2.2, 1.25),
     marginTop: theme.spacing(1),
     borderRadius: 18,
     border: `1px dashed ${alpha(theme.palette.primary.main, 0.25)}`,
@@ -367,16 +367,17 @@ const AlertsPage = ({ open = false, onClose }) => {
       maxWidth="md"
       aria-labelledby="alerts-dialog-title"
       sx={{
+        zIndex: theme.zIndex.modal + 1,
         '& .MuiDialog-container': {
           alignItems: 'flex-end',
-          paddingBottom: 'calc(90px + env(safe-area-inset-bottom, 0px))',
+          padding: '0 12px calc(104px + env(safe-area-inset-bottom, 0px))',
         },
         '& .MuiDialog-paper': {
-          width: 'min(760px, calc(100vw - 24px))',
-          height: 'min(68dvh, 680px)',
-          maxHeight: 'min(72dvh, 720px)',
+          width: 'min(560px, calc(100vw - 24px))',
+          height: 'min(56dvh, 520px)',
+          maxHeight: 'calc(100dvh - 128px - env(safe-area-inset-bottom, 0px))',
           m: 0,
-          borderRadius: 3,
+          borderRadius: 2.5,
           overflow: 'hidden',
         },
       }}
@@ -401,10 +402,10 @@ const AlertsPage = ({ open = false, onClose }) => {
         onChange={(event, value) => setTab(value)}
         variant="fullWidth"
         sx={{
-          mx: 1.5,
-          mt: 1.1,
+          mx: 1.1,
+          mt: 0.8,
           px: 0.55,
-          minHeight: 48,
+          minHeight: 40,
           borderRadius: 16,
           border: `1px solid ${alpha(theme.palette.primary.main, 0.14)}`,
           backgroundColor: alpha(theme.palette.background.paper, 0.78),
@@ -415,9 +416,9 @@ const AlertsPage = ({ open = false, onClose }) => {
             backgroundColor: theme.palette.primary.main,
           },
           '& .MuiTab-root': {
-            minHeight: 46,
+            minHeight: 38,
             borderRadius: 12,
-            fontSize: '0.82rem',
+            fontSize: '0.75rem',
             fontWeight: 800,
             color: theme.palette.text.secondary,
           },

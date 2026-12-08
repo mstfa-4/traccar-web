@@ -1,5 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  LinearProgress,
+  Stack,
   Table,
   TableRow,
   TableCell,
@@ -10,6 +16,7 @@ import {
   Typography,
 } from '@mui/material';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import BackupIcon from '@mui/icons-material/Backup';
 import { useAsyncTask } from '../reactHelper';
 import { formatTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
@@ -43,12 +50,64 @@ const BackupsPage = () => {
   const t = useTranslation();
 
   const [items, setItems] = useState(null);
+  const [backupProgress, setBackupProgress] = useState(null);
+  const [startingBackup, setStartingBackup] = useState(false);
+  const [backupError, setBackupError] = useState('');
+
+  const loadBackups = async (signal) => {
+    const response = await fetchOrThrow('api/backups', { signal });
+    setItems(await response.json());
+  };
 
   useAsyncTask(async ({ signal }) => {
-    const response = await fetchOrThrow('api/backups', { signal });
-    const data = await response.json();
-    setItems(data);
+    await loadBackups(signal);
+    const response = await fetchOrThrow('api/backups/progress', { signal });
+    setBackupProgress(await response.json());
   }, []);
+
+  useEffect(() => {
+    if (!['starting', 'running'].includes(backupProgress?.status)) return undefined;
+
+    let active = true;
+    let polling = false;
+    const poll = async () => {
+      if (polling) return;
+      polling = true;
+      try {
+        const response = await fetchOrThrow('api/backups/progress');
+        const progress = await response.json();
+        if (!active) return;
+        if (progress.status === 'completed') {
+          const backupsResponse = await fetchOrThrow('api/backups');
+          if (active) setItems(await backupsResponse.json());
+        }
+        if (active) setBackupProgress(progress);
+      } catch (error) {
+        if (active) setBackupError(error.message || 'خطا در دریافت وضعیت پشتیبان‌گیری');
+      } finally {
+        polling = false;
+      }
+    };
+
+    const timer = window.setInterval(poll, 1000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [backupProgress?.status]);
+
+  const handleManualBackup = async () => {
+    setStartingBackup(true);
+    setBackupError('');
+    try {
+      const response = await fetchOrThrow('api/backups/run', { method: 'POST' });
+      setBackupProgress(await response.json());
+    } catch (error) {
+      setBackupError(error.message || 'شروع پشتیبان‌گیری ناموفق بود');
+    } finally {
+      setStartingBackup(false);
+    }
+  };
 
   const pagination = useTablePagination(items ?? []);
 
@@ -58,6 +117,57 @@ const BackupsPage = () => {
 
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'settingsBackups']}>
+      <Box
+        sx={{
+          mb: 2,
+          p: { xs: 1.5, sm: 2 },
+          borderRadius: 2,
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography fontWeight={700}>پشتیبان‌گیری دستی</Typography>
+            <Typography variant="body2" color="text.secondary">
+              این عملیات با همان اسکریپت و محتوای بکاپ خودکار سرور اجرا می‌شود.
+            </Typography>
+          </Box>
+          <Button
+            variant="contained"
+            startIcon={startingBackup || ['starting', 'running'].includes(backupProgress?.status)
+              ? <CircularProgress size={16} color="inherit" />
+              : <BackupIcon />}
+            onClick={handleManualBackup}
+            disabled={startingBackup || ['starting', 'running'].includes(backupProgress?.status)}
+          >
+            شروع بکاپ دستی
+          </Button>
+        </Stack>
+        {['starting', 'running'].includes(backupProgress?.status) && (
+          <Box sx={{ mt: 2 }}>
+            <Stack direction="row" justifyContent="space-between" spacing={1} sx={{ mb: 0.75 }}>
+              <Typography variant="body2">{backupProgress.message || 'در حال تهیه نسخه پشتیبان...'}</Typography>
+              <Typography variant="body2" fontWeight={700}>
+                {`${backupProgress.progress || 0}%`}
+              </Typography>
+            </Stack>
+            <LinearProgress variant="determinate" value={backupProgress.progress || 0} />
+          </Box>
+        )}
+        {backupProgress?.status === 'completed' && (
+          <Alert severity="success" sx={{ mt: 1.5 }}>
+            پشتیبان‌گیری با موفقیت تکمیل شد.
+          </Alert>
+        )}
+        {backupProgress?.status === 'failed' && (
+          <Alert severity="error" sx={{ mt: 1.5 }}>
+            {backupProgress.message || 'پشتیبان‌گیری ناموفق بود. گزارش سرور را بررسی کنید.'}
+          </Alert>
+        )}
+        {backupError && <Alert severity="error" sx={{ mt: 1.5 }}>{backupError}</Alert>}
+      </Box>
       <Table className={classes.table}>
         <TableHead>
           <TableRow>

@@ -20,6 +20,7 @@ export const UI_PERMISSION_PAGES = [
   { key: 'reports.summary', title: 'گزارش خلاصه' },
   { key: 'reports.chart', title: 'نمودارها' },
   { key: 'reports.audit', title: 'گزارش ممیزی' },
+  { key: 'reports.statistics', title: 'آمار گزارش‌ها' },
   { key: 'settings', title: 'تنظیمات' },
   { key: 'settings.account', title: 'حساب کاربری' },
   { key: 'settings.accumulators', title: 'تجمیع‌کننده‌ها' },

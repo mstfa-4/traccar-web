@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import { Rnd } from 'react-rnd';
@@ -34,6 +34,8 @@ import { useCatch, useCatchCallback } from '../../reactHelper';
 import { useAttributePreference } from '../util/preferences';
 import fetchOrThrow from '../util/fetchOrThrow';
 import mediaUrl from '../util/mediaUrl';
+import { map, useMapReady } from '../../map/core/MapView';
+import { toMapCoordinates } from '../../map/core/mapUtil';
 
 const useStyles = makeStyles()((theme, { desktopPadding }) => ({
   card: {
@@ -105,6 +107,38 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     },
     transform: 'translateX(-50%)',
   },
+  anchoredRoot: {
+    position: 'fixed',
+    zIndex: theme.zIndex.modal + 1,
+    bottom: 'auto',
+    pointerEvents: 'none',
+    transform: 'translate(-50%, calc(-100% - 12px))',
+    '&::after': {
+      content: '""',
+      position: 'absolute',
+      bottom: -11,
+      left: 'calc(50% + var(--status-arrow-offset, 0px) - 10px)',
+      width: 0,
+      height: 0,
+      borderLeft: '10px solid transparent',
+      borderRight: '10px solid transparent',
+      borderTop: `11px solid ${theme.palette.background.paper}`,
+      filter: 'drop-shadow(0 2px 1px rgba(0,0,0,.12))',
+    },
+  },
+  anchoredBelow: {
+    transform: 'translate(-50%, 12px)',
+    '&::after': {
+      top: -11,
+      bottom: 'auto',
+      borderTop: 0,
+      borderBottom: `11px solid ${theme.palette.background.paper}`,
+    },
+  },
+  anchoredCard: {
+    maxHeight: 'calc(100dvh - 24px)',
+    overflow: 'auto',
+  },
 }));
 
 const StatusRow = ({ name, content }) => {
@@ -122,8 +156,19 @@ const StatusRow = ({ name, content }) => {
   );
 };
 
-const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPadding = 0 }) => {
+const StatusCard = ({
+  deviceId,
+  position,
+  onClose,
+  disableActions,
+  desktopPadding = 0,
+  anchorToMarker = false,
+}) => {
   const { classes, cx } = useStyles({ desktopPadding });
+  const mapReady = useMapReady();
+  const rootRef = useRef(null);
+  const cardRef = useRef(null);
+  const [markerAnchor, setMarkerAnchor] = useState(null);
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const t = useTranslation();
@@ -150,6 +195,77 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
   const [anchorEl, setAnchorEl] = useState(null);
 
   const [removing, setRemoving] = useState(false);
+
+  useEffect(() => {
+    if (!anchorToMarker || !mapReady || !position
+      || position.latitude == null || position.longitude == null
+      || !Number.isFinite(Number(position.latitude))
+      || !Number.isFinite(Number(position.longitude))
+      || Number(position.latitude) < -90 || Number(position.latitude) > 90
+      || Number(position.longitude) < -180 || Number(position.longitude) > 180) {
+      setMarkerAnchor(null);
+      return undefined;
+    }
+
+    const updateAnchor = () => {
+      const container = map.getContainer();
+      if (!container) return;
+      const [longitude, latitude] = toMapCoordinates(
+        Number(position.longitude),
+        Number(position.latitude),
+      );
+      const projected = map.project([longitude, latitude]);
+      const bounds = container.getBoundingClientRect();
+      if (
+        !Number.isFinite(projected.x)
+        || !Number.isFinite(projected.y)
+        || !bounds.width
+        || !bounds.height
+      ) return;
+      const markerX = bounds.left + projected.x;
+      const markerY = bounds.top + projected.y;
+      const cardRect = cardRef.current?.getBoundingClientRect();
+      const cardWidth = cardRect?.width || Math.min(380, window.innerWidth - 24);
+      const cardHeight = cardRect?.height || 220;
+      const halfWidth = cardWidth / 2;
+      const centerX = Math.max(
+        halfWidth + 12,
+        Math.min(window.innerWidth - halfWidth - 12, markerX),
+      );
+      const below = markerY - cardHeight - 24 < 12;
+
+      setMarkerAnchor({
+        left: centerX,
+        top: markerY,
+        arrowOffset: markerX - centerX,
+        below,
+      });
+    };
+
+    updateAnchor();
+    map.on('move', updateAnchor);
+    map.on('resize', updateAnchor);
+    map.on('rotate', updateAnchor);
+    map.on('pitch', updateAnchor);
+    window.addEventListener('resize', updateAnchor);
+    window.addEventListener('scroll', updateAnchor, true);
+
+    let resizeObserver;
+    if (typeof ResizeObserver !== 'undefined' && rootRef.current) {
+      resizeObserver = new ResizeObserver(updateAnchor);
+      resizeObserver.observe(rootRef.current);
+    }
+
+    return () => {
+      map.off('move', updateAnchor);
+      map.off('resize', updateAnchor);
+      map.off('rotate', updateAnchor);
+      map.off('pitch', updateAnchor);
+      window.removeEventListener('resize', updateAnchor);
+      window.removeEventListener('scroll', updateAnchor, true);
+      resizeObserver?.disconnect();
+    };
+  }, [anchorToMarker, mapReady, position?.id, position?.latitude, position?.longitude]);
 
   const handleRemove = useCatch(async (removed) => {
     if (removed) {
@@ -180,15 +296,33 @@ const StatusCard = ({ deviceId, position, onClose, disableActions, desktopPaddin
 
   return (
     <>
-      <div className={classes.root}>
+      <div
+        ref={rootRef}
+        className={cx(
+          anchorToMarker && classes.anchoredRoot,
+          anchorToMarker && markerAnchor?.below && classes.anchoredBelow,
+          !anchorToMarker && classes.root,
+        )}
+        style={anchorToMarker ? {
+          left: markerAnchor?.left ?? 0,
+          top: markerAnchor?.top ?? 0,
+          '--status-arrow-offset': `${markerAnchor?.arrowOffset ?? 0}px`,
+          visibility: markerAnchor ? 'visible' : 'hidden',
+        } : undefined}
+      >
         {device && (
           <Rnd
             default={{ x: 0, y: 0, width: 'auto', height: 'auto' }}
+            enableDragging={!anchorToMarker}
             enableResizing={false}
             dragHandleClassName="draggable-header"
             style={{ position: 'relative' }}
           >
-            <Card elevation={3} className={classes.card}>
+            <Card
+              ref={cardRef}
+              elevation={3}
+              className={cx(classes.card, anchorToMarker && classes.anchoredCard)}
+            >
               <CardMedia
                 className={cx('draggable-header', deviceImage && classes.media)}
                 image={mediaUrl(device?.uniqueId, deviceImage)}

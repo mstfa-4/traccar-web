@@ -21,9 +21,21 @@ const MapRoutePoints = ({ positions, onClick, showSpeedControl }) => {
   );
 
   // positions در اولین رندر/گزارش بدون داده می‌تواند undefined باشد.
-  const positionList = positions || [];
-  const maxSpeed = positionList.reduce((a, p) => Math.max(a, p.speed), -Infinity);
-  const minSpeed = positionList.reduce((a, p) => Math.min(a, p.speed), Infinity);
+  const positionList = (positions || [])
+    .map((position, index) => ({ ...position, replayIndex: index }))
+    .filter((position) => (
+      position
+      && position.longitude != null
+      && position.latitude != null
+      && Number.isFinite(Number(position.longitude))
+      && Number.isFinite(Number(position.latitude))
+      && Number(position.longitude) >= -180
+      && Number(position.longitude) <= 180
+      && Number(position.latitude) >= -90
+      && Number(position.latitude) <= 90
+    ));
+  const maxSpeed = positionList.reduce((a, p) => Math.max(a, Number(p.speed) || 0), -Infinity);
+  const minSpeed = positionList.reduce((a, p) => Math.min(a, Number(p.speed) || 0), Infinity);
 
   useMapLayer({
     layers: [
@@ -54,13 +66,13 @@ const MapRoutePoints = ({ positions, onClick, showSpeedControl }) => {
         type: 'Feature',
         geometry: {
           type: 'Point',
-          coordinates: toMapCoordinates(position.longitude, position.latitude),
+        coordinates: toMapCoordinates(Number(position.longitude), Number(position.latitude)),
         },
         properties: {
-          index,
+          index: position.replayIndex,
           id: position.id,
           rotation: position.course,
-          color: getSpeedColor(position.speed, minSpeed, maxSpeed),
+          color: getSpeedColor(Number(position.speed) || 0, minSpeed, maxSpeed),
         },
       })),
     },

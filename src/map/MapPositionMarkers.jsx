@@ -100,8 +100,20 @@ const MapPositionMarkers = ({
     };
   };
 
-  const markers = positions
-    .filter((it) => Object.prototype.hasOwnProperty.call(devices, it.deviceId))
+  const markers = (positions || [])
+    .filter((it) => (
+      it
+      && it.deviceId != null
+      && Object.prototype.hasOwnProperty.call(devices, it.deviceId)
+      && it.latitude != null
+      && it.longitude != null
+      && Number.isFinite(Number(it.latitude))
+      && Number.isFinite(Number(it.longitude))
+      && Number(it.latitude) >= -90
+      && Number(it.latitude) <= 90
+      && Number(it.longitude) >= -180
+      && Number(it.longitude) <= 180
+    ))
     .map(buildMarker);
   const iconScale = useIconScale();
   const markerScale = iconScale / 1.4;

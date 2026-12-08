@@ -23,9 +23,20 @@ const MapRoutePath = ({ positions }) => {
   const mapLineOpacity = useAttributePreference('mapLineOpacity', 1);
 
   // positions در اولین رندر می‌تواند undefined باشد (پیش از پاسخ گزارش).
-  const positionList = positions || [];
-  const minSpeed = positionList.map((p) => p.speed).reduce((a, b) => Math.min(a, b), Infinity);
-  const maxSpeed = positionList.map((p) => p.speed).reduce((a, b) => Math.max(a, b), -Infinity);
+  const positionList = (positions || []).filter((position) => (
+    position
+    && position.longitude != null
+    && position.latitude != null
+    && Number.isFinite(Number(position.longitude))
+    && Number.isFinite(Number(position.latitude))
+    && Number(position.longitude) >= -180
+    && Number(position.longitude) <= 180
+    && Number(position.latitude) >= -90
+    && Number(position.latitude) <= 90
+  ));
+  const speeds = positionList.map((position) => Number(position.speed) || 0);
+  const minSpeed = speeds.reduce((a, b) => Math.min(a, b), Infinity);
+  const maxSpeed = speeds.reduce((a, b) => Math.max(a, b), -Infinity);
   const features = [];
   for (let i = 0; i < positionList.length - 1; i += 1) {
     features.push({
@@ -33,12 +44,12 @@ const MapRoutePath = ({ positions }) => {
       geometry: {
         type: 'LineString',
         coordinates: [
-          toMapCoordinates(positionList[i].longitude, positionList[i].latitude),
-          toMapCoordinates(positionList[i + 1].longitude, positionList[i + 1].latitude),
+          toMapCoordinates(Number(positionList[i].longitude), Number(positionList[i].latitude)),
+          toMapCoordinates(Number(positionList[i + 1].longitude), Number(positionList[i + 1].latitude)),
         ],
       },
       properties: {
-        color: reportColor || getSpeedColor(positionList[i + 1].speed, minSpeed, maxSpeed),
+        color: reportColor || getSpeedColor(Number(positionList[i + 1].speed) || 0, minSpeed, maxSpeed),
         width: mapLineWidth,
         opacity: mapLineOpacity,
       },
