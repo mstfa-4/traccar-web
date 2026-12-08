@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { useSelector } from 'react-redux';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Box, Typography } from '@mui/material';
@@ -223,13 +224,13 @@ export const UiRouteGuard = () => {
   const user = useSelector((state) => state.session.user);
   const { pathname } = useLocation();
   const key = getUiPageKey(pathname);
-  if (canUiPage(user, key)) return <Outlet />;
+  if (canUiPage(user, key)) return createElement(Outlet);
   const fallback = ['/dashboard', '/map', '/alerts', '/reports/combined', '/settings/account']
     .find((path) => canUiPage(user, getUiPageKey(path)));
-  if (fallback) return <Navigate to={fallback} replace />;
-  return (
-    <Box sx={{ p: 4, textAlign: 'center' }}>
-      <Typography color="error" variant="h6">دسترسی به این صفحه برای حساب شما مجاز نیست.</Typography>
-    </Box>
+  if (fallback) return createElement(Navigate, { to: fallback, replace: true });
+  return createElement(
+    Box,
+    { sx: { p: 4, textAlign: 'center' } },
+    createElement(Typography, { color: 'error', variant: 'h6' }, 'دسترسی به این صفحه برای حساب شما مجاز نیست.'),
   );
 };
