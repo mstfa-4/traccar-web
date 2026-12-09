@@ -1,9 +1,17 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useTheme } from '@mui/material/styles';
 import {
   Alert,
   Button,
   FormControlLabel,
+  Paper,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   TextField,
   Typography,
 } from '@mui/material';
@@ -16,10 +24,21 @@ import useSettingsStyles from './common/useSettingsStyles';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useAsyncTask, useCatch } from '../reactHelper';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import ReportFilter from '../reports/components/ReportFilter';
+import exportExcel from '../common/util/exportExcel';
+import { formatTime } from '../common/util/formatter';
+import PositionValue from '../common/components/PositionValue';
+import {
+  useTablePagination,
+  RowNumberHeaderCell,
+  RowNumberCell,
+  TablePaginationBar,
+} from '../common/components/TablePagination';
 
 const DataCollectionPage = () => {
   const { classes } = useSettingsStyles();
   const t = useTranslation();
+  const theme = useTheme();
   const user = useSelector((state) => state.session.user);
   const primaryAdministrator = user?.id === 1 && user?.administrator;
 
@@ -29,6 +48,12 @@ const DataCollectionPage = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+
+  const [reportResult, setReportResult] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState('');
+  const reportItems = reportResult || [];
+  const pagination = useTablePagination(reportItems);
 
   useAsyncTask(async ({ signal }) => {
     if (!primaryAdministrator) {
@@ -71,13 +96,46 @@ const DataCollectionPage = () => {
     }
   });
 
+  const onShowReport = useCallback(async ({ deviceIds, from, to }) => {
+    const deviceId = deviceIds?.[0];
+    if (!deviceId) return;
+    setReportLoading(true);
+    setReportError('');
+    setReportResult(null);
+    try {
+      const query = new URLSearchParams({ deviceId: String(deviceId), from, to });
+      const response = await fetchOrThrow(`api/server/data-collection/report?${query.toString()}`);
+      const records = await response.json();
+      setReportResult(Array.isArray(records) ? records : []);
+    } catch (requestError) {
+      setReportError(requestError?.message || t('dataCollectionReportError'));
+    } finally {
+      setReportLoading(false);
+    }
+  }, [t]);
+
+  const onExportReport = useCatch(async () => {
+    if (!reportResult?.length) return;
+    const rows = reportResult.map((position, index) => ({
+      [t('reportRow')]: index + 1,
+      [t('dataCollectionReceivedAt')]: formatTime(position.serverTime, 'seconds'),
+      [t('dataCollectionDeviceTime')]: formatTime(position.fixTime, 'seconds'),
+      [t('dataCollectionLatitude')]: position.latitude,
+      [t('dataCollectionLongitude')]: position.longitude,
+    }));
+    await exportExcel(
+      t('dataCollectionReportTitle'),
+      'data-collection-report.xlsx',
+      new Map([[t('dataCollectionReportTitle'), rows]]),
+      theme,
+    );
+  });
+
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'settingsDataCollection']}>
       <div className={classes.container}>
-        {!primaryAdministrator ? (
-          <Alert severity="warning">{t('dataCollectionAdminOnly')}</Alert>
-        ) : (
-          <CardsGrid>
+        <CardsGrid>
+          {primaryAdministrator && (
             <SectionCard title={t('settingsDataCollection')}>
               <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.9 }}>
                 {t('dataCollectionDescription')}
@@ -121,8 +179,71 @@ const DataCollectionPage = () => {
                 </Button>
               </div>
             </SectionCard>
-          </CardsGrid>
-        )}
+          )}
+
+          <SectionCard title={t('dataCollectionReportTitle')}>
+            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.9 }}>
+              {t('dataCollectionReportDescription')}
+            </Typography>
+            <ReportFilter
+              onShow={onShowReport}
+              onExport={onExportReport}
+              deviceType="single"
+              loading={reportLoading}
+              formats={['xlsx']}
+            />
+            {reportError && <Alert severity="error">{reportError}</Alert>}
+            {reportResult !== null && (
+              <>
+                <Typography variant="body2" color="text.secondary">
+                  {`${t('dataCollectionRecordCount')}: ${reportItems.length.toLocaleString()}`}
+                </Typography>
+                <TableContainer component={Paper} variant="outlined">
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <RowNumberHeaderCell />
+                        <TableCell>{t('dataCollectionReceivedAt')}</TableCell>
+                        <TableCell>{t('dataCollectionDeviceTime')}</TableCell>
+                        <TableCell>{t('dataCollectionLatitude')}</TableCell>
+                        <TableCell>{t('dataCollectionLongitude')}</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {pagination.pageItems.length ? pagination.pageItems.map((position, index) => (
+                        <TableRow key={position.id || `${position.serverTime}-${position.fixTime}`}>
+                          <RowNumberCell value={pagination.rowNumber(index)} />
+                          <TableCell><PositionValue position={position} property="serverTime" /></TableCell>
+                          <TableCell><PositionValue position={position} property="fixTime" /></TableCell>
+                          <TableCell><PositionValue position={position} property="latitude" /></TableCell>
+                          <TableCell><PositionValue position={position} property="longitude" /></TableCell>
+                        </TableRow>
+                      )) : (
+                        <TableRow>
+                          <TableCell colSpan={5} align="center">
+                            <Typography color="text.secondary" sx={{ py: 2 }}>
+                              {t('dataCollectionNoRecords')}
+                            </Typography>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                    <TablePaginationBar
+                      page={pagination.page}
+                      totalPages={pagination.totalPages}
+                      pageSize={pagination.pageSize}
+                      total={pagination.total}
+                      onPageChange={pagination.setPage}
+                      onPageSizeChange={pagination.setPageSize}
+                      colSpan={5}
+                      disabled={reportLoading}
+                    />
+                  </Table>
+                </TableContainer>
+              </>
+            )}
+          </SectionCard>
+        </CardsGrid>
       </div>
     </PageLayout>
   );

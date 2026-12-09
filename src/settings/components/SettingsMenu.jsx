@@ -150,6 +150,13 @@ const SettingsMenu = () => {
           icon={<RouterIcon />}
           selected={location.pathname === '/settings/protocols'}
         />
+        <MenuItem
+          title={t('settingsDataCollection')}
+          link="/settings/data-collection"
+          permission="settings.dataCollection"
+          icon={<CloudDownloadIcon />}
+          selected={location.pathname === '/settings/data-collection'}
+        />
         {manager && (
           <>
             <MenuItem
@@ -166,15 +173,6 @@ const SettingsMenu = () => {
                 permission="settings.server"
                 icon={<SettingsIcon />}
                 selected={location.pathname === '/settings/server'}
-              />
-            )}
-            {admin && Number(userId) === 1 && (
-              <MenuItem
-                title={t('settingsDataCollection')}
-                link="/settings/data-collection"
-                permission="settings.dataCollection"
-                icon={<CloudDownloadIcon />}
-                selected={location.pathname === '/settings/data-collection'}
               />
             )}
             {admin && (

@@ -120,7 +120,7 @@ const AntennaCoverageReportPage = () => {
             <Paper key={card.title} variant="outlined" sx={{ p: 2, minWidth: 0 }}>
               <Typography variant="subtitle2" color="text.secondary">{card.title}</Typography>
               <Typography variant="h5" fontWeight={800} sx={{ my: 0.5 }}>
-                {Number(card.count || 0).toLocaleString()}
+                {card.count == null ? '—' : Number(card.count).toLocaleString()}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 {t('antennaCoverageDevice')}: {card.device}

@@ -259,7 +259,7 @@ const Navigation = () => {
             <Route path="backups" element={<UiRoute permission="settings.backups"><BackupsPage /></UiRoute>} />
             <Route path="maps" element={<AdminUiRoute permission="settings.maps"><OfflineMapsPage /></AdminUiRoute>} />
             <Route path="server" element={<UiRoute permission="settings.server"><ServerPage /></UiRoute>} />
-            <Route path="data-collection" element={<AdminUiRoute permission="settings.dataCollection"><DataCollectionPage /></AdminUiRoute>} />
+            <Route path="data-collection" element={<UiRoute permission="settings.dataCollection"><DataCollectionPage /></UiRoute>} />
             <Route path="users" element={<UiRoute permission="settings.users"><UsersPage /></UiRoute>} />
             <Route path="user/:id/connections" element={<UiRoute permission="settings.user"><UserConnectionsPage /></UiRoute>} />
             <Route path="user/:id" element={<UiRoute permission="settings.user"><UserPage /></UiRoute>} />

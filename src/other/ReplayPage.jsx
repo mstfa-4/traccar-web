@@ -150,6 +150,7 @@ const ReplayPage = () => {
   const [recordingQuality, setRecordingQuality] = useState('480p');
   const [qualityDialogOpen, setQualityDialogOpen] = useState(false);
   const [exportQuality, setExportQuality] = useState('480p');
+  const [exportRange, setExportRange] = useState([0, 0]);
   const [exportError, setExportError] = useState('');
 
   const loaded = Boolean(from && to && !loading && positions.length);
@@ -169,6 +170,10 @@ const ReplayPage = () => {
       setPositions([]);
     }
   }, [from, to, setPositions]);
+
+  useEffect(() => {
+    setExportRange([0, Math.max(positions.length - 1, 0)]);
+  }, [positions]);
 
   useEffect(() => {
     if (playing && positions.length > 0) {
@@ -259,9 +264,12 @@ const ReplayPage = () => {
       return;
     }
 
+    const startIndex = Math.max(0, Math.min(Number(exportRange[0]) || 0, positions.length - 1));
+    const endIndex = Math.max(startIndex, Math.min(Number(exportRange[1]) || 0, positions.length - 1));
+
     setPlaying(false);
     setFilterOpen(false);
-    setIndex(0);
+    setIndex(startIndex);
 
     const canvas = document.createElement('canvas');
     canvas.width = qualitySettings.width;
@@ -271,12 +279,15 @@ const ReplayPage = () => {
       setExportError('ساخت تصویر خروجی ویدئو ناموفق بود.');
       return;
     }
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
 
     if (typeof canvas.captureStream !== 'function') {
       setExportError('مرورگر فعلی امکان ضبط بوم ویدئو را پشتیبانی نمی‌کند.');
       return;
     }
     const stream = canvas.captureStream(30);
+    const canvasTrack = stream.getVideoTracks()[0];
     const chunks = [];
     let recorder;
     try {
@@ -293,7 +304,6 @@ const ReplayPage = () => {
     let stopRequested = false;
     let cancelRequested = false;
     let wakePlayback = null;
-    let animationFrame = null;
     const playbackSpeed = speed;
     const delay = (milliseconds) => new Promise((resolve) => {
       const timeout = window.setTimeout(() => {
@@ -329,6 +339,9 @@ const ReplayPage = () => {
     // Attach a handler immediately; the awaited promise still rejects in the main try block.
     completed.catch(() => {});
 
+    // Copy the WebGL canvas while MapLibre is emitting its render event. Reading
+    // it from an unrelated animation frame can capture an already-cleared buffer;
+    // this becomes especially visible with larger 720p/1080p destination canvases.
     const renderFrame = () => {
       try {
         const mapCanvas = map.getCanvas();
@@ -345,41 +358,44 @@ const ReplayPage = () => {
             width,
             height,
           );
+          canvasTrack?.requestFrame?.();
         }
       } catch (error) {
         setExportError(error?.message || 'خواندن تصویر نقشه برای ضبط ناموفق بود.');
         stopRequested = true;
       }
-      if (!stopRequested && !cancelRequested) {
-        animationFrame = requestAnimationFrame(renderFrame);
-      }
     };
+
+    const waitForMapRender = () => new Promise((resolve) => {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(renderTimeout);
+        map.off('render', finish);
+        resolve();
+      };
+      const renderTimeout = window.setTimeout(finish, 1000);
+      map.on('render', finish);
+      map.triggerRepaint();
+    });
 
     setRecordingQuality(selectedQuality);
     setRecording(true);
+    map.on('render', renderFrame);
     try {
-      // Let React update the current marker and let MapLibre paint the first frame.
-      map.triggerRepaint();
+      // Allow React to commit the selected marker before capturing the first frame.
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      await new Promise((resolve) => {
-        const onRender = () => {
-          window.clearTimeout(renderTimeout);
-          map.off('render', onRender);
-          resolve();
-        };
-        const renderTimeout = window.setTimeout(onRender, 750);
-        map.once('render', onRender);
-        map.triggerRepaint();
-      });
-      await delay(200);
-      renderFrame();
+      await waitForMapRender();
+      await delay(150);
       recorder.start(250);
 
-      // Match the replay timer exactly: one position every 500 / selected-speed ms.
-      for (let positionIndex = 0; positionIndex < positions.length; positionIndex += 1) {
+      // Export only the inclusive record interval selected on the replay timeline.
+      for (let positionIndex = startIndex; positionIndex <= endIndex; positionIndex += 1) {
         if (stopRequested || cancelRequested) break;
         setIndex(positionIndex);
-        map.triggerRepaint();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await waitForMapRender();
         await delay(500 / playbackSpeed);
       }
 
@@ -393,9 +409,9 @@ const ReplayPage = () => {
         throw new Error('ویدئوی خروجی خالی است.');
       }
       const safeName = (deviceName || `device-${selectedDeviceId}`).replace(/[^a-z0-9._-]+/gi, '_');
-      saveAs(blob, `${safeName}-replay-${playbackSpeed}x-${selectedQuality}.mp4`);
+      saveAs(blob, `${safeName}-replay-${playbackSpeed}x-${selectedQuality}-records-${startIndex + 1}-${endIndex + 1}.mp4`);
       if (!stopRequested) {
-        setIndex(positions.length - 1);
+        setIndex(endIndex);
       }
     } catch (error) {
       setExportError(error?.message || 'ساخت فایل MP4 ناموفق بود.');
@@ -403,7 +419,7 @@ const ReplayPage = () => {
         recorder.stop();
       }
     } finally {
-      cancelAnimationFrame(animationFrame);
+      map.off('render', renderFrame);
       wakePlayback?.();
       if (recorder.state !== 'inactive') {
         recorder.stop();
@@ -412,7 +428,7 @@ const ReplayPage = () => {
       recordingControlRef.current = {};
       setRecording(false);
     }
-  }, [mapReady, positions, selectedDeviceId, deviceName, speed]);
+  }, [mapReady, positions, selectedDeviceId, deviceName, speed, exportRange]);
 
   const handleDownload = () => {
     const query = new URLSearchParams({
@@ -441,7 +457,7 @@ const ReplayPage = () => {
         )}
       </MapView>
       {exportError && <Alert severity="error" onClose={() => setExportError('')} sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16, maxWidth: 420 }}>{exportError}</Alert>}
-      {recording && <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>در حال تهیه ویدئوی MP4 با وضوح {recordingQuality} و سرعت {speed}x…</Alert>}
+      {recording && <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>در حال تهیه ویدئوی MP4 با وضوح {recordingQuality}، رکوردهای {exportRange[0] + 1} تا {exportRange[1] + 1} و سرعت {speed}x…</Alert>}
       <Dialog open={qualityDialogOpen} onClose={() => setQualityDialogOpen(false)}>
         <DialogTitle>انتخاب کیفیت ویدئوی MP4</DialogTitle>
         <DialogContent>
@@ -529,6 +545,25 @@ const ReplayPage = () => {
                 value={index}
                 disabled={recording}
                 onChange={(_, index) => setIndex(index)}
+              />
+              <div className={classes.sliderLabel}>
+                <Typography variant="caption">بازه رکوردهای خروجی MP4</Typography>
+                <Typography variant="caption">
+                  {`از ${exportRange[0] + 1} تا ${exportRange[1] + 1} از ${positions.length}`}
+                </Typography>
+              </div>
+              <Slider
+                className={classes.slider}
+                min={0}
+                max={Math.max(positions.length - 1, 0)}
+                step={1}
+                value={exportRange}
+                disableSwap
+                valueLabelDisplay="auto"
+                getAriaLabel={(thumbIndex) => (thumbIndex === 0 ? 'رکورد شروع خروجی' : 'رکورد پایان خروجی')}
+                getAriaValueText={(value) => `رکورد ${value + 1}`}
+                disabled={recording || positions.length < 2}
+                onChange={(_, value) => setExportRange(value)}
               />
               {/*
                * سرعت پخش بلافاصله زیر اسلایدر تایم‌لاین و بالای دکمه‌های پلی

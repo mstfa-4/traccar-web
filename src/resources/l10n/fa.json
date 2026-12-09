@@ -942,5 +942,14 @@
   "dataCollectionIntervalHint": "عدد صحیح بین ۱ تا ۱۴۴۰ دقیقه وارد کنید.",
   "dataCollectionIntervalError": "فاصله زمانی باید عدد صحیحی بین ۱ تا ۱۴۴۰ دقیقه باشد.",
   "dataCollectionSaved": "تنظیمات دریافت داده ذخیره شد.",
-  "dataCollectionAdminOnly": "این بخش فقط برای مدیر اصلی سیستم با شناسه کاربری ۱ در دسترس است."
+  "dataCollectionAdminOnly": "این بخش فقط برای مدیر اصلی سیستم با شناسه کاربری ۱ در دسترس است.",
+  "dataCollectionReportTitle": "گزارش رکوردهای دریافتی",
+  "dataCollectionReportDescription": "گزارش رکوردهای موقعیتی ثبت‌شده روی سرور را براساس دستگاه و بازه زمانی انتخاب‌شده نمایش می‌دهد. تاریخ گزارش، زمان دریافت رکورد روی سرور است.",
+  "dataCollectionReceivedAt": "زمان دریافت روی سرور",
+  "dataCollectionDeviceTime": "زمان ثبت موقعیت دستگاه",
+  "dataCollectionLatitude": "عرض جغرافیایی",
+  "dataCollectionLongitude": "طول جغرافیایی",
+  "dataCollectionRecordCount": "تعداد رکوردهای دریافتی",
+  "dataCollectionNoRecords": "در بازه و دستگاه انتخاب‌شده رکوردی یافت نشد.",
+  "dataCollectionReportError": "دریافت گزارش با خطا مواجه شد."
 }
