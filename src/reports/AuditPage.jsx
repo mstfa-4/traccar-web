@@ -6,6 +6,7 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import ReportFilter from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { useAsyncTask, useCatch, useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
@@ -89,10 +90,9 @@ const AuditPage = () => {
       <div className={classes.header}>
         <ReportFilter
           onShow={onShow}
-          onExport={onExport}
           deviceType="none"
           loading={loading}
-          formats={['xlsx']}
+          trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
         />
       </div>
       <Table>

@@ -21,6 +21,7 @@ import {
   formatNumericHours,
 } from '../common/util/formatter';
 import ReportFilter, { updateReportParams } from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { useAttributePreference } from '../common/util/preferences';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
@@ -153,11 +154,10 @@ const SummaryReportPage = () => {
       <div className={classes.header}>
         <ReportFilter
           onShow={onShow}
-          onExport={onExport}
           onSchedule={onSchedule}
           deviceType="multiple"
           loading={loading}
-          formats={['xlsx']}
+          trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
         >
           <div className={classes.filterItem}>
             <FormControl fullWidth>

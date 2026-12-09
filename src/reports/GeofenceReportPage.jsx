@@ -5,6 +5,7 @@ import { useTheme } from '@mui/material/styles';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { formatNumericHours, formatTime } from '../common/util/formatter';
 import ReportFilter, { updateReportParams } from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
@@ -106,10 +107,9 @@ const GeofenceReportPage = () => {
       <div className={classes.header}>
         <ReportFilter
           onShow={onShow}
-          onExport={onExport}
           deviceType="multiple"
           loading={loading}
-          formats={['xlsx']}
+          trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
         >
           <div className={classes.filterItem}>
             <SelectField

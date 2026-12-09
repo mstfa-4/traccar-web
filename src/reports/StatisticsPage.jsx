@@ -15,6 +15,7 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import ReportFilter from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { useCatch, useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
@@ -107,10 +108,9 @@ const StatisticsPage = () => {
       <div className={classes.header}>
         <ReportFilter
           onShow={onShow}
-          onExport={onExport}
           deviceType="none"
           loading={loading}
-          formats={['xlsx']}
+          trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
         >
           <StatisticsTypeSelect />
         </ReportFilter>

@@ -1,7 +1,6 @@
 import dayjs from 'dayjs';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Button, FormControl, InputLabel, Select, MenuItem, useTheme } from '@mui/material';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import { Alert, FormControl, InputLabel, Select, MenuItem, useTheme } from '@mui/material';
 import {
   Brush,
   CartesianGrid,
@@ -14,6 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import ReportFilter from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import ResizeHandle from './components/ResizeHandle';
 import MapView from '../map/core/MapView';
 import MapRoutePath from '../map/MapRoutePath';
@@ -35,13 +35,11 @@ import useReportStyles from './common/useReportStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
 import exportPdf from '../common/util/exportPdf';
-import { useUiPermission } from '../common/util/uiPermissions';
 
 const ChartReportPage = () => {
   const { classes, cx } = useReportStyles();
   const theme = useTheme();
   const t = useTranslation();
-  const canExport = useUiPermission('report.export', 'actions');
   const chartRef = useRef(null);
 
   const positionAttributes = usePositionAttributes(t);
@@ -210,29 +208,15 @@ const ChartReportPage = () => {
             onShow={onShow}
             deviceType="single"
             loading={loading}
-            formats={[]}
             trailingAction={(
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <Button
-                  variant="contained"
-                  size="small"
-                  startIcon={<FileDownloadIcon />}
-                  onClick={onExportExcel}
-                  disabled={!items.length || loading || !canExport}
-                  sx={{ whiteSpace: 'nowrap' }}
-                >
-                  {t('reportExport')} (Excel)
-                </Button>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  startIcon={<FileDownloadIcon />}
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <ReportExportButton onClick={onExportExcel} disabled={!items.length || loading} />
+                <ReportExportButton
                   onClick={onExportPdf}
-                  disabled={!items.length || loading || !canExport}
-                  sx={{ whiteSpace: 'nowrap' }}
-                >
-                  {t('reportExport')} (PDF)
-                </Button>
+                  disabled={!items.length || loading}
+                  format="PDF"
+                  variant="outlined"
+                />
               </div>
             )}
           >

@@ -31,6 +31,7 @@ import {
   formatNumericHours,
 } from '../common/util/formatter';
 import ReportFilter from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { useAttributePreference } from '../common/util/preferences';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
@@ -208,32 +209,33 @@ const PerformanceReportPage = () => {
       <div className={classes.header}>
         <ReportFilter
           onShow={onShow}
-          onExport={onExport}
           deviceType="multiple"
           loading={loading}
-          formats={['xlsx']}
           trailingAction={
-            <Tooltip title={t('performanceCalculationTitle')}>
-              <IconButton
-                aria-label={t('performanceCalculationTitle')}
-                color="primary"
-                onClick={() => setCalculationGuideOpen(true)}
-                sx={{
-                  width: 42,
-                  height: 42,
-                  flex: '0 0 42px',
-                  border: `1px solid ${theme.palette.glass.hairline}`,
-                  backgroundColor: alpha(theme.palette.primary.main, 0.08),
-                  '&:hover': {
-                    backgroundColor: alpha(theme.palette.primary.main, 0.14),
-                    boxShadow: `0 6px 18px ${alpha(theme.palette.primary.main, 0.16)}`,
-                    transform: 'translateY(-2px)',
-                  },
-                }}
-              >
-                <HelpOutlineRoundedIcon />
-              </IconButton>
-            </Tooltip>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ReportExportButton onClick={onExport} disabled={!items.length || loading} />
+              <Tooltip title={t('performanceCalculationTitle')}>
+                <IconButton
+                  aria-label={t('performanceCalculationTitle')}
+                  color="primary"
+                  onClick={() => setCalculationGuideOpen(true)}
+                  sx={{
+                    width: 42,
+                    height: 42,
+                    flex: '0 0 42px',
+                    border: `1px solid ${theme.palette.glass.hairline}`,
+                    backgroundColor: alpha(theme.palette.primary.main, 0.08),
+                    '&:hover': {
+                      backgroundColor: alpha(theme.palette.primary.main, 0.14),
+                      boxShadow: `0 6px 18px ${alpha(theme.palette.primary.main, 0.16)}`,
+                      transform: 'translateY(-2px)',
+                    },
+                  }}
+                >
+                  <HelpOutlineRoundedIcon />
+                </IconButton>
+              </Tooltip>
+            </div>
           }
         />
       </div>

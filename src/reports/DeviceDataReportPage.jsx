@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
 import {
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -12,9 +11,9 @@ import {
   Tooltip,
 } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import CloseIcon from '@mui/icons-material/Close';
 import ReportFilter from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import TableShimmer from '../common/components/TableShimmer';
@@ -23,7 +22,6 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import { useCatch, useCatchCallback } from '../reactHelper';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
-import { useUiPermission } from '../common/util/uiPermissions';
 import {
   formatAltitude,
   formatBoolean,
@@ -246,7 +244,6 @@ const collapseDuplicateFixTimes = (positions) => {
 };
 
 const DeviceDataReportPage = () => {
-  const canExport = useUiPermission('report.export', 'actions');
   const { classes } = useReportStyles();
   const t = useTranslation();
   const theme = useTheme();
@@ -395,17 +392,7 @@ const DeviceDataReportPage = () => {
           deviceType="single"
           loading={loading}
           trailingAction={
-            <Button
-              variant="contained"
-              color="primary"
-              size="small"
-              startIcon={<FileDownloadIcon />}
-              onClick={onExport}
-              disabled={!items.length || loading || !canExport}
-              sx={{ whiteSpace: 'nowrap', minHeight: 40 }}
-            >
-              {t('reportExport')} (Excel)
-            </Button>
+            <ReportExportButton onClick={onExport} disabled={!items.length || loading} />
           }
         />
       </div>

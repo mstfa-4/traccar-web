@@ -8,6 +8,8 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
 import FastForwardIcon from '@mui/icons-material/FastForward';
 import FastRewindIcon from '@mui/icons-material/FastRewind';
+import StopCircleIcon from '@mui/icons-material/StopCircle';
+import CancelIcon from '@mui/icons-material/Cancel';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import MapView, { map, useMapReady } from '../map/core/MapView';
@@ -101,6 +103,7 @@ const ReplayPage = () => {
   const { classes } = useStyles();
   const navigate = useNavigate();
   const timerRef = useRef();
+  const recordingControlRef = useRef({});
   const mapReady = useMapReady();
 
   const [searchParams] = useSearchParams();
@@ -199,6 +202,10 @@ const ReplayPage = () => {
     [t],
   );
 
+  const handleStopRecording = () => recordingControlRef.current.stop?.();
+
+  const handleCancelRecording = () => recordingControlRef.current.cancel?.();
+
   const handleExportMp4 = useCatchCallback(async () => {
     setExportError('');
     if (!mapReady || !positions.length || !selectedDeviceId) {
@@ -212,29 +219,37 @@ const ReplayPage = () => {
     }
     const mimeType = [
       'video/mp4;codecs=avc1.42E01E',
+      'video/mp4;codecs=avc1',
       'video/mp4',
     ].find((type) => MediaRecorder.isTypeSupported(type));
     if (!mimeType) {
-      setExportError('مرورگر فعلی ضبط MP4 را پشتیبانی نمی‌کند؛ برای خروجی MP4 از مرورگری با پشتیبانی MediaRecorder و کدک H.264 استفاده کنید.');
+      setExportError('مرورگر فعلی ضبط MP4 با کدک H.264 را پشتیبانی نمی‌کند. از مرورگر سازگار با ضبط MP4 استفاده کنید.');
       return;
     }
 
     const source = map.getCanvas();
-    if (!source?.captureStream) {
-      setExportError('امکان ضبط نقشه در این مرورگر وجود ندارد.');
+    if (!source || !source.width || !source.height) {
+      setExportError('بوم نقشه هنوز آماده ضبط نیست؛ چند لحظه بعد دوباره تلاش کنید.');
       return;
     }
 
     setPlaying(false);
+    setFilterOpen(false);
+    setIndex(0);
+
     const canvas = document.createElement('canvas');
     canvas.width = 854;
     canvas.height = 480;
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d', { alpha: false });
     if (!context) {
       setExportError('ساخت تصویر خروجی ویدئو ناموفق بود.');
       return;
     }
 
+    if (typeof canvas.captureStream !== 'function') {
+      setExportError('مرورگر فعلی امکان ضبط بوم ویدئو را پشتیبانی نمی‌کند.');
+      return;
+    }
     const stream = canvas.captureStream(30);
     const chunks = [];
     let recorder;
@@ -248,8 +263,36 @@ const ReplayPage = () => {
       setExportError(error?.message || 'مرورگر نتوانست فایل MP4 ایجاد کند.');
       return;
     }
-    setRecording(true);
-    let animationFrame;
+
+    let stopRequested = false;
+    let cancelRequested = false;
+    let wakePlayback = null;
+    let animationFrame = null;
+    const playbackSpeed = speed;
+    const delay = (milliseconds) => new Promise((resolve) => {
+      const timeout = window.setTimeout(() => {
+        wakePlayback = null;
+        resolve();
+      }, milliseconds);
+      wakePlayback = () => {
+        window.clearTimeout(timeout);
+        wakePlayback = null;
+        resolve();
+      };
+    });
+
+    recordingControlRef.current = {
+      stop: () => {
+        stopRequested = true;
+        wakePlayback?.();
+      },
+      cancel: () => {
+        cancelRequested = true;
+        stopRequested = true;
+        wakePlayback?.();
+      },
+    };
+
     const completed = new Promise((resolve, reject) => {
       recorder.ondataavailable = (event) => {
         if (event.data?.size) chunks.push(event.data);
@@ -257,45 +300,92 @@ const ReplayPage = () => {
       recorder.onerror = (event) => reject(event.error || new Error('Video recording failed'));
       recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
     });
+    // Attach a handler immediately; the awaited promise still rejects in the main try block.
+    completed.catch(() => {});
 
     const renderFrame = () => {
-      context.fillStyle = '#ffffff';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      const scale = Math.min(canvas.width / source.width, canvas.height / source.height);
-      const width = source.width * scale;
-      const height = source.height * scale;
-      context.drawImage(source, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-      animationFrame = requestAnimationFrame(renderFrame);
+      try {
+        const mapCanvas = map.getCanvas();
+        context.fillStyle = '#f4f6f8';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        if (mapCanvas.width && mapCanvas.height) {
+          const scale = Math.min(canvas.width / mapCanvas.width, canvas.height / mapCanvas.height);
+          const width = mapCanvas.width * scale;
+          const height = mapCanvas.height * scale;
+          context.drawImage(
+            mapCanvas,
+            (canvas.width - width) / 2,
+            (canvas.height - height) / 2,
+            width,
+            height,
+          );
+        }
+      } catch (error) {
+        setExportError(error?.message || 'خواندن تصویر نقشه برای ضبط ناموفق بود.');
+        stopRequested = true;
+      }
+      if (!stopRequested && !cancelRequested) {
+        animationFrame = requestAnimationFrame(renderFrame);
+      }
     };
 
-    const delay = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+    setRecording(true);
     try {
-      setIndex(0);
-      await delay(250);
+      // Let React update the current marker and let MapLibre paint the first frame.
+      map.triggerRepaint();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await new Promise((resolve) => {
+        const onRender = () => {
+          window.clearTimeout(renderTimeout);
+          map.off('render', onRender);
+          resolve();
+        };
+        const renderTimeout = window.setTimeout(onRender, 750);
+        map.once('render', onRender);
+        map.triggerRepaint();
+      });
+      await delay(200);
       renderFrame();
       recorder.start(250);
+
+      // Match the replay timer exactly: one position every 500 / selected-speed ms.
       for (let positionIndex = 0; positionIndex < positions.length; positionIndex += 1) {
+        if (stopRequested || cancelRequested) break;
         setIndex(positionIndex);
-        // Each recorded position is held long enough for the map marker to render.
-        await delay(120);
+        map.triggerRepaint();
+        await delay(500 / playbackSpeed);
       }
-      await delay(350);
-      cancelAnimationFrame(animationFrame);
-      recorder.stop();
+
+      await delay(150);
+      if (recorder.state !== 'inactive') recorder.stop();
       const blob = await completed;
-      if (!blob.size) throw new Error('ویدئوی خروجی خالی است.');
+      if (cancelRequested) {
+        return;
+      }
+      if (!blob.size) {
+        throw new Error('ویدئوی خروجی خالی است.');
+      }
       const safeName = (deviceName || `device-${selectedDeviceId}`).replace(/[^a-z0-9._-]+/gi, '_');
-      saveAs(blob, `${safeName}-replay-480p.mp4`);
-      setIndex(positions.length - 1);
+      saveAs(blob, `${safeName}-replay-${playbackSpeed}x-480p.mp4`);
+      if (!stopRequested) {
+        setIndex(positions.length - 1);
+      }
     } catch (error) {
       setExportError(error?.message || 'ساخت فایل MP4 ناموفق بود.');
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
     } finally {
       cancelAnimationFrame(animationFrame);
-      if (recorder.state !== 'inactive') recorder.stop();
+      wakePlayback?.();
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
       stream.getTracks().forEach((track) => track.stop());
+      recordingControlRef.current = {};
       setRecording(false);
     }
-  }, [mapReady, positions, selectedDeviceId, deviceName]);
+  }, [mapReady, positions, selectedDeviceId, deviceName, speed]);
 
   const handleDownload = () => {
     const query = new URLSearchParams({
@@ -324,13 +414,13 @@ const ReplayPage = () => {
         )}
       </MapView>
       {exportError && <Alert severity="error" onClose={() => setExportError('')} sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16, maxWidth: 420 }}>{exportError}</Alert>}
-      {recording && <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>در حال تهیه ویدئوی MP4 با وضوح 480p…</Alert>}
+      {recording && <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>در حال تهیه ویدئوی MP4 با وضوح 480p و سرعت {speed}x…</Alert>}
       <MapScale />
       <MapCamera positions={positions} />
       <div className={classes.sidebar}>
         <Paper elevation={3} square>
           <Toolbar>
-            <IconButton edge="start" sx={{ mr: 2 }} onClick={() => navigate(-1)}>
+            <IconButton edge="start" sx={{ mr: 2 }} onClick={() => navigate(-1)} disabled={recording}>
               <BackIcon />
             </IconButton>
             <Typography variant="h6" className={classes.title}>
@@ -341,10 +431,21 @@ const ReplayPage = () => {
                 <IconButton onClick={handleDownload} disabled={recording} title="دریافت KML">
                   <DownloadIcon />
                 </IconButton>
-                <IconButton onClick={handleExportMp4} disabled={recording || !mapReady} title="دریافت ویدئوی MP4 با کیفیت 480p">
-                  <VideoFileIcon />
-                </IconButton>
-                <IconButton edge="end" onClick={() => setFilterOpen((open) => !open)}>
+                {recording ? (
+                  <>
+                    <IconButton onClick={handleStopRecording} title="توقف ضبط و ذخیره ویدئوی فعلی">
+                      <StopCircleIcon color="primary" />
+                    </IconButton>
+                    <IconButton onClick={handleCancelRecording} title="لغو ضبط و حذف فایل خروجی">
+                      <CancelIcon color="error" />
+                    </IconButton>
+                  </>
+                ) : (
+                  <IconButton onClick={handleExportMp4} disabled={!mapReady} title="دریافت ویدئوی MP4 با کیفیت 480p">
+                    <VideoFileIcon />
+                  </IconButton>
+                )}
+                <IconButton edge="end" onClick={() => setFilterOpen((open) => !open)} disabled={recording}>
                   <TuneIcon />
                 </IconButton>
               </>
@@ -371,6 +472,7 @@ const ReplayPage = () => {
                 step={null}
                 marks={positions.map((_, index) => ({ value: index }))}
                 value={index}
+                disabled={recording}
                 onChange={(_, index) => setIndex(index)}
               />
               {/*
@@ -390,25 +492,26 @@ const ReplayPage = () => {
                 marks={speedMarks}
                 valueLabelDisplay="auto"
                 value={speed}
+                disabled={recording}
                 onChange={(_, value) => setSpeed(value)}
               />
               <div className={classes.controls}>
                 <Typography variant="caption">{`${index + 1}/${positions.length}`}</Typography>
                 <IconButton
                   onClick={() => setIndex((index) => index - 1)}
-                  disabled={playing || index <= 0}
+                  disabled={recording || playing || index <= 0}
                 >
                   <FastRewindIcon />
                 </IconButton>
                 <IconButton
                   onClick={() => setPlaying(!playing)}
-                  disabled={index >= positions.length - 1}
+                  disabled={recording || index >= positions.length - 1}
                 >
                   {playing ? <PauseIcon /> : <PlayArrowIcon />}
                 </IconButton>
                 <IconButton
                   onClick={() => setIndex((index) => index + 1)}
-                  disabled={playing || index >= positions.length - 1}
+                  disabled={recording || playing || index >= positions.length - 1}
                 >
                   <FastForwardIcon />
                 </IconButton>

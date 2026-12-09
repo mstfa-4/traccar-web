@@ -20,6 +20,7 @@ import PageLayout from '../common/components/PageLayout';
 import BaseFab from '../common/components/BaseFab';
 import ReportsMenu from './components/ReportsMenu';
 import ReportFilter from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { useCatch, useCatchCallback } from '../reactHelper';
 import { formatTime } from '../common/util/formatter';
 import exportExcel from '../common/util/exportExcel';
@@ -104,10 +105,9 @@ const LogsPage = () => {
       <div style={{ padding: 8 }}>
         <ReportFilter
           onShow={onShow}
-          onExport={onExport}
           deviceType="single"
           loading={false}
-          formats={['xlsx']}
+          trailingAction={<ReportExportButton onClick={onExport} disabled={!filteredItems.length} />}
         />
       </div>
       <Table>

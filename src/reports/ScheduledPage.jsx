@@ -4,16 +4,15 @@ import { useTheme } from '@mui/material/styles';
 import { Table, TableRow, TableCell, TableHead, TableBody, IconButton, Button } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import DeleteIcon from '@mui/icons-material/Delete';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { useAsyncTask, useCatch } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
+import ReportExportButton from './components/ReportExportButton';
 import TableShimmer from '../common/components/TableShimmer';
 import RemoveDialog from '../common/components/RemoveDialog';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
-import { useUiPermission } from '../common/util/uiPermissions';
 import {
   useTablePagination,
   RowNumberHeaderCell,
@@ -32,7 +31,6 @@ const ScheduledPage = () => {
   const { classes } = useStyles();
   const t = useTranslation();
   const theme = useTheme();
-  const canExport = useUiPermission('report.export', 'actions');
 
   const calendars = useSelector((state) => state.calendars.items);
 
@@ -89,16 +87,18 @@ const ScheduledPage = () => {
 
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'reportScheduled']}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, padding: 8 }}>
         <Button
-          variant="contained"
+          variant="outlined"
+          color="secondary"
           size="small"
-          startIcon={<FileDownloadIcon />}
-          onClick={onExport}
-          disabled={!canExport || !items.length || loading}
+          onClick={reload}
+          disabled={loading}
+          sx={{ minHeight: 40, whiteSpace: 'nowrap' }}
         >
-          {t('reportExport')} (Excel)
+          {t('reportShow')}
         </Button>
+        <ReportExportButton onClick={onExport} disabled={!items.length || loading} />
       </div>
       <Table>
         <TableHead>

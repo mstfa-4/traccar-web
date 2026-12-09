@@ -7,6 +7,7 @@ import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
 import { formatAddress, formatTime } from '../common/util/formatter';
 import ReportFilter, { updateReportParams } from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { prefixString, unprefixString } from '../common/util/stringUtils';
 import { useTranslation, useTranslationKeys } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
@@ -260,11 +261,10 @@ const EventReportPage = () => {
           <div className={classes.header}>
             <ReportFilter
               onShow={onShow}
-              onExport={onExport}
               onSchedule={onSchedule}
               deviceType="multiple"
               loading={loading}
-              formats={['xlsx']}
+              trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
             >
               <div className={classes.filterItem}>
                 <SelectField

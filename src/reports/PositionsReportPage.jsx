@@ -5,6 +5,7 @@ import { useTheme } from '@mui/material/styles';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import ReportFilter, { updateReportParams } from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
@@ -119,32 +120,23 @@ const PositionsReportPage = () => {
     [geofenceId, positionAttributes],
   );
 
-  const onExport = useCatch(async ({ deviceIds, from, to, format }) => {
-    if (format === 'xlsx') {
-      const rows = items.map((item, index) => {
-        const row = {
-          [t('sharedRowNumber')]: index + 1,
-          [t('sharedDevice')]: devices[item.deviceId]?.name || item.deviceId,
-        };
-        columns.forEach((key) => {
-          const value = item[key] ?? item.attributes?.[key];
-          row[positionAttributes[key]?.name || key] =
-            value == null ? '' : /time/i.test(key) && value ? formatTime(value, 'seconds') : value;
-        });
-        return row;
+  const onExport = useCatch(async () => {
+    const rows = items.map((item, index) => {
+      const row = {
+        [t('sharedRowNumber')]: index + 1,
+        [t('sharedDevice')]: devices[item.deviceId]?.name || item.deviceId,
+      };
+      columns.forEach((key) => {
+        const value = item[key] ?? item.attributes?.[key];
+        row[positionAttributes[key]?.name || key] =
+          value == null ? '' : /time/i.test(key) && value ? formatTime(value, 'seconds') : value;
       });
-      if (rows.length) {
-        const title = t('reportPositions');
-        await exportExcel(title, 'route.xlsx', new Map([[title, rows]]), theme);
-      }
-      return;
+      return row;
+    });
+    if (rows.length) {
+      const title = t('reportPositions');
+      await exportExcel(title, 'route.xlsx', new Map([[title, rows]]), theme);
     }
-    const query = new URLSearchParams({ from, to, reportType: 'route' });
-    if (geofenceId) {
-      query.append('geofenceId', geofenceId);
-    }
-    deviceIds.forEach((deviceId) => query.append('deviceId', deviceId));
-    window.location.assign(`api/positions/${format}?${query.toString()}`);
   });
 
   const onSchedule = useCatch(async (deviceIds, groupIds, report) => {
@@ -182,11 +174,10 @@ const PositionsReportPage = () => {
           <div className={classes.header}>
             <ReportFilter
               onShow={onShow}
-              onExport={onExport}
               onSchedule={onSchedule}
               deviceType="single"
               loading={loading}
-              formats={['xlsx', 'csv', 'gpx', 'kml', 'kmz']}
+              trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
             >
               <div className={classes.filterItem}>
                 <SelectField

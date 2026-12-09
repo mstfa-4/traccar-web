@@ -5,6 +5,7 @@ import { IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@m
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import ReportFilter from './components/ReportFilter';
+import ReportExportButton from './components/ReportExportButton';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
@@ -187,10 +188,9 @@ const CombinedReportPage = () => {
           <div className={classes.header}>
             <ReportFilter
               onShow={onShow}
-              onExport={onExport}
               deviceType="multiple"
               loading={loading}
-              formats={['xlsx']}
+              trailingAction={<ReportExportButton onClick={onExport} disabled={!allEvents.length || loading} />}
             />
           </div>
           <Table>

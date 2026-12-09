@@ -68,13 +68,13 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
    */
   attributesGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
-    gap: theme.spacing(1, 1.5),
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(135px, 100%), 1fr))',
+    gap: theme.spacing(0.5, 0.75),
   },
   attributeItem: {
     display: 'flex',
     flexDirection: 'column',
-    gap: theme.spacing(0.25),
+    gap: theme.spacing(0.125),
     minWidth: 0,
     overflow: 'hidden',
     paddingBlock: theme.spacing(0.25),
@@ -85,8 +85,8 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     justifyContent: 'center',
   },
   icon: {
-    width: '25px',
-    height: '25px',
+    width: '20px',
+    height: '20px',
     filter: 'brightness(0) invert(1)',
   },
   actions: {
@@ -112,22 +112,23 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     zIndex: theme.zIndex.modal + 1,
     bottom: 'auto',
     pointerEvents: 'none',
-    transform: 'translate(-50%, calc(-100% - 11px))',
+    // The arrow overlaps the card edge by one pixel so no visual gap remains.
+    transform: 'translate(-50%, calc(-100% - 10px))',
     '&::after': {
       content: '""',
       position: 'absolute',
       bottom: -11,
-      left: 'calc(50% + var(--status-arrow-offset, 0px) - 10px)',
+      left: 'calc(50% + var(--status-arrow-offset, 0px) - 9px)',
       width: 0,
       height: 0,
-      borderLeft: '10px solid transparent',
-      borderRight: '10px solid transparent',
+      borderLeft: '9px solid transparent',
+      borderRight: '9px solid transparent',
       borderTop: `11px solid ${theme.palette.background.paper}`,
       filter: 'drop-shadow(0 2px 1px rgba(0,0,0,.12))',
     },
   },
   anchoredBelow: {
-    transform: 'translate(-50%, 11px)',
+    transform: 'translate(-50%, 10px)',
     '&::after': {
       top: -11,
       bottom: 'auto',
@@ -136,16 +137,17 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     },
   },
   anchoredCard: {
-    width: 'min(340px, calc(100vw - 20px))',
-    maxHeight: 'min(360px, calc(100dvh - 24px))',
+    width: 'min(300px, calc(100vw - 20px))',
+    maxHeight: 'min(320px, calc(100dvh - 24px))',
     overflow: 'auto',
-    '& .MuiCardHeader-root': { padding: theme.spacing(0.5, 0.75) },
-    '& .MuiCardContent-root': { padding: theme.spacing(0.75), '&:last-child': { paddingBottom: theme.spacing(0.75) } },
-    '& .MuiCardActions-root': { padding: theme.spacing(0.25, 0.5), minHeight: 34 },
-    '& .MuiCardActions-root .MuiIconButton-root': { padding: theme.spacing(0.5) },
-    '& .MuiTypography-body2': { fontSize: '0.78rem', lineHeight: 1.35 },
-    '& .MuiTypography-caption': { fontSize: '0.68rem', lineHeight: 1.25 },
-    '& .MuiCardMedia-root': { height: 84 },
+    '& .MuiCardHeader-root': { padding: theme.spacing(0.25, 0.5) },
+    '& .MuiCardContent-root': { padding: theme.spacing(0.5), '&:last-child': { paddingBottom: theme.spacing(0.5) } },
+    '& .MuiCardActions-root': { padding: theme.spacing(0.125, 0.375), minHeight: 30 },
+    '& .MuiCardActions-root .MuiIconButton-root': { padding: theme.spacing(0.25) },
+    '& .MuiCardActions-root .MuiSvgIcon-root': { fontSize: 19 },
+    '& .MuiTypography-body2': { fontSize: '0.72rem', lineHeight: 1.3 },
+    '& .MuiTypography-caption': { fontSize: '0.64rem', lineHeight: 1.2 },
+    '& .MuiCardMedia-root': { height: 64 },
   },
 }));
 
@@ -233,14 +235,14 @@ const StatusCard = ({
       const markerX = bounds.left + projected.x;
       const markerY = bounds.top + projected.y;
       const cardRect = cardRef.current?.getBoundingClientRect();
-      const cardWidth = cardRect?.width || Math.min(340, window.innerWidth - 20);
+      const cardWidth = cardRect?.width || Math.min(300, window.innerWidth - 20);
       const cardHeight = cardRect?.height || 190;
       const halfWidth = cardWidth / 2;
       const centerX = Math.max(
         halfWidth + 12,
         Math.min(window.innerWidth - halfWidth - 12, markerX),
       );
-      const below = markerY - cardHeight - 11 < 12;
+      const below = markerY - cardHeight - 10 < 12;
 
       setMarkerAnchor({
         left: centerX,
