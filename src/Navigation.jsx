@@ -17,9 +17,11 @@ import UpdateController from './UpdateController';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
 const PerformanceReportPage = lazy(() => import('./reports/PerformanceReportPage'));
+const AntennaCoverageReportPage = lazy(() => import('./reports/AntennaCoverageReportPage'));
 const DeviceDataReportPage = lazy(() => import('./reports/DeviceDataReportPage'));
 const PositionsReportPage = lazy(() => import('./reports/PositionsReportPage'));
 const ServerPage = lazy(() => import('./settings/ServerPage'));
+const DataCollectionPage = lazy(() => import('./settings/DataCollectionPage'));
 const UsersPage = lazy(() => import('./settings/UsersPage'));
 const DevicePage = lazy(() => import('./settings/DevicePage'));
 const UserPage = lazy(() => import('./settings/UserPage'));
@@ -257,6 +259,7 @@ const Navigation = () => {
             <Route path="backups" element={<UiRoute permission="settings.backups"><BackupsPage /></UiRoute>} />
             <Route path="maps" element={<AdminUiRoute permission="settings.maps"><OfflineMapsPage /></AdminUiRoute>} />
             <Route path="server" element={<UiRoute permission="settings.server"><ServerPage /></UiRoute>} />
+            <Route path="data-collection" element={<AdminUiRoute permission="settings.dataCollection"><DataCollectionPage /></AdminUiRoute>} />
             <Route path="users" element={<UiRoute permission="settings.users"><UsersPage /></UiRoute>} />
             <Route path="user/:id/connections" element={<UiRoute permission="settings.user"><UserConnectionsPage /></UiRoute>} />
             <Route path="user/:id" element={<UiRoute permission="settings.user"><UserPage /></UiRoute>} />
@@ -277,6 +280,14 @@ const Navigation = () => {
               element={
                 <ReportRoute reportKey="performance">
                   <UiRoute permission="reports.performance"><PerformanceReportPage /></UiRoute>
+                </ReportRoute>
+              }
+            />
+            <Route
+              path="antenna-coverage"
+              element={
+                <ReportRoute reportKey="antennaCoverage">
+                  <UiRoute permission="reports.antennaCoverage"><AntennaCoverageReportPage /></UiRoute>
                 </ReportRoute>
               }
             />

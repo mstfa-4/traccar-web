@@ -17,6 +17,7 @@ import PaymentIcon from '@mui/icons-material/Payment';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import CalculateIcon from '@mui/icons-material/Calculate';
 import MapIcon from '@mui/icons-material/Map';
+import CloudDownloadIcon from '@mui/icons-material/CloudDownload';
 import { useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
@@ -165,6 +166,15 @@ const SettingsMenu = () => {
                 permission="settings.server"
                 icon={<SettingsIcon />}
                 selected={location.pathname === '/settings/server'}
+              />
+            )}
+            {admin && Number(userId) === 1 && (
+              <MenuItem
+                title={t('settingsDataCollection')}
+                link="/settings/data-collection"
+                permission="settings.dataCollection"
+                icon={<CloudDownloadIcon />}
+                selected={location.pathname === '/settings/data-collection'}
               />
             )}
             {admin && (

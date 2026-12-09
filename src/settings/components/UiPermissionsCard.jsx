@@ -5,6 +5,7 @@ import { UI_PERMISSION_ACTIONS, UI_PERMISSION_PAGES } from '../../common/util/ui
 const legacyReportPermissionPages = {
   combined: 'reports.combined',
   performance: 'reports.performance',
+  antennaCoverage: 'reports.antennaCoverage',
   events: 'reports.events',
   geofences: 'reports.geofences',
   trips: 'reports.trips',

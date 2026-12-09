@@ -11,6 +11,7 @@ import { hasUiPermission } from './uiPermissions';
 export const REPORT_TYPES = [
   { key: 'combined', title: 'reportCombined', path: '/reports/combined', permission: 'reports.combined' },
   { key: 'performance', title: 'reportPerformance', path: '/reports/performance', permission: 'reports.performance' },
+  { key: 'antennaCoverage', title: 'reportAntennaCoverage', path: '/reports/antenna-coverage', permission: 'reports.antennaCoverage' },
   { key: 'events', title: 'reportEvents', path: '/reports/events', permission: 'reports.events' },
   { key: 'geofences', title: 'sharedGeofences', path: '/reports/geofences', permission: 'reports.geofences' },
   { key: 'trips', title: 'reportTrips', path: '/reports/trips', permission: 'reports.trips' },

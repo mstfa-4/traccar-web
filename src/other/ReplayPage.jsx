@@ -1,5 +1,20 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Alert, IconButton, Paper, Slider, Toolbar, Typography } from '@mui/material';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  IconButton,
+  Paper,
+  Radio,
+  RadioGroup,
+  Slider,
+  Toolbar,
+  Typography,
+} from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import TuneIcon from '@mui/icons-material/Tune';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -98,6 +113,12 @@ const useStyles = makeStyles()((theme) => ({
 // نشانگرهای اسلایدر سرعت پخش: مقادیر ۱ تا ۱۰۰ (هر عدد یک نشان)
 const speedMarks = Array.from({ length: 100 }, (_, i) => ({ value: i + 1 }));
 
+const VIDEO_QUALITIES = {
+  '480p': { width: 854, height: 480, bitrate: 2_500_000 },
+  '720p': { width: 1280, height: 720, bitrate: 5_000_000 },
+  '1080p': { width: 1920, height: 1080, bitrate: 8_000_000 },
+};
+
 const ReplayPage = () => {
   const t = useTranslation();
   const { classes } = useStyles();
@@ -126,6 +147,9 @@ const ReplayPage = () => {
   const [loading, setLoading] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [recordingQuality, setRecordingQuality] = useState('480p');
+  const [qualityDialogOpen, setQualityDialogOpen] = useState(false);
+  const [exportQuality, setExportQuality] = useState('480p');
   const [exportError, setExportError] = useState('');
 
   const loaded = Boolean(from && to && !loading && positions.length);
@@ -206,7 +230,7 @@ const ReplayPage = () => {
 
   const handleCancelRecording = () => recordingControlRef.current.cancel?.();
 
-  const handleExportMp4 = useCatchCallback(async () => {
+  const handleExportMp4 = useCatchCallback(async (quality) => {
     setExportError('');
     if (!mapReady || !positions.length || !selectedDeviceId) {
       setExportError('ابتدا مسیر بازپخش را بارگذاری کنید.');
@@ -227,6 +251,8 @@ const ReplayPage = () => {
       return;
     }
 
+    const selectedQuality = VIDEO_QUALITIES[quality] ? quality : '480p';
+    const qualitySettings = VIDEO_QUALITIES[selectedQuality];
     const source = map.getCanvas();
     if (!source || !source.width || !source.height) {
       setExportError('بوم نقشه هنوز آماده ضبط نیست؛ چند لحظه بعد دوباره تلاش کنید.');
@@ -238,8 +264,8 @@ const ReplayPage = () => {
     setIndex(0);
 
     const canvas = document.createElement('canvas');
-    canvas.width = 854;
-    canvas.height = 480;
+    canvas.width = qualitySettings.width;
+    canvas.height = qualitySettings.height;
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) {
       setExportError('ساخت تصویر خروجی ویدئو ناموفق بود.');
@@ -256,7 +282,7 @@ const ReplayPage = () => {
     try {
       recorder = new MediaRecorder(stream, {
         mimeType,
-        videoBitsPerSecond: 2_500_000,
+        videoBitsPerSecond: qualitySettings.bitrate,
       });
     } catch (error) {
       stream.getTracks().forEach((track) => track.stop());
@@ -329,6 +355,7 @@ const ReplayPage = () => {
       }
     };
 
+    setRecordingQuality(selectedQuality);
     setRecording(true);
     try {
       // Let React update the current marker and let MapLibre paint the first frame.
@@ -366,7 +393,7 @@ const ReplayPage = () => {
         throw new Error('ویدئوی خروجی خالی است.');
       }
       const safeName = (deviceName || `device-${selectedDeviceId}`).replace(/[^a-z0-9._-]+/gi, '_');
-      saveAs(blob, `${safeName}-replay-${playbackSpeed}x-480p.mp4`);
+      saveAs(blob, `${safeName}-replay-${playbackSpeed}x-${selectedQuality}.mp4`);
       if (!stopRequested) {
         setIndex(positions.length - 1);
       }
@@ -414,7 +441,35 @@ const ReplayPage = () => {
         )}
       </MapView>
       {exportError && <Alert severity="error" onClose={() => setExportError('')} sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16, maxWidth: 420 }}>{exportError}</Alert>}
-      {recording && <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>در حال تهیه ویدئوی MP4 با وضوح 480p و سرعت {speed}x…</Alert>}
+      {recording && <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>در حال تهیه ویدئوی MP4 با وضوح {recordingQuality} و سرعت {speed}x…</Alert>}
+      <Dialog open={qualityDialogOpen} onClose={() => setQualityDialogOpen(false)}>
+        <DialogTitle>انتخاب کیفیت ویدئوی MP4</DialogTitle>
+        <DialogContent>
+          <RadioGroup value={exportQuality} onChange={(event) => setExportQuality(event.target.value)}>
+            {Object.keys(VIDEO_QUALITIES).map((quality) => (
+              <FormControlLabel
+                key={quality}
+                value={quality}
+                control={<Radio />}
+                label={quality}
+              />
+            ))}
+          </RadioGroup>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setQualityDialogOpen(false)}>انصراف</Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              setQualityDialogOpen(false);
+              handleExportMp4(exportQuality);
+            }}
+            disabled={!mapReady || !positions.length}
+          >
+            شروع ضبط
+          </Button>
+        </DialogActions>
+      </Dialog>
       <MapScale />
       <MapCamera positions={positions} />
       <div className={classes.sidebar}>
@@ -441,7 +496,7 @@ const ReplayPage = () => {
                     </IconButton>
                   </>
                 ) : (
-                  <IconButton onClick={handleExportMp4} disabled={!mapReady} title="دریافت ویدئوی MP4 با کیفیت 480p">
+                  <IconButton onClick={() => setQualityDialogOpen(true)} disabled={!mapReady} title="دریافت ویدئوی MP4 با انتخاب کیفیت">
                     <VideoFileIcon />
                   </IconButton>
                 )}

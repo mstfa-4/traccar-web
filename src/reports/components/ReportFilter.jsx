@@ -55,7 +55,17 @@ export const updateReportParams = (searchParams, setSearchParams, key, values) =
   setSearchParams(newParams, { replace: true });
 };
 
-const ReportFilter = ({ children, trailingAction, onShow, onExport, onSchedule, deviceType, loading, formats }) => {
+const ReportFilter = ({
+  children,
+  trailingAction,
+  onShow,
+  onExport,
+  onSchedule,
+  deviceType,
+  loading,
+  formats,
+  allowEmptySelection = false,
+}) => {
   const { classes } = useReportStyles();
   const t = useTranslation();
   const dispatch = useDispatch();
@@ -109,7 +119,7 @@ const ReportFilter = ({ children, trailingAction, onShow, onExport, onSchedule, 
     if (deviceType === 'single' && !deviceIds.length) {
       return true;
     }
-    if (deviceType === 'multiple' && !deviceIds.length && !groupIds.length) {
+    if (deviceType === 'multiple' && !allowEmptySelection && !deviceIds.length && !groupIds.length) {
       return true;
     }
     if (selectedOption === 'schedule' && (!description || !calendarId)) {

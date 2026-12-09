@@ -8,6 +8,7 @@ import PlaceIcon from '@mui/icons-material/Place';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import SpeedIcon from '@mui/icons-material/Speed';
+import SignalCellularAltIcon from '@mui/icons-material/SignalCellularAlt';
 import StorageIcon from '@mui/icons-material/Storage';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import RouteIcon from '@mui/icons-material/Route';
@@ -29,6 +30,7 @@ const ReportsMenu = () => {
 
   const combinedDisabled = useReportDisabled('combined');
   const performanceDisabled = useReportDisabled('performance');
+  const antennaCoverageDisabled = useReportDisabled('antennaCoverage');
   const eventsDisabled = useReportDisabled('events');
   const geofencesDisabled = useReportDisabled('geofences');
   const tripsDisabled = useReportDisabled('trips');
@@ -82,6 +84,15 @@ const ReportsMenu = () => {
             permission="reports.performance"
             icon={<SpeedIcon />}
             selected={location.pathname === '/reports/performance'}
+          />
+        )}
+        {!antennaCoverageDisabled && (
+          <MenuItem
+            title={t('reportAntennaCoverage')}
+            link={buildLink('/reports/antenna-coverage')}
+            permission="reports.antennaCoverage"
+            icon={<SignalCellularAltIcon />}
+            selected={location.pathname === '/reports/antenna-coverage'}
           />
         )}
         {!performanceDisabled && (
