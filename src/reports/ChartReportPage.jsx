@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
-import { useCallback, useState } from 'react';
-import { FormControl, InputLabel, Select, MenuItem, useTheme } from '@mui/material';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, Button, FormControl, InputLabel, Select, MenuItem, useTheme } from '@mui/material';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import {
   Brush,
   CartesianGrid,
@@ -26,17 +27,22 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import usePositionAttributes from '../common/attributes/usePositionAttributes';
-import { useCatchCallback } from '../reactHelper';
+import { useCatchCallback, useCatch } from '../reactHelper';
 import useAttributeUnits from '../common/util/useAttributeUnits';
 import { formatAttributeNumber } from '../common/util/attributeUnits';
 import { speedToKnots } from '../common/util/converter';
 import useReportStyles from './common/useReportStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import exportExcel from '../common/util/exportExcel';
+import exportPdf from '../common/util/exportPdf';
+import { useUiPermission } from '../common/util/uiPermissions';
 
 const ChartReportPage = () => {
   const { classes, cx } = useReportStyles();
   const theme = useTheme();
   const t = useTranslation();
+  const canExport = useUiPermission('report.export', 'actions');
+  const chartRef = useRef(null);
 
   const positionAttributes = usePositionAttributes(t);
 
@@ -50,6 +56,7 @@ const ChartReportPage = () => {
   const [selectedTypes, setSelectedTypes] = useState(['speed']);
   const [timeType, setTimeType] = useState('fixTime');
   const [brushStartIndex, setBrushStartIndex] = useState(0);
+  const [exportError, setExportError] = useState('');
 
   const selectedChartItem = items.find((item) => item.id === selectedItem?.id);
 
@@ -144,6 +151,32 @@ const ChartReportPage = () => {
     [positionAttributes, units],
   );
 
+  const onExportExcel = useCatch(async () => {
+    const rows = items.map((item, index) => {
+      const row = {
+        [t('sharedRowNumber')]: index + 1,
+        [t('reportTimeType')]: formatTime(item[timeType], 'seconds'),
+      };
+      selectedTypes.forEach((type) => {
+        row[positionAttributes[type]?.name || type] = item[type] ?? '';
+      });
+      return row;
+    });
+    if (!rows.length) return;
+    const title = t('reportChart');
+    await exportExcel(title, 'chart.xlsx', new Map([[title, rows]]), theme);
+  });
+
+  const onExportPdf = async () => {
+    setExportError('');
+    try {
+      const svg = chartRef.current?.querySelector('svg.recharts-surface, svg');
+      await exportPdf(svg, 'chart.pdf');
+    } catch (error) {
+      setExportError(error?.message || 'خطا در ساخت فایل PDF نمودار');
+    }
+  };
+
   const colorPalette = [
     theme.palette.primary.main,
     theme.palette.secondary.main,
@@ -175,10 +208,33 @@ const ChartReportPage = () => {
         <div className={cx(classes.container, classes.containerMain)}>
           <ReportFilter
             onShow={onShow}
-            onExport={() => {}}
             deviceType="single"
             loading={loading}
             formats={[]}
+            trailingAction={(
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<FileDownloadIcon />}
+                  onClick={onExportExcel}
+                  disabled={!items.length || loading || !canExport}
+                  sx={{ whiteSpace: 'nowrap' }}
+                >
+                  {t('reportExport')} (Excel)
+                </Button>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<FileDownloadIcon />}
+                  onClick={onExportPdf}
+                  disabled={!items.length || loading || !canExport}
+                  sx={{ whiteSpace: 'nowrap' }}
+                >
+                  {t('reportExport')} (PDF)
+                </Button>
+              </div>
+            )}
           >
             <div className={classes.filterItem}>
               <FormControl fullWidth>
@@ -214,8 +270,9 @@ const ChartReportPage = () => {
               </FormControl>
             </div>
           </ReportFilter>
+          {exportError && <Alert severity="error">{exportError}</Alert>}
           {items.length > 0 && (
-            <div className={classes.chart}>
+            <div className={classes.chart} ref={chartRef}>
               <ResponsiveContainer>
                 <LineChart
                   data={items}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, IconButton } from '@mui/material';
 import ReplayIcon from '@mui/icons-material/Replay';
 import { useDispatch, useSelector } from 'react-redux';
@@ -9,8 +9,25 @@ import Loader from './common/components/Loader';
 const ServerProvider = ({ children }) => {
   const dispatch = useDispatch();
 
-  const initialized = useSelector((state) => !!state.session.server);
+  const server = useSelector((state) => state.session.server);
+  const initialized = !!server;
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!server) return;
+    const selectedFavicon = server.attributes?.['ui.favicon'];
+    const link = document.querySelector('link[rel~="icon"]') || document.createElement('link');
+    link.rel = 'icon';
+    if (selectedFavicon) {
+      const extension = selectedFavicon.toLowerCase().split('.').pop();
+      link.type = extension === 'ico' ? 'image/x-icon' : 'image/png';
+      link.href = `/override/${encodeURIComponent(selectedFavicon)}?v=${Date.now()}`;
+    } else {
+      link.type = 'image/x-icon';
+      link.href = `/favicon.ico?v=${Date.now()}`;
+    }
+    if (!link.parentNode) document.head.appendChild(link);
+  }, [server]);
 
   useAsyncTask(
     async ({ signal }) => {

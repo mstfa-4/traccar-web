@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTheme } from '@mui/material/styles';
 import {
   Table,
   TableRow,
@@ -14,10 +15,11 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import ReportFilter from './components/ReportFilter';
-import { useCatchCallback } from '../reactHelper';
+import { useCatch, useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import exportExcel from '../common/util/exportExcel';
 import {
   useTablePagination,
   RowNumberHeaderCell,
@@ -64,6 +66,7 @@ export const StatisticsTypeSelect = () => {
 const StatisticsPage = () => {
   const { classes } = useReportStyles();
   const t = useTranslation();
+  const theme = useTheme();
 
   /*
    * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
@@ -86,10 +89,29 @@ const StatisticsPage = () => {
     }
   }, []);
 
+  const onExport = useCatch(async () => {
+    const rows = items.map((item, index) => {
+      const row = { [t('sharedRowNumber')]: index + 1 };
+      columns.forEach((key) => {
+        row[t(columnsMap.get(key))] = key === 'captureTime' ? formatTime(item[key], 'date') : item[key];
+      });
+      return row;
+    });
+    if (!rows.length) return;
+    const title = t('statisticsTitle');
+    await exportExcel(title, 'statistics.xlsx', new Map([[title, rows]]), theme);
+  });
+
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'statisticsTitle']}>
       <div className={classes.header}>
-        <ReportFilter onShow={onShow} deviceType="none" loading={loading}>
+        <ReportFilter
+          onShow={onShow}
+          onExport={onExport}
+          deviceType="none"
+          loading={loading}
+          formats={['xlsx']}
+        >
           <StatisticsTypeSelect />
         </ReportFilter>
       </div>

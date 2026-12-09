@@ -1,15 +1,16 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { IconButton, Paper, Slider, Toolbar, Typography } from '@mui/material';
+import { Alert, IconButton, Paper, Slider, Toolbar, Typography } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import TuneIcon from '@mui/icons-material/Tune';
 import DownloadIcon from '@mui/icons-material/Download';
+import VideoFileIcon from '@mui/icons-material/VideoFile';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
 import FastForwardIcon from '@mui/icons-material/FastForward';
 import FastRewindIcon from '@mui/icons-material/FastRewind';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import MapView from '../map/core/MapView';
+import MapView, { map, useMapReady } from '../map/core/MapView';
 import MapRoutePath from '../map/MapRoutePath';
 import MapRoutePoints from '../map/MapRoutePoints';
 import MapPositionMarkers from '../map/MapPositionMarkers';
@@ -17,6 +18,7 @@ import { formatTime } from '../common/util/formatter';
 import ReportFilter from '../reports/components/ReportFilter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useCatchCallback } from '../reactHelper';
+import { saveAs } from 'file-saver';
 import MapCamera from '../map/MapCamera';
 import MapGeofence from '../map/MapGeofence';
 import StatusCard from '../common/components/StatusCard';
@@ -99,6 +101,7 @@ const ReplayPage = () => {
   const { classes } = useStyles();
   const navigate = useNavigate();
   const timerRef = useRef();
+  const mapReady = useMapReady();
 
   const [searchParams] = useSearchParams();
 
@@ -119,6 +122,8 @@ const ReplayPage = () => {
   const [speed, setSpeed] = useState(1);
   const [loading, setLoading] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [exportError, setExportError] = useState('');
 
   const loaded = Boolean(from && to && !loading && positions.length);
 
@@ -194,6 +199,104 @@ const ReplayPage = () => {
     [t],
   );
 
+  const handleExportMp4 = useCatchCallback(async () => {
+    setExportError('');
+    if (!mapReady || !positions.length || !selectedDeviceId) {
+      setExportError('ابتدا مسیر بازپخش را بارگذاری کنید.');
+      return;
+    }
+
+    if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) {
+      setExportError('مرورگر فعلی API ضبط ویدئو را پشتیبانی نمی‌کند.');
+      return;
+    }
+    const mimeType = [
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4',
+    ].find((type) => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) {
+      setExportError('مرورگر فعلی ضبط MP4 را پشتیبانی نمی‌کند؛ برای خروجی MP4 از مرورگری با پشتیبانی MediaRecorder و کدک H.264 استفاده کنید.');
+      return;
+    }
+
+    const source = map.getCanvas();
+    if (!source?.captureStream) {
+      setExportError('امکان ضبط نقشه در این مرورگر وجود ندارد.');
+      return;
+    }
+
+    setPlaying(false);
+    const canvas = document.createElement('canvas');
+    canvas.width = 854;
+    canvas.height = 480;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      setExportError('ساخت تصویر خروجی ویدئو ناموفق بود.');
+      return;
+    }
+
+    const stream = canvas.captureStream(30);
+    const chunks = [];
+    let recorder;
+    try {
+      recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 2_500_000,
+      });
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      setExportError(error?.message || 'مرورگر نتوانست فایل MP4 ایجاد کند.');
+      return;
+    }
+    setRecording(true);
+    let animationFrame;
+    const completed = new Promise((resolve, reject) => {
+      recorder.ondataavailable = (event) => {
+        if (event.data?.size) chunks.push(event.data);
+      };
+      recorder.onerror = (event) => reject(event.error || new Error('Video recording failed'));
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+    });
+
+    const renderFrame = () => {
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      const scale = Math.min(canvas.width / source.width, canvas.height / source.height);
+      const width = source.width * scale;
+      const height = source.height * scale;
+      context.drawImage(source, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      animationFrame = requestAnimationFrame(renderFrame);
+    };
+
+    const delay = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+    try {
+      setIndex(0);
+      await delay(250);
+      renderFrame();
+      recorder.start(250);
+      for (let positionIndex = 0; positionIndex < positions.length; positionIndex += 1) {
+        setIndex(positionIndex);
+        // Each recorded position is held long enough for the map marker to render.
+        await delay(120);
+      }
+      await delay(350);
+      cancelAnimationFrame(animationFrame);
+      recorder.stop();
+      const blob = await completed;
+      if (!blob.size) throw new Error('ویدئوی خروجی خالی است.');
+      const safeName = (deviceName || `device-${selectedDeviceId}`).replace(/[^a-z0-9._-]+/gi, '_');
+      saveAs(blob, `${safeName}-replay-480p.mp4`);
+      setIndex(positions.length - 1);
+    } catch (error) {
+      setExportError(error?.message || 'ساخت فایل MP4 ناموفق بود.');
+    } finally {
+      cancelAnimationFrame(animationFrame);
+      if (recorder.state !== 'inactive') recorder.stop();
+      stream.getTracks().forEach((track) => track.stop());
+      setRecording(false);
+    }
+  }, [mapReady, positions, selectedDeviceId, deviceName]);
+
   const handleDownload = () => {
     const query = new URLSearchParams({
       deviceId: selectedDeviceId,
@@ -220,6 +323,8 @@ const ReplayPage = () => {
           />
         )}
       </MapView>
+      {exportError && <Alert severity="error" onClose={() => setExportError('')} sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16, maxWidth: 420 }}>{exportError}</Alert>}
+      {recording && <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>در حال تهیه ویدئوی MP4 با وضوح 480p…</Alert>}
       <MapScale />
       <MapCamera positions={positions} />
       <div className={classes.sidebar}>
@@ -233,8 +338,11 @@ const ReplayPage = () => {
             </Typography>
             {loaded && (
               <>
-                <IconButton onClick={handleDownload}>
+                <IconButton onClick={handleDownload} disabled={recording} title="دریافت KML">
                   <DownloadIcon />
+                </IconButton>
+                <IconButton onClick={handleExportMp4} disabled={recording || !mapReady} title="دریافت ویدئوی MP4 با کیفیت 480p">
+                  <VideoFileIcon />
                 </IconButton>
                 <IconButton edge="end" onClick={() => setFilterOpen((open) => !open)}>
                   <TuneIcon />

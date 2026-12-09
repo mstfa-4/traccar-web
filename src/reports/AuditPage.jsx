@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { useTheme } from '@mui/material/styles';
 import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
 import { formatTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import ReportFilter from './components/ReportFilter';
-import { useAsyncTask, useCatchCallback } from '../reactHelper';
+import { useAsyncTask, useCatch, useCatchCallback } from '../reactHelper';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import exportExcel from '../common/util/exportExcel';
 import {
   useTablePagination,
   RowNumberHeaderCell,
@@ -29,6 +31,7 @@ const columnsMap = new Map(columnsArray);
 const AuditPage = () => {
   const { classes } = useReportStyles();
   const t = useTranslation();
+  const theme = useTheme();
 
   /*
    * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
@@ -68,10 +71,29 @@ const AuditPage = () => {
     }
   };
 
+  const onExport = useCatch(async () => {
+    const rows = items.map((item, index) => {
+      const row = { [t('sharedRowNumber')]: index + 1 };
+      columns.forEach((key) => {
+        row[t(columnsMap.get(key))] = formatValue(item, key);
+      });
+      return row;
+    });
+    if (!rows.length) return;
+    const title = t('reportAudit');
+    await exportExcel(title, 'audit.xlsx', new Map([[title, rows]]), theme);
+  });
+
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'reportAudit']}>
       <div className={classes.header}>
-        <ReportFilter onShow={onShow} deviceType="none" loading={loading} />
+        <ReportFilter
+          onShow={onShow}
+          onExport={onExport}
+          deviceType="none"
+          loading={loading}
+          formats={['xlsx']}
+        />
       </div>
       <Table>
         <TableHead>

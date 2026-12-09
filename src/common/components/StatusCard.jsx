@@ -112,7 +112,7 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     zIndex: theme.zIndex.modal + 1,
     bottom: 'auto',
     pointerEvents: 'none',
-    transform: 'translate(-50%, calc(-100% - 12px))',
+    transform: 'translate(-50%, calc(-100% - 11px))',
     '&::after': {
       content: '""',
       position: 'absolute',
@@ -127,7 +127,7 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     },
   },
   anchoredBelow: {
-    transform: 'translate(-50%, 12px)',
+    transform: 'translate(-50%, 11px)',
     '&::after': {
       top: -11,
       bottom: 'auto',
@@ -136,8 +136,16 @@ const useStyles = makeStyles()((theme, { desktopPadding }) => ({
     },
   },
   anchoredCard: {
-    maxHeight: 'calc(100dvh - 24px)',
+    width: 'min(340px, calc(100vw - 20px))',
+    maxHeight: 'min(360px, calc(100dvh - 24px))',
     overflow: 'auto',
+    '& .MuiCardHeader-root': { padding: theme.spacing(0.5, 0.75) },
+    '& .MuiCardContent-root': { padding: theme.spacing(0.75), '&:last-child': { paddingBottom: theme.spacing(0.75) } },
+    '& .MuiCardActions-root': { padding: theme.spacing(0.25, 0.5), minHeight: 34 },
+    '& .MuiCardActions-root .MuiIconButton-root': { padding: theme.spacing(0.5) },
+    '& .MuiTypography-body2': { fontSize: '0.78rem', lineHeight: 1.35 },
+    '& .MuiTypography-caption': { fontSize: '0.68rem', lineHeight: 1.25 },
+    '& .MuiCardMedia-root': { height: 84 },
   },
 }));
 
@@ -225,14 +233,14 @@ const StatusCard = ({
       const markerX = bounds.left + projected.x;
       const markerY = bounds.top + projected.y;
       const cardRect = cardRef.current?.getBoundingClientRect();
-      const cardWidth = cardRect?.width || Math.min(380, window.innerWidth - 24);
-      const cardHeight = cardRect?.height || 220;
+      const cardWidth = cardRect?.width || Math.min(340, window.innerWidth - 20);
+      const cardHeight = cardRect?.height || 190;
       const halfWidth = cardWidth / 2;
       const centerX = Math.max(
         halfWidth + 12,
         Math.min(window.innerWidth - halfWidth - 12, markerX),
       );
-      const below = markerY - cardHeight - 24 < 12;
+      const below = markerY - cardHeight - 11 < 12;
 
       setMarkerAnchor({
         left: centerX,

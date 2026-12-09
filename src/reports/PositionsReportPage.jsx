@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import ReportFilter, { updateReportParams } from './components/ReportFilter';
@@ -24,6 +25,9 @@ import MapScale from '../map/MapScale';
 import { useRestriction } from '../common/util/permissions';
 import CollectionActions from '../settings/components/CollectionActions';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import exportExcel from '../common/util/exportExcel';
+import { formatTime } from '../common/util/formatter';
+import { useSelector } from 'react-redux';
 import SelectField from '../common/components/SelectField';
 import {
   useTablePagination,
@@ -36,6 +40,8 @@ const PositionsReportPage = () => {
   const navigate = useNavigate();
   const { classes } = useReportStyles();
   const t = useTranslation();
+  const theme = useTheme();
+  const devices = useSelector((state) => state.devices.items);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -114,6 +120,25 @@ const PositionsReportPage = () => {
   );
 
   const onExport = useCatch(async ({ deviceIds, from, to, format }) => {
+    if (format === 'xlsx') {
+      const rows = items.map((item, index) => {
+        const row = {
+          [t('sharedRowNumber')]: index + 1,
+          [t('sharedDevice')]: devices[item.deviceId]?.name || item.deviceId,
+        };
+        columns.forEach((key) => {
+          const value = item[key] ?? item.attributes?.[key];
+          row[positionAttributes[key]?.name || key] =
+            value == null ? '' : /time/i.test(key) && value ? formatTime(value, 'seconds') : value;
+        });
+        return row;
+      });
+      if (rows.length) {
+        const title = t('reportPositions');
+        await exportExcel(title, 'route.xlsx', new Map([[title, rows]]), theme);
+      }
+      return;
+    }
     const query = new URLSearchParams({ from, to, reportType: 'route' });
     if (geofenceId) {
       query.append('geofenceId', geofenceId);
@@ -161,7 +186,7 @@ const PositionsReportPage = () => {
               onSchedule={onSchedule}
               deviceType="single"
               loading={loading}
-              formats={['csv', 'gpx', 'kml', 'kmz']}
+              formats={['xlsx', 'csv', 'gpx', 'kml', 'kmz']}
             >
               <div className={classes.filterItem}>
                 <SelectField

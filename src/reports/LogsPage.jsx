@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -10,6 +10,7 @@ import {
   IconButton,
   Tooltip,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlined';
@@ -18,6 +19,10 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import BaseFab from '../common/components/BaseFab';
 import ReportsMenu from './components/ReportsMenu';
+import ReportFilter from './components/ReportFilter';
+import { useCatch, useCatchCallback } from '../reactHelper';
+import { formatTime } from '../common/util/formatter';
+import exportExcel from '../common/util/exportExcel';
 import { sessionActions } from '../store';
 import {
   useTablePagination,
@@ -36,9 +41,11 @@ const useStyles = makeStyles()((theme) => ({
 const LogsPage = () => {
   const { classes } = useStyles();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const t = useTranslation();
+  const theme = useTheme();
+  const dispatch = useDispatch();
   const [autoScroll, setAutoScroll] = useState(false);
+  const [filters, setFilters] = useState(null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -47,14 +54,45 @@ const LogsPage = () => {
   }, [dispatch]);
 
   const items = useSelector((state) => state.session.logs);
+  const devices = useSelector((state) => state.devices.items);
 
-  const pagination = useTablePagination(items);
+  const filteredItems = useMemo(() => {
+    if (!filters) return [];
+    const from = new Date(filters.from).getTime();
+    const to = new Date(filters.to).getTime();
+    const selectedDeviceIds = new Set((filters.deviceIds || []).map(Number));
+    return items.filter((item) => {
+      if (selectedDeviceIds.size && !selectedDeviceIds.has(Number(item.deviceId))) return false;
+      const timestamp = new Date(item.time || '').getTime();
+      return Number.isFinite(timestamp) && timestamp >= from && timestamp <= to;
+    });
+  }, [items, filters]);
+
+  const pagination = useTablePagination(filteredItems);
 
   useEffect(() => {
     if (autoScroll) {
       bottomRef.current?.scrollIntoView({ block: 'end', inline: 'nearest' });
     }
-  }, [autoScroll, items.length]);
+  }, [autoScroll, filteredItems.length]);
+
+  const onShow = useCatchCallback(async ({ deviceIds, from, to }) => {
+    setFilters({ deviceIds, from, to });
+  }, []);
+
+  const onExport = useCatch(async () => {
+    const rows = filteredItems.map((item, index) => ({
+      [t('sharedRowNumber')]: index + 1,
+      [t('positionServerTime')]: formatTime(item.time, 'seconds'),
+      [t('sharedName')]: devices[item.deviceId]?.name || '',
+      [t('deviceIdentifier')]: item.uniqueId || '',
+      [t('positionProtocol')]: item.protocol || '',
+      [t('commandData')]: item.data || '',
+    }));
+    if (!rows.length) return;
+    const title = t('sharedLogs');
+    await exportExcel(title, 'logs.xlsx', new Map([[title, rows]]), theme);
+  });
 
   const registerDevice = (uniqueId) => {
     const query = new URLSearchParams({ uniqueId });
@@ -63,11 +101,22 @@ const LogsPage = () => {
 
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'sharedLogs']}>
+      <div style={{ padding: 8 }}>
+        <ReportFilter
+          onShow={onShow}
+          onExport={onExport}
+          deviceType="single"
+          loading={false}
+          formats={['xlsx']}
+        />
+      </div>
       <Table>
         <TableHead>
           <TableRow>
             <RowNumberHeaderCell />
             <TableCell className={classes.columnAction} />
+            <TableCell>{t('positionServerTime')}</TableCell>
+            <TableCell>{t('sharedName')}</TableCell>
             <TableCell>{t('deviceIdentifier')}</TableCell>
             <TableCell>{t('positionProtocol')}</TableCell>
             <TableCell>{t('commandData')}</TableCell>
@@ -75,7 +124,7 @@ const LogsPage = () => {
         </TableHead>
         <TableBody>
           {pagination.pageItems.map((item, index) => (
-            <TableRow key={(pagination.page - 1) * pagination.pageSize + index}>
+            <TableRow key={`${item.deviceId}-${item.time}-${item.uniqueId}-${index}`}>
               <RowNumberCell value={pagination.rowNumber(index)} />
               <TableCell className={classes.columnAction} padding="none">
                 {item.deviceId ? (
@@ -94,6 +143,8 @@ const LogsPage = () => {
                   </Tooltip>
                 )}
               </TableCell>
+              <TableCell>{item.time ? formatTime(item.time, 'seconds') : '—'}</TableCell>
+              <TableCell>{devices[item.deviceId]?.name || '—'}</TableCell>
               <TableCell>{item.uniqueId}</TableCell>
               <TableCell>{item.protocol}</TableCell>
               <TableCell>{item.data}</TableCell>
@@ -107,7 +158,7 @@ const LogsPage = () => {
           total={pagination.total}
           onPageChange={pagination.setPage}
           onPageSizeChange={pagination.setPageSize}
-          colSpan={5}
+          colSpan={7}
         />
       </Table>
       <div ref={bottomRef} />

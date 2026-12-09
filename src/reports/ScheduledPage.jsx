@@ -1,15 +1,19 @@
 import { useReducer, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Table, TableRow, TableCell, TableHead, TableBody, IconButton } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import { Table, TableRow, TableCell, TableHead, TableBody, IconButton, Button } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { useAsyncTask } from '../reactHelper';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import { useAsyncTask, useCatch } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import TableShimmer from '../common/components/TableShimmer';
 import RemoveDialog from '../common/components/RemoveDialog';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import exportExcel from '../common/util/exportExcel';
+import { useUiPermission } from '../common/util/uiPermissions';
 import {
   useTablePagination,
   RowNumberHeaderCell,
@@ -27,6 +31,8 @@ const useStyles = makeStyles()((theme) => ({
 const ScheduledPage = () => {
   const { classes } = useStyles();
   const t = useTranslation();
+  const theme = useTheme();
+  const canExport = useUiPermission('report.export', 'actions');
 
   const calendars = useSelector((state) => state.calendars.items);
 
@@ -51,6 +57,19 @@ const ScheduledPage = () => {
     [reloadKey],
   );
 
+  const onExport = useCatch(async () => {
+    const rows = items.map((item, index) => ({
+      [t('sharedRowNumber')]: index + 1,
+      [t('reportScheduledId')]: item.id,
+      [t('sharedType')]: formatType(item.type),
+      [t('sharedDescription')]: item.description || '',
+      [t('sharedCalendar')]: calendars[item.calendarId]?.name || item.calendarId,
+    }));
+    if (!rows.length) return;
+    const title = t('reportScheduled');
+    await exportExcel(title, 'scheduled-reports.xlsx', new Map([[title, rows]]), theme);
+  });
+
   const formatType = (type) => {
     switch (type) {
       case 'events':
@@ -70,10 +89,22 @@ const ScheduledPage = () => {
 
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'reportScheduled']}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: 8 }}>
+        <Button
+          variant="contained"
+          size="small"
+          startIcon={<FileDownloadIcon />}
+          onClick={onExport}
+          disabled={!canExport || !items.length || loading}
+        >
+          {t('reportExport')} (Excel)
+        </Button>
+      </div>
       <Table>
         <TableHead>
           <TableRow>
             <RowNumberHeaderCell />
+            <TableCell>{t('reportScheduledId')}</TableCell>
             <TableCell>{t('sharedType')}</TableCell>
             <TableCell>{t('sharedDescription')}</TableCell>
             <TableCell>{t('sharedCalendar')}</TableCell>
@@ -85,6 +116,7 @@ const ScheduledPage = () => {
             pagination.pageItems.map((item, index) => (
               <TableRow key={item.id}>
                 <RowNumberCell value={pagination.rowNumber(index)} />
+                <TableCell>{item.id}</TableCell>
                 <TableCell>{formatType(item.type)}</TableCell>
                 <TableCell>{item.description}</TableCell>
                 <TableCell>{calendars[item.calendarId]?.name || item.calendarId}</TableCell>
@@ -96,7 +128,7 @@ const ScheduledPage = () => {
               </TableRow>
             ))
           ) : (
-            <TableShimmer columns={5} endAction />
+            <TableShimmer columns={6} endAction />
           )}
         </TableBody>
         <TablePaginationBar
@@ -106,7 +138,7 @@ const ScheduledPage = () => {
           total={pagination.total}
           onPageChange={pagination.setPage}
           onPageSizeChange={pagination.setPageSize}
-          colSpan={5}
+          colSpan={6}
           disabled={loading}
         />
       </Table>

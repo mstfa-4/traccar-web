@@ -300,6 +300,7 @@
   "settingsSupport": "پشتیبانی",
   "reportTitle": "گزارش‌ها",
   "reportScheduled": "گزارش‌های زمان‌بندی‌شده",
+  "reportScheduledId": "شناسه زمان‌بندی",
   "reportDevice": "دستگاه",
   "reportGroup": "گروه",
   "reportFrom": "از",

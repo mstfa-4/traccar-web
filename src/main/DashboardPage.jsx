@@ -30,6 +30,7 @@ import {
 import { alpha } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
 import SearchIcon from '@mui/icons-material/Search';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import CloseIcon from '@mui/icons-material/Close';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import AssessmentIcon from '@mui/icons-material/Assessment';
@@ -83,6 +84,7 @@ import { PaginationFooterRow, useTablePagination } from '../common/components/Ta
 import BottomMenu from '../common/components/BottomMenu';
 import useFeatures from '../common/util/useFeatures';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import exportExcel from '../common/util/exportExcel';
 import {
   deviceCategoryKeys,
   deviceCategoryColorKeys,
@@ -626,6 +628,7 @@ const DashboardPage = () => {
   const canShowOnMap = useUiPermission('dashboard.showOnMap', 'actions');
   const canOpenReports = useUiPermission('dashboard.openReports', 'actions');
   const canDeviceNotes = useUiPermission('dashboard.deviceNotes', 'actions');
+  const canExport = useUiPermission('report.export', 'actions');
   const reportsDisabled = useRestriction('disableReports');
   const readonly = useRestriction('readonly');
   const firstReport = useFirstEnabledReport();
@@ -829,6 +832,27 @@ const DashboardPage = () => {
     defaultPageSize: 20,
     storageKey: 'dashboardPageSize',
   });
+
+  const onExport = async () => {
+    // Export exactly the rows currently visible in the dashboard table. This
+    // respects all active filters and the table's selected page size/page.
+    const rows = pagination.pageItems.map((rowDevice, index) => ({
+      [t('sharedRowNumber')]: pagination.rowNumber(index),
+      [t('deviceImei')]: rowDevice.uniqueId || '',
+      [t('dashboardModel')]: rowDevice.model || '',
+      [t('sharedPhone')]: rowDevice.phone || '',
+      [t('dashboardVehicleName')]: rowDevice.name || '',
+      [t('deviceCoding')]: rowDevice.attributes?.coding || '',
+      [t('deviceGroup')]: groupName(rowDevice),
+      [t('deviceStatus')]: formatDeviceStatus(
+        resolveDeviceStatus(rowDevice, positions[rowDevice.id]),
+        t,
+      ),
+    }));
+    if (!rows.length) return;
+    const title = t('dashboardTitle');
+    await exportExcel(title, 'dashboard-devices.xlsx', new Map([[title, rows]]), theme);
+  };
 
   const onShowOnMap = (selectedDevice) => {
     dispatch(devicesActions.selectId(selectedDevice.id));
@@ -1180,6 +1204,16 @@ const DashboardPage = () => {
             </MenuItem>
           ))}
         </TextField>
+        <Button
+          variant="contained"
+          size="small"
+          startIcon={<FileDownloadIcon />}
+          onClick={onExport}
+          disabled={!canExport || !pagination.pageItems.length}
+          sx={{ whiteSpace: 'nowrap', minHeight: 36, flex: '0 0 auto' }}
+        >
+          {t('reportExport')} (Excel)
+        </Button>
       </Paper>
       <Box className={classes.chipsRow}>
         {deviceCategoryKeys.map((key) => {

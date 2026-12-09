@@ -26,6 +26,8 @@ maplibregl.addProtocol('pmtiles', new Protocol().tile);
 export const map = new maplibregl.Map({
   container: element,
   attributionControl: false,
+  // Required to capture replay frames from the WebGL canvas.
+  preserveDrawingBuffer: true,
 });
 
 let ready = false;

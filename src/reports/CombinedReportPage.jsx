@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
 import { IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
@@ -8,7 +9,7 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import ResizeHandle from './components/ResizeHandle';
-import { useCatchCallback } from '../reactHelper';
+import { useCatch, useCatchCallback } from '../reactHelper';
 import MapView from '../map/core/MapView';
 import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
@@ -24,6 +25,7 @@ import AddressValue from '../common/components/AddressValue';
 import formatEventData from './common/formatEventData';
 import { eventIconKey } from '../map/core/preloadImages';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import exportExcel from '../common/util/exportExcel';
 import { deviceEquality } from '../common/util/deviceEquality';
 import {
   useTablePagination,
@@ -46,6 +48,7 @@ const eventPosition = (item, event) =>
 const CombinedReportPage = () => {
   const { classes } = useReportStyles();
   const t = useTranslation();
+  const theme = useTheme();
 
   const devices = useSelector(
     (state) => state.devices.items,
@@ -96,6 +99,27 @@ const CombinedReportPage = () => {
       setLoading(false);
     }
   }, []);
+
+  const onExport = useCatch(async () => {
+    const rows = allEvents.map(({ item, event }, index) => {
+      const position = eventPosition(item, event);
+      return {
+        [t('sharedRowNumber')]: index + 1,
+        [t('sharedDevice')]: devices[item.deviceId]?.name || item.deviceId,
+        [t('positionFixTime')]: formatTime(event.eventTime, 'seconds'),
+        [t('sharedType')]: t(prefixString('event', event.type)),
+        [t('positionAddress')]: position?.address || '',
+        [t('commandData')]: formatEventData(event, {
+          deviceUniqueId: devices[item.deviceId]?.uniqueId,
+          speedUnit,
+          t,
+        }),
+      };
+    });
+    if (!rows.length) return;
+    const title = t('reportCombined');
+    await exportExcel(title, 'combined.xlsx', new Map([[title, rows]]), theme);
+  });
 
   const formatValue = (item, event, key) => {
     const value = event[key];
@@ -161,7 +185,13 @@ const CombinedReportPage = () => {
         )}
         <div className={classes.containerMain}>
           <div className={classes.header}>
-            <ReportFilter onShow={onShow} deviceType="multiple" loading={loading} />
+            <ReportFilter
+              onShow={onShow}
+              onExport={onExport}
+              deviceType="multiple"
+              loading={loading}
+              formats={['xlsx']}
+            />
           </div>
           <Table>
             <TableHead>

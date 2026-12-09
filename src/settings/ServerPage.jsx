@@ -72,6 +72,12 @@ const ServerPage = () => {
         body: newFile,
       });
       setFiles((previous) => [...new Set([...previous, newFile.name])].sort());
+      if (/\.(ico|png)$/i.test(newFile.name)) {
+        setItem((previous) => ({
+          ...previous,
+          attributes: { ...previous.attributes, 'ui.favicon': newFile.name },
+        }));
+      }
     }
   });
 
@@ -369,7 +375,28 @@ const ServerPage = () => {
                   placeholder={t('sharedSelectFile')}
                   value={null}
                   onChange={handleFileChange}
+                  disabled={!canEditServer}
+                  slotProps={{ htmlInput: { accept: '.ico,.png,image/png,image/x-icon' } }}
                 />
+                <FormControl fullWidth disabled={!canEditServer}>
+                  <InputLabel id="server-favicon-label">آیکن سربرگ مرورگر</InputLabel>
+                  <Select
+                    labelId="server-favicon-label"
+                    label="آیکن سربرگ مرورگر"
+                    value={item.attributes?.['ui.favicon'] || ''}
+                    onChange={(event) =>
+                      setItem({
+                        ...item,
+                        attributes: { ...item.attributes, 'ui.favicon': event.target.value },
+                      })
+                    }
+                  >
+                    <MenuItem value="">استفاده از favicon.ico پیش‌فرض</MenuItem>
+                    {files.filter((file) => /\.(ico|png)$/i.test(file)).map((file) => (
+                      <MenuItem key={file} value={file}>{file}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
                 <List disablePadding>
                   {files.map((file) => (
                     <ListItem
@@ -390,8 +417,15 @@ const ServerPage = () => {
                   endpoint="server/file"
                   itemId={encodeURIComponent(removedFile || '')}
                   onResult={(removed) => {
-                    if (removed)
+                    if (removed) {
                       setFiles((previous) => previous.filter((file) => file !== removedFile));
+                      if (item.attributes?.['ui.favicon'] === removedFile) {
+                        setItem((previous) => ({
+                          ...previous,
+                          attributes: { ...previous.attributes, 'ui.favicon': '' },
+                        }));
+                      }
+                    }
                     setRemovedFile(null);
                   }}
                 />
@@ -418,7 +452,7 @@ const ServerPage = () => {
               <EditAttributesCard
                 attributes={Object.fromEntries(
                   Object.entries(item.attributes || {}).filter(
-                    ([key]) => !key.startsWith('loading.') && !key.startsWith('login.'),
+                    ([key]) => !key.startsWith('loading.') && !key.startsWith('login.') && key !== 'ui.favicon',
                   ),
                 )}
                 setAttributes={(attributes) =>
@@ -427,7 +461,7 @@ const ServerPage = () => {
                     attributes: {
                       ...Object.fromEntries(
                         Object.entries(item.attributes || {}).filter(
-                          ([key]) => key.startsWith('loading.') || key.startsWith('login.'),
+                          ([key]) => key.startsWith('loading.') || key.startsWith('login.') || key === 'ui.favicon',
                         ),
                       ),
                       ...attributes,
