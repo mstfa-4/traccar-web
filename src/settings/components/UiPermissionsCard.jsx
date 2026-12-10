@@ -61,7 +61,7 @@ const UiPermissionsCard = ({ item, setItem }) => {
           control={(
             <Switch
               size="small"
-              checked={permissions[group]?.[entry.key] !== false}
+              checked={permissions[group]?.[entry.key] === true}
               onChange={(event) => update(group, entry.key, event.target.checked)}
             />
           )}
@@ -74,7 +74,7 @@ const UiPermissionsCard = ({ item, setItem }) => {
   return (
     <SectionCard title="سطوح دسترسی اختصاصی کاربر">
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, lineHeight: 1.9 }}>
-        این مجوزها برای مدیران و کاربران عادی اعمال می‌شود. حساب مدیر اصلی (کاربر شماره ۱) از این محدودیت‌ها مستثنا است. گزینه‌های فعال به‌صورت پیش‌فرض مجاز هستند.
+        این مجوزها برای مدیران و کاربران عادی اعمال می‌شود. حساب مدیر اصلی (کاربر شماره ۱) از این محدودیت‌ها مستثنا است. همه گزینه‌ها به‌صورت پیش‌فرض خاموش و دسترسی‌ها مسدود هستند. برای دسترسی به زیرصفحه‌های گزارش یا تنظیمات، باید سوییچ اصلی همان بخش و سوییچ صفحه موردنظر هر دو روشن باشند.
       </Typography>
       <Typography fontWeight={800} sx={{ mb: 0.75 }}>صفحات و بخش‌ها</Typography>
       {renderGroup('pages', UI_PERMISSION_PAGES)}

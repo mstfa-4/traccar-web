@@ -11,6 +11,7 @@ import TodayIcon from '@mui/icons-material/Today';
 import SendIcon from '@mui/icons-material/Send';
 import RouterIcon from '@mui/icons-material/Router';
 import DnsIcon from '@mui/icons-material/Dns';
+import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
 import ArchiveIcon from '@mui/icons-material/Archive';
 import HelpIcon from '@mui/icons-material/Help';
 import PaymentIcon from '@mui/icons-material/Payment';
@@ -173,6 +174,15 @@ const SettingsMenu = () => {
                 permission="settings.server"
                 icon={<SettingsIcon />}
                 selected={location.pathname === '/settings/server'}
+              />
+            )}
+            {admin && (
+              <MenuItem
+                title={t('settingsServerStatus')}
+                link="/settings/server-status"
+                permission="settings.serverStatus"
+                icon={<MonitorHeartIcon />}
+                selected={location.pathname === '/settings/server-status'}
               />
             )}
             {admin && (

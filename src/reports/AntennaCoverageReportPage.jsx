@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTheme } from '@mui/material/styles';
 import {
   Box,
@@ -9,6 +9,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   Typography,
 } from '@mui/material';
 import ReportFilter from './components/ReportFilter';
@@ -35,9 +36,41 @@ const AntennaCoverageReportPage = () => {
   const theme = useTheme();
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [sortBy, setSortBy] = useState('groupName');
+  const [sortDirection, setSortDirection] = useState('asc');
 
   const items = result?.items || [];
-  const pagination = useTablePagination(items);
+  const sortedItems = useMemo(() => [...items].sort((first, second) => {
+    let comparison = 0;
+    if (sortBy === 'groupName') {
+      comparison = String(first.groupName || '').localeCompare(String(second.groupName || ''), 'fa');
+    } else if (sortBy === 'recordCount') {
+      comparison = Number(first.recordCount || 0) - Number(second.recordCount || 0);
+    } else {
+      comparison = Number(first.coveragePercent || 0) - Number(second.coveragePercent || 0);
+    }
+    return sortDirection === 'asc' ? comparison : -comparison;
+  }), [items, sortBy, sortDirection]);
+  const pagination = useTablePagination(sortedItems);
+
+  const handleSort = (field) => {
+    if (sortBy === field) {
+      setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(field);
+      setSortDirection(field === 'groupName' ? 'asc' : 'desc');
+    }
+  };
+
+  const sortHeader = (label, field) => (
+    <TableSortLabel
+      active={sortBy === field}
+      direction={sortBy === field ? sortDirection : 'asc'}
+      onClick={() => handleSort(field)}
+    >
+      {label}
+    </TableSortLabel>
+  );
 
   const onShow = useCatchCallback(async ({ deviceIds, groupIds, from, to }) => {
     const query = new URLSearchParams({ from, to });
@@ -69,7 +102,7 @@ const AntennaCoverageReportPage = () => {
         [t('antennaCoverageDevice')]: result.minimumDeviceName || t('antennaCoverageRestrictedDevice'),
       },
     ];
-    const detailRows = items.map((item, index) => ({
+    const detailRows = sortedItems.map((item, index) => ({
       [t('reportRow')]: index + 1,
       [t('antennaCoverageDevice')]: item.deviceName,
       [t('settingsGroups')]: item.groupName || '-',
@@ -135,11 +168,11 @@ const AntennaCoverageReportPage = () => {
             <TableRow>
               <RowNumberHeaderCell />
               <TableCell>{t('antennaCoverageDevice')}</TableCell>
-              <TableCell>{t('settingsGroups')}</TableCell>
+              <TableCell sortDirection={sortBy === 'groupName' ? sortDirection : false}>{sortHeader(t('settingsGroups'), 'groupName')}</TableCell>
               <TableCell>{t('reportFrom')}</TableCell>
               <TableCell>{t('reportTo')}</TableCell>
-              <TableCell>{t('antennaCoverageRecordCount')}</TableCell>
-              <TableCell>{t('antennaCoveragePercent')}</TableCell>
+              <TableCell align="end" sortDirection={sortBy === 'recordCount' ? sortDirection : false}>{sortHeader(t('antennaCoverageRecordCount'), 'recordCount')}</TableCell>
+              <TableCell align="end" sortDirection={sortBy === 'coveragePercent' ? sortDirection : false}>{sortHeader(t('antennaCoveragePercent'), 'coveragePercent')}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -153,8 +186,8 @@ const AntennaCoverageReportPage = () => {
                   <TableCell>{item.groupName || '-'}</TableCell>
                   <TableCell>{formatTime(item.from, 'date')}</TableCell>
                   <TableCell>{formatTime(item.to, 'date')}</TableCell>
-                  <TableCell>{Number(item.recordCount || 0).toLocaleString()}</TableCell>
-                  <TableCell>{`${Number(item.coveragePercent || 0).toFixed(2)}%`}</TableCell>
+                  <TableCell align="end">{Number(item.recordCount || 0).toLocaleString()}</TableCell>
+                  <TableCell align="end">{`${Number(item.coveragePercent || 0).toFixed(2)}%`}</TableCell>
                 </TableRow>
               ))
             ) : result ? (

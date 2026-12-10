@@ -3,6 +3,7 @@ import { useTheme } from '@mui/material/styles';
 import {
   Alert,
   Button,
+  Chip,
   FormControlLabel,
   Paper,
   Switch,
@@ -27,7 +28,6 @@ import fetchOrThrow from '../common/util/fetchOrThrow';
 import ReportFilter from '../reports/components/ReportFilter';
 import exportExcel from '../common/util/exportExcel';
 import { formatTime } from '../common/util/formatter';
-import PositionValue from '../common/components/PositionValue';
 import {
   useTablePagination,
   RowNumberHeaderCell,
@@ -116,12 +116,16 @@ const DataCollectionPage = () => {
 
   const onExportReport = useCatch(async () => {
     if (!reportResult?.length) return;
-    const rows = reportResult.map((position, index) => ({
+    const rows = reportResult.map((request, index) => ({
       [t('reportRow')]: index + 1,
-      [t('dataCollectionReceivedAt')]: formatTime(position.serverTime, 'seconds'),
-      [t('dataCollectionDeviceTime')]: formatTime(position.fixTime, 'seconds'),
-      [t('dataCollectionLatitude')]: position.latitude,
-      [t('dataCollectionLongitude')]: position.longitude,
+      [t('dataCollectionRequestedAt')]: request.requestedAt ? formatTime(request.requestedAt, 'seconds') : '-',
+      [t('dataCollectionSentAt')]: request.sentAt ? formatTime(request.sentAt, 'seconds') : '-',
+      [t('dataCollectionResponseStatus')]: request.responded
+        ? t('dataCollectionResponseReceived') : t('dataCollectionNoResponse'),
+      [t('dataCollectionResponseAt')]: request.responseAt ? formatTime(request.responseAt, 'seconds') : '-',
+      [t('dataCollectionDeviceTime')]: request.fixTime ? formatTime(request.fixTime, 'seconds') : '-',
+      [t('dataCollectionLatitude')]: request.latitude ?? '-',
+      [t('dataCollectionLongitude')]: request.longitude ?? '-',
     }));
     await exportExcel(
       t('dataCollectionReportTitle'),
@@ -203,7 +207,10 @@ const DataCollectionPage = () => {
                     <TableHead>
                       <TableRow>
                         <RowNumberHeaderCell />
-                        <TableCell>{t('dataCollectionReceivedAt')}</TableCell>
+                        <TableCell>{t('dataCollectionRequestedAt')}</TableCell>
+                        <TableCell>{t('dataCollectionSentAt')}</TableCell>
+                        <TableCell>{t('dataCollectionResponseStatus')}</TableCell>
+                        <TableCell>{t('dataCollectionResponseAt')}</TableCell>
                         <TableCell>{t('dataCollectionDeviceTime')}</TableCell>
                         <TableCell>{t('dataCollectionLatitude')}</TableCell>
                         <TableCell>{t('dataCollectionLongitude')}</TableCell>
@@ -211,16 +218,26 @@ const DataCollectionPage = () => {
                     </TableHead>
                     <TableBody>
                       {pagination.pageItems.length ? pagination.pageItems.map((position, index) => (
-                        <TableRow key={position.id || `${position.serverTime}-${position.fixTime}`}>
+                        <TableRow key={`data-collection-${position.id}`}>
                           <RowNumberCell value={pagination.rowNumber(index)} />
-                          <TableCell><PositionValue position={position} property="serverTime" /></TableCell>
-                          <TableCell><PositionValue position={position} property="fixTime" /></TableCell>
-                          <TableCell><PositionValue position={position} property="latitude" /></TableCell>
-                          <TableCell><PositionValue position={position} property="longitude" /></TableCell>
+                          <TableCell>{position.requestedAt ? formatTime(position.requestedAt, 'seconds') : '—'}</TableCell>
+                          <TableCell>{position.sentAt ? formatTime(position.sentAt, 'seconds') : '—'}</TableCell>
+                          <TableCell>
+                            <Chip
+                              size="small"
+                              color={position.responded ? 'success' : 'warning'}
+                              variant="outlined"
+                              label={position.responded ? t('dataCollectionResponseReceived') : t('dataCollectionNoResponse')}
+                            />
+                          </TableCell>
+                          <TableCell>{position.responseAt ? formatTime(position.responseAt, 'seconds') : '—'}</TableCell>
+                          <TableCell>{position.fixTime ? formatTime(position.fixTime, 'seconds') : '—'}</TableCell>
+                          <TableCell>{position.latitude ?? '—'}</TableCell>
+                          <TableCell>{position.longitude ?? '—'}</TableCell>
                         </TableRow>
                       )) : (
                         <TableRow>
-                          <TableCell colSpan={5} align="center">
+                          <TableCell colSpan={8} align="center">
                             <Typography color="text.secondary" sx={{ py: 2 }}>
                               {t('dataCollectionNoRecords')}
                             </Typography>
@@ -235,7 +252,7 @@ const DataCollectionPage = () => {
                       total={pagination.total}
                       onPageChange={pagination.setPage}
                       onPageSizeChange={pagination.setPageSize}
-                      colSpan={5}
+                      colSpan={8}
                       disabled={reportLoading}
                     />
                   </Table>

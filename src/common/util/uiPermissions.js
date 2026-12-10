@@ -43,6 +43,7 @@ export const UI_PERMISSION_PAGES = [
   { key: 'settings.protocols', title: 'پروتکل‌ها' },
   { key: 'settings.announcement', title: 'اطلاعیه سرور' },
   { key: 'settings.server', title: 'تنظیمات سرور' },
+  { key: 'settings.serverStatus', title: 'وضعیت سرور' },
   { key: 'settings.dataCollection', title: 'دریافت داده' },
   { key: 'settings.backups', title: 'پشتیبان‌گیری' },
   { key: 'settings.maps', title: 'نقشه‌های آفلاین' },
@@ -96,12 +97,12 @@ export const UI_PERMISSION_ACTIONS = [
 ];
 
 export const hasUiPermission = (user, key, group = 'pages') => {
+  if (key === '__unrestricted') return true;
   if (!user) return false;
   if (isPrimaryAdministrator(user)) return true;
   const configured = user.attributes?.uiPermissions?.[group];
-  return configured == null || !Object.prototype.hasOwnProperty.call(configured, key)
-    ? true
-    : configured[key] !== false;
+  // New and not-yet-configured permissions are denied until explicitly enabled.
+  return configured?.[key] === true;
 };
 
 export const useUiPermission = (key, group = 'pages') =>

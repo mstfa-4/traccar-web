@@ -1,6 +1,6 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Outlet, Route, Routes, useSearchParams } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import MainPage from './main/MainPage';
 import DashboardPage from './main/DashboardPage';
 import App from './App';
@@ -11,7 +11,11 @@ import { generateLoginToken } from './common/components/NativeInterface';
 import { useLocalization } from './common/components/LocalizationProvider';
 import fetchOrThrow from './common/util/fetchOrThrow';
 import { useReportDisabled } from './common/util/reportPermissions';
-import { useUiPermission } from './common/util/uiPermissions';
+import { hasUiPermission, useUiPermission } from './common/util/uiPermissions';
+import { alpha, useTheme } from '@mui/material/styles';
+import { Box, Button, LinearProgress, Paper, Stack, Typography } from '@mui/material';
+import LockRoundedIcon from '@mui/icons-material/LockRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { useAdministrator } from './common/util/permissions';
 import UpdateController from './UpdateController';
 
@@ -21,6 +25,7 @@ const AntennaCoverageReportPage = lazy(() => import('./reports/AntennaCoverageRe
 const DeviceDataReportPage = lazy(() => import('./reports/DeviceDataReportPage'));
 const PositionsReportPage = lazy(() => import('./reports/PositionsReportPage'));
 const ServerPage = lazy(() => import('./settings/ServerPage'));
+const ServerStatusPage = lazy(() => import('./settings/ServerStatusPage'));
 const DataCollectionPage = lazy(() => import('./settings/DataCollectionPage'));
 const UsersPage = lazy(() => import('./settings/UsersPage'));
 const DevicePage = lazy(() => import('./settings/DevicePage'));
@@ -78,24 +83,157 @@ const BackupsPage = lazy(() => import('./settings/BackupsPage'));
 const OfflineMapsPage = lazy(() => import('./settings/OfflineMapsPage'));
 
 /*
- * Guards a report route: if the report type is disabled for the current user
- * through the per-user report permissions, the page is not rendered and the
- * user is redirected to the main page.
+ * Guards a report route: if the report type is disabled for the current user,
+ * render the shared access-denied screen and let it choose an allowed fallback.
  */
 const ReportRoute = ({ reportKey, children }) => {
   const disabled = useReportDisabled(reportKey);
   if (disabled) {
-    return <Navigate to="/" replace />;
+    return <AccessDenied message="دسترسی شما به این صفحه توسط مدیر سیستم محدود شده است." />;
   }
   return children;
+};
+
+const ACCESS_FALLBACKS = [
+  { path: '/dashboard', permissions: ['dashboard'] },
+  { path: '/map', permissions: ['map'] },
+  { path: '/geofences', permissions: ['geofences'] },
+  { path: '/stream', permissions: ['stream'] },
+  { path: '/emulator', permissions: ['emulator'] },
+  { path: '/replay', permissions: ['replay'], reportKey: 'replay' },
+  { path: '/reports/combined', permissions: ['reports', 'reports.combined'], reportKey: 'combined' },
+  { path: '/reports/performance', permissions: ['reports', 'reports.performance'], reportKey: 'performance' },
+  { path: '/reports/antenna-coverage', permissions: ['reports', 'reports.antennaCoverage'], reportKey: 'antennaCoverage' },
+  { path: '/reports/device-data', permissions: ['reports', 'reports.performance', 'reports.deviceData'], reportKey: 'performance' },
+  { path: '/reports/chart', permissions: ['reports', 'reports.chart'], reportKey: 'chart' },
+  { path: '/reports/events', permissions: ['reports', 'reports.events'], reportKey: 'events' },
+  { path: '/reports/geofences', permissions: ['reports', 'reports.geofences'], reportKey: 'geofences' },
+  { path: '/reports/route', permissions: ['reports', 'reports.positions'], reportKey: 'route' },
+  { path: '/reports/stops', permissions: ['reports', 'reports.stops'], reportKey: 'stops' },
+  { path: '/reports/summary', permissions: ['reports', 'reports.summary'], reportKey: 'summary' },
+  { path: '/reports/trips', permissions: ['reports', 'reports.trips'], reportKey: 'trips' },
+  { path: '/reports/scheduled', permissions: ['reports', 'reports.scheduled'], reportKey: 'scheduled' },
+  { path: '/reports/statistics', permissions: ['reports', 'reports.statistics'], reportKey: 'statistics' },
+  { path: '/reports/audit', permissions: ['reports', 'reports.audit'], reportKey: 'audit' },
+  { path: '/reports/logs', permissions: ['reports', 'reports.logs'], reportKey: 'logs' },
+  { path: '/settings/preferences', permissions: ['settings', 'settings.preferences'] },
+  { path: '/settings/account', permissions: ['settings', 'settings.account'] },
+  { path: '/settings/data-collection', permissions: ['settings', 'settings.dataCollection'] },
+  { path: '/settings/users', permissions: ['settings', 'settings.users'] },
+  { path: '/settings/user', permissions: ['settings', 'settings.user'] },
+  { path: '/settings/devices', permissions: ['settings', 'settings.devices'] },
+  { path: '/settings/groups', permissions: ['settings', 'settings.groups'] },
+  { path: '/settings/geofence', permissions: ['settings', 'settings.geofences'] },
+  { path: '/settings/drivers', permissions: ['settings', 'settings.drivers'] },
+  { path: '/settings/calendars', permissions: ['settings', 'settings.calendars'] },
+  { path: '/settings/attributes', permissions: ['settings', 'settings.attributes'] },
+  { path: '/settings/maintenances', permissions: ['settings', 'settings.maintenance'] },
+  { path: '/settings/commands', permissions: ['settings', 'settings.commands'] },
+  { path: '/settings/notifications', permissions: ['settings', 'settings.notifications'] },
+  { path: '/settings/protocols', permissions: ['settings', 'settings.protocols'] },
+  { path: '/settings/announcement', permissions: ['settings', 'settings.announcement'] },
+  { path: '/settings/server', permissions: ['settings', 'settings.server'] },
+  { path: '/settings/server-status', permissions: ['settings', 'settings.serverStatus'], administratorOnly: true },
+  { path: '/settings/backups', permissions: ['settings', 'settings.backups'] },
+  { path: '/settings/maps', permissions: ['settings', 'settings.maps'], administratorOnly: true },
+];
+
+const getPermittedDestination = (user, currentPath) => {
+  const match = ACCESS_FALLBACKS.find(({ path, permissions, administratorOnly, reportKey }) => (
+    path !== currentPath
+    && (!administratorOnly || user?.administrator)
+    && (!reportKey || !user?.attributes?.disabledReports?.includes(reportKey))
+    && permissions.every((permission) => hasUiPermission(user, permission))
+  ));
+  // If the account has no permitted page, return to the sign-in entry point.
+  return match?.path || '/login';
+};
+
+const AccessDenied = ({ message }) => {
+  const theme = useTheme();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const user = useSelector((state) => state.session.user);
+  const destination = useMemo(
+    () => getPermittedDestination(user, location.pathname),
+    [user, location.pathname],
+  );
+  const [remaining, setRemaining] = useState(5000);
+
+  useEffect(() => {
+    setRemaining(5000);
+    const deadline = Date.now() + 5000;
+    const timer = window.setInterval(() => {
+      const next = Math.max(0, deadline - Date.now());
+      setRemaining(next);
+      if (next === 0) {
+        window.clearInterval(timer);
+        navigate(destination, { replace: true });
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [destination, location.pathname, navigate]);
+
+  const percentRemaining = (remaining / 5000) * 100;
+  const secondsRemaining = Math.ceil(remaining / 1000);
+
+  return (
+    <Box sx={{ width: '100%', minHeight: 'min(68vh, 620px)', display: 'grid', placeItems: 'center', p: { xs: 2, sm: 3 } }}>
+      <Paper
+        role="alert"
+        elevation={0}
+        sx={{
+          width: 'min(100%, 560px)',
+          p: { xs: 2.5, sm: 4 },
+          textAlign: 'center',
+          borderRadius: 4,
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.18)}`,
+          background: `linear-gradient(145deg, ${alpha(theme.palette.background.paper, 0.98)}, ${alpha(theme.palette.primary.main, 0.045)})`,
+          boxShadow: `0 18px 55px ${alpha(theme.palette.common.black, theme.palette.mode === 'dark' ? 0.24 : 0.08)}`,
+          backdropFilter: 'blur(18px)',
+        }}
+      >
+        <Stack alignItems="center" spacing={2}>
+          <Box sx={{ width: 76, height: 76, display: 'grid', placeItems: 'center', borderRadius: '24px', color: theme.palette.primary.contrastText, background: `linear-gradient(145deg, ${theme.palette.primary.light}, ${theme.palette.primary.dark})`, boxShadow: `0 10px 24px ${alpha(theme.palette.primary.main, 0.28)}` }}>
+            <LockRoundedIcon sx={{ fontSize: 38 }} />
+          </Box>
+          <Typography variant="h6" fontWeight={800}>
+            {message}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420, lineHeight: 2 }}>
+            برای ادامه، به‌صورت خودکار به اولین صفحه‌ای که مجوز استفاده از آن را دارید منتقل می‌شوید.
+          </Typography>
+          <Box sx={{ width: '100%', mt: 1 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+              <Typography variant="caption" color="text.secondary">انتقال خودکار</Typography>
+              <Typography variant="subtitle2" color="primary.main" fontWeight={800}>
+                {secondsRemaining} ثانیه
+              </Typography>
+            </Stack>
+            <LinearProgress
+              variant="determinate"
+              value={percentRemaining}
+              sx={{ height: 9, borderRadius: 20, bgcolor: alpha(theme.palette.primary.main, 0.12), '& .MuiLinearProgress-bar': { borderRadius: 20, transition: 'transform 100ms linear' } }}
+            />
+          </Box>
+          <Button
+            variant="contained"
+            endIcon={<ArrowForwardRoundedIcon />}
+            onClick={() => navigate(destination, { replace: true })}
+            sx={{ mt: 1, px: 3, borderRadius: 3, boxShadow: `0 7px 18px ${alpha(theme.palette.primary.main, 0.22)}` }}
+          >
+            انتقال به صفحه مجاز
+          </Button>
+        </Stack>
+      </Paper>
+    </Box>
+  );
 };
 
 const UiRoute = ({ permission, children }) => {
   const allowed = useUiPermission(permission);
   return allowed ? children : (
-    <div role="alert" style={{ padding: 24, textAlign: 'center' }}>
-      دسترسی شما به این صفحه توسط مدیر سیستم محدود شده است.
-    </div>
+    <AccessDenied message="دسترسی شما به این صفحه توسط مدیر سیستم محدود شده است." />
   );
 };
 
@@ -103,9 +241,7 @@ const AdminUiRoute = ({ permission, children }) => {
   const administrator = useAdministrator();
   const allowed = useUiPermission(permission);
   return administrator && allowed ? children : (
-    <div role="alert" style={{ padding: 24, textAlign: 'center' }}>
-      این صفحه فقط برای مدیران سیستم در دسترس است.
-    </div>
+    <AccessDenied message="دسترسی شما به این صفحه توسط مدیر سیستم محدود شده است." />
   );
 };
 
@@ -259,6 +395,7 @@ const Navigation = () => {
             <Route path="backups" element={<UiRoute permission="settings.backups"><BackupsPage /></UiRoute>} />
             <Route path="maps" element={<AdminUiRoute permission="settings.maps"><OfflineMapsPage /></AdminUiRoute>} />
             <Route path="server" element={<UiRoute permission="settings.server"><ServerPage /></UiRoute>} />
+            <Route path="server-status" element={<AdminUiRoute permission="settings.serverStatus"><ServerStatusPage /></AdminUiRoute>} />
             <Route path="data-collection" element={<UiRoute permission="settings.dataCollection"><DataCollectionPage /></UiRoute>} />
             <Route path="users" element={<UiRoute permission="settings.users"><UsersPage /></UiRoute>} />
             <Route path="user/:id/connections" element={<UiRoute permission="settings.user"><UserConnectionsPage /></UiRoute>} />
