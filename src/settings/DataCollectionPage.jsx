@@ -2,9 +2,12 @@ import { useCallback, useState } from 'react';
 import { useTheme } from '@mui/material/styles';
 import {
   Alert,
+  Autocomplete,
   Button,
+  Checkbox,
   Chip,
   FormControlLabel,
+  ListItemText,
   Paper,
   Switch,
   Table,
@@ -44,6 +47,8 @@ const DataCollectionPage = () => {
 
   const [enabled, setEnabled] = useState(false);
   const [intervalMinutes, setIntervalMinutes] = useState('5');
+  const [protocolOptions, setProtocolOptions] = useState([]);
+  const [selectedProtocols, setSelectedProtocols] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -62,10 +67,24 @@ const DataCollectionPage = () => {
       return;
     }
     try {
-      const response = await fetchOrThrow('api/server/data-collection', { signal });
-      const settings = await response.json();
+      const [settingsResponse, protocolsResponse] = await Promise.all([
+        fetchOrThrow('api/server/data-collection', { signal }),
+        fetchOrThrow('api/protocols', { signal }),
+      ]);
+      const [settings, availableProtocols] = await Promise.all([
+        settingsResponse.json(),
+        protocolsResponse.json(),
+      ]);
+      const protocolList = Array.isArray(availableProtocols) ? availableProtocols : [];
+      const protocolNames = protocolList.map((item) => item.protocol).filter(Boolean);
+      setProtocolOptions(protocolList);
       setEnabled(Boolean(settings.enabled));
       setIntervalMinutes(String(settings.intervalMinutes ?? 5));
+      setSelectedProtocols(
+        Array.isArray(settings.protocols)
+          ? settings.protocols.filter((protocol) => protocolNames.includes(protocol))
+          : protocolNames,
+      );
     } finally {
       setLoading(false);
     }
@@ -86,11 +105,12 @@ const DataCollectionPage = () => {
       const response = await fetchOrThrow('api/server/data-collection', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled, intervalMinutes: interval }),
+        body: JSON.stringify({ enabled, intervalMinutes: interval, protocols: selectedProtocols }),
       });
       const settings = await response.json();
       setEnabled(Boolean(settings.enabled));
       setIntervalMinutes(String(settings.intervalMinutes));
+      setSelectedProtocols(Array.isArray(settings.protocols) ? settings.protocols : []);
       setSaved(true);
     } finally {
       setSaving(false);
@@ -179,6 +199,69 @@ const DataCollectionPage = () => {
                 helperText={t('dataCollectionIntervalHint')}
                 fullWidth
               />
+              <div>
+                <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
+                  {t('dataCollectionProtocols')}
+                </Typography>
+                <div className={classes.buttons}>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setSelectedProtocols(protocolOptions.map((item) => item.protocol));
+                      setSaved(false);
+                    }}
+                    disabled={loading || saving || !protocolOptions.length}
+                  >
+                    {t('dataCollectionSelectAllProtocols')}
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setSelectedProtocols([]);
+                      setSaved(false);
+                    }}
+                    disabled={loading || saving || !selectedProtocols.length}
+                  >
+                    {t('dataCollectionClearProtocols')}
+                  </Button>
+                </div>
+                <Autocomplete
+                  multiple
+                  disableCloseOnSelect
+                  limitTags={3}
+                  options={protocolOptions}
+                  value={protocolOptions.filter((item) => selectedProtocols.includes(item.protocol))}
+                  getOptionLabel={(option) => option.protocol || ''}
+                  isOptionEqualToValue={(option, value) => option.protocol === value.protocol}
+                  onChange={(_, values) => {
+                    setSelectedProtocols(values.map((item) => item.protocol));
+                    setSaved(false);
+                  }}
+                  renderOption={(props, option, { selected }) => (
+                    <li {...props} key={option.protocol}>
+                      <Checkbox checked={selected} sx={{ mr: 1 }} />
+                      <ListItemText
+                        primary={option.protocol}
+                        secondary={`${t('commandPort')}: ${option.port}`}
+                      />
+                    </li>
+                  )}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label={t('dataCollectionProtocols')}
+                      helperText={t('dataCollectionProtocolsHint')}
+                    />
+                  )}
+                  disabled={loading || saving || !protocolOptions.length}
+                  fullWidth
+                />
+                <Typography variant="caption" color="text.secondary">
+                  {t('dataCollectionSelectedProtocolsCount')
+                    .replace('{selected}', selectedProtocols.length.toLocaleString())
+                    .replace('{total}', protocolOptions.length.toLocaleString())}
+                </Typography>
+              </div>
               {error && <Alert severity="error">{error}</Alert>}
               {saved && <Alert severity="success">{t('dataCollectionSaved')}</Alert>}
               <div className={classes.buttons}>
