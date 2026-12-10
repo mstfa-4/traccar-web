@@ -50,6 +50,7 @@ const DataCollectionPage = () => {
   const [saved, setSaved] = useState(false);
 
   const [reportResult, setReportResult] = useState(null);
+  const [reportCapability, setReportCapability] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState('');
   const reportItems = reportResult || [];
@@ -102,7 +103,13 @@ const DataCollectionPage = () => {
     setReportLoading(true);
     setReportError('');
     setReportResult(null);
+    setReportCapability(null);
     try {
+      const capabilityQuery = new URLSearchParams({ deviceId: String(deviceId) });
+      const capabilityResponse = await fetchOrThrow(
+        `api/server/data-collection/capability?${capabilityQuery.toString()}`,
+      );
+      setReportCapability(await capabilityResponse.json());
       const query = new URLSearchParams({ deviceId: String(deviceId), from, to });
       const response = await fetchOrThrow(`api/server/data-collection/report?${query.toString()}`);
       const records = await response.json();
@@ -121,7 +128,8 @@ const DataCollectionPage = () => {
       [t('dataCollectionRequestedAt')]: request.requestedAt ? formatTime(request.requestedAt, 'seconds') : '-',
       [t('dataCollectionSentAt')]: request.sentAt ? formatTime(request.sentAt, 'seconds') : '-',
       [t('dataCollectionResponseStatus')]: request.responded
-        ? t('dataCollectionResponseReceived') : t('dataCollectionNoResponse'),
+        ? t('dataCollectionResponseReceived')
+        : request.sent ? t('dataCollectionNoResponse') : t('dataCollectionWaitingToSend'),
       [t('dataCollectionResponseAt')]: request.responseAt ? formatTime(request.responseAt, 'seconds') : '-',
       [t('dataCollectionDeviceTime')]: request.fixTime ? formatTime(request.fixTime, 'seconds') : '-',
       [t('dataCollectionLatitude')]: request.latitude ?? '-',
@@ -197,6 +205,19 @@ const DataCollectionPage = () => {
               formats={['xlsx']}
             />
             {reportError && <Alert severity="error">{reportError}</Alert>}
+            {reportCapability && reportCapability.supported === true && (
+              <Alert severity="success">{t('dataCollectionCapabilitySupported')}</Alert>
+            )}
+            {reportCapability && reportCapability.supported === false && (
+              <Alert severity="warning">
+                {reportCapability.protocol
+                  ? t('dataCollectionCapabilityUnsupported').replace('{protocol}', reportCapability.protocol)
+                  : t('dataCollectionCapabilityUnsupportedGeneric')}
+              </Alert>
+            )}
+            {reportCapability && reportCapability.supported == null && (
+              <Alert severity="info">{t('dataCollectionCapabilityUnknown')}</Alert>
+            )}
             {reportResult !== null && (
               <>
                 <Typography variant="body2" color="text.secondary">
@@ -225,9 +246,11 @@ const DataCollectionPage = () => {
                           <TableCell>
                             <Chip
                               size="small"
-                              color={position.responded ? 'success' : 'warning'}
+                              color={position.responded ? 'success' : position.sent ? 'warning' : 'default'}
                               variant="outlined"
-                              label={position.responded ? t('dataCollectionResponseReceived') : t('dataCollectionNoResponse')}
+                              label={position.responded
+                                ? t('dataCollectionResponseReceived')
+                                : position.sent ? t('dataCollectionNoResponse') : t('dataCollectionWaitingToSend')}
                             />
                           </TableCell>
                           <TableCell>{position.responseAt ? formatTime(position.responseAt, 'seconds') : '—'}</TableCell>

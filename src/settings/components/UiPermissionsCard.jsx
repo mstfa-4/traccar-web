@@ -1,4 +1,4 @@
-import { Box, Divider, FormControlLabel, FormGroup, Switch, Typography } from '@mui/material';
+import { Box, Button, Divider, FormControlLabel, FormGroup, Switch, Typography } from '@mui/material';
 import SectionCard from './SectionCard';
 import { UI_PERMISSION_ACTIONS, UI_PERMISSION_PAGES } from '../../common/util/uiPermissions';
 
@@ -52,8 +52,30 @@ const UiPermissionsCard = ({ item, setItem }) => {
     });
   };
 
+  const selectAll = (group, entries) => {
+    const attributes = { ...item.attributes };
+    delete attributes.disabledReports;
+    const selected = Object.fromEntries(entries.map((entry) => [entry.key, true]));
+    setItem({
+      ...item,
+      attributes: {
+        ...attributes,
+        uiPermissions: {
+          ...permissions,
+          [group]: { ...(permissions[group] || {}), ...selected },
+        },
+      },
+    });
+  };
+
   const renderGroup = (group, entries) => (
-    <FormGroup key={group} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 0.25 }}>
+    <>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 0.5 }}>
+        <Button size="small" variant="outlined" onClick={() => selectAll(group, entries)}>
+          انتخاب همه
+        </Button>
+      </Box>
+      <FormGroup key={group} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 0.25 }}>
       {entries.map((entry) => (
         <FormControlLabel
           key={entry.key}
@@ -68,7 +90,8 @@ const UiPermissionsCard = ({ item, setItem }) => {
           label={entry.title}
         />
       ))}
-    </FormGroup>
+      </FormGroup>
+    </>
   );
 
   return (

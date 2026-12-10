@@ -378,25 +378,6 @@ const ServerPage = () => {
                   disabled={!canEditServer}
                   slotProps={{ htmlInput: { accept: '.ico,.png,image/png,image/x-icon' } }}
                 />
-                <FormControl fullWidth disabled={!canEditServer}>
-                  <InputLabel id="server-favicon-label">آیکن سربرگ مرورگر</InputLabel>
-                  <Select
-                    labelId="server-favicon-label"
-                    label="آیکن سربرگ مرورگر"
-                    value={item.attributes?.['ui.favicon'] || ''}
-                    onChange={(event) =>
-                      setItem({
-                        ...item,
-                        attributes: { ...item.attributes, 'ui.favicon': event.target.value },
-                      })
-                    }
-                  >
-                    <MenuItem value="">استفاده از favicon.ico پیش‌فرض</MenuItem>
-                    {files.filter((file) => /\.(ico|png)$/i.test(file)).map((file) => (
-                      <MenuItem key={file} value={file}>{file}</MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
                 <List disablePadding>
                   {files.map((file) => (
                     <ListItem
@@ -429,6 +410,31 @@ const ServerPage = () => {
                     setRemovedFile(null);
                   }}
                 />
+              </SectionCard>
+              <SectionCard title="آیکن سربرگ مرورگر">
+                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
+                  فایل ICO یا PNG را در بخش فایل‌ها بارگذاری کنید، سپس آن را انتخاب و تنظیمات سرور را ذخیره کنید.
+                  پس از ذخیره، آیکن جدید در تب مرورگر نمایش داده می‌شود.
+                </Typography>
+                <FormControl fullWidth disabled={!canEditServer}>
+                  <InputLabel id="server-favicon-label">انتخاب favicon</InputLabel>
+                  <Select
+                    labelId="server-favicon-label"
+                    label="انتخاب favicon"
+                    value={item.attributes?.['ui.favicon'] || ''}
+                    onChange={(event) =>
+                      setItem({
+                        ...item,
+                        attributes: { ...item.attributes, 'ui.favicon': event.target.value },
+                      })
+                    }
+                  >
+                    <MenuItem value="">استفاده از favicon.ico پیش‌فرض</MenuItem>
+                    {files.filter((file) => /\.(ico|png)$/i.test(file)).map((file) => (
+                      <MenuItem key={file} value={file}>{file}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
               </SectionCard>
               <LoadingScreenCard
                 attributes={item.attributes}
