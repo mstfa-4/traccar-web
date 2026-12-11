@@ -58,7 +58,7 @@ const columns = [
 ];
 
 const attributeAliases = {
-  gsm: ['gsmSignal', 'gsmRssi', 'gsmLevel', 'rssi'],
+  gsm: ['gsmSignalLevel', 'gsmSignal', 'gsmRssi', 'gsmLevel', 'rssi'],
   gprs: ['gprsSignal', 'gprsRssi', 'gprsLevel', 'gprsAntenna', 'gprs', 'gprsQuality'],
   // batteryLevel is a percentage. Do not include `battery` here because the
   // server uses that key for battery voltage (KEY_BATTERY), not charge percent.
@@ -188,10 +188,22 @@ const getBatteryLevel = (position) => {
 
 const getBatteryMissingTitle = (position) => {
   const voltage = position.attributes?.battery ?? position.battery;
+  const voltageLevel = position.attributes?.powerLevel ?? position.attributes?.batteryVoltageLevel;
+  if (voltageLevel !== null && voltageLevel !== undefined && voltageLevel !== '') {
+    return `در این بسته فقط سطح ولتاژ/توان دستگاه (${voltageLevel} در مقیاس ۰ تا ۶) گزارش شده است؛ این مقدار درصد شارژ باتری نیست.`;
+  }
   if (voltage !== null && voltage !== undefined && voltage !== '') {
     return `در این بسته درصد شارژ ارسال نشده و فقط ولتاژ باتری (${voltage} ولت) موجود است؛ ولتاژ با درصد شارژ یکسان نیست.`;
   }
   return 'در این بسته اطلاعات درصد شارژ باتری GPS دریافت نشده است؛ خط تیره به معنی صفر درصد نیست.';
+};
+
+const formatGsmSignal = (value) => {
+  const levels = ['بدون سیگنال', 'بسیار ضعیف', 'ضعیف', 'خوب', 'قوی'];
+  const numeric = Number(value);
+  return Number.isInteger(numeric) && numeric >= 0 && numeric <= 4
+    ? `${levels[numeric]} (${numeric}/4)`
+    : String(value);
 };
 
 /*
@@ -315,7 +327,7 @@ const DeviceDataReportPage = () => {
       case 'gsm':
       case 'gprs': {
         const attribute = getAttributeEntry(position, attributeAliases[key]);
-        return attribute ? String(attribute.value) : '—';
+        return attribute ? (key === 'gsm' ? formatGsmSignal(attribute.value) : String(attribute.value)) : '—';
       }
       case 'batteryLevel': {
         const batteryLevel = getBatteryLevel(position);

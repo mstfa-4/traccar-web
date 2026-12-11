@@ -7,7 +7,9 @@ import {
   Checkbox,
   Chip,
   FormControlLabel,
+  IconButton,
   ListItemText,
+  MenuItem,
   Paper,
   Switch,
   Table,
@@ -20,6 +22,8 @@ import {
   Typography,
 } from '@mui/material';
 import { useSelector } from 'react-redux';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import SectionCard from './components/SectionCard';
 import CardsGrid from './components/CardsGrid';
 import PageLayout from '../common/components/PageLayout';
@@ -49,6 +53,7 @@ const DataCollectionPage = () => {
   const [intervalMinutes, setIntervalMinutes] = useState('5');
   const [protocolOptions, setProtocolOptions] = useState([]);
   const [selectedProtocols, setSelectedProtocols] = useState([]);
+  const [gt06Profiles, setGt06Profiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -85,6 +90,14 @@ const DataCollectionPage = () => {
           ? settings.protocols.filter((protocol) => protocolNames.includes(protocol))
           : protocolNames,
       );
+      setGt06Profiles(
+        Array.isArray(settings.gt06Profiles)
+          ? settings.gt06Profiles.map((profile) => ({
+            model: String(profile.model || ''),
+            command: String(profile.command || 'DWXX#'),
+          }))
+          : [],
+      );
     } finally {
       setLoading(false);
     }
@@ -105,12 +118,18 @@ const DataCollectionPage = () => {
       const response = await fetchOrThrow('api/server/data-collection', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled, intervalMinutes: interval, protocols: selectedProtocols }),
+        body: JSON.stringify({
+          enabled,
+          intervalMinutes: interval,
+          protocols: selectedProtocols,
+          gt06Profiles,
+        }),
       });
       const settings = await response.json();
       setEnabled(Boolean(settings.enabled));
       setIntervalMinutes(String(settings.intervalMinutes));
       setSelectedProtocols(Array.isArray(settings.protocols) ? settings.protocols : []);
+      setGt06Profiles(Array.isArray(settings.gt06Profiles) ? settings.gt06Profiles : []);
       setSaved(true);
     } finally {
       setSaving(false);
@@ -141,20 +160,86 @@ const DataCollectionPage = () => {
     }
   }, [t]);
 
+  const formatGsmLevel = (value) => {
+    if (value === null || value === undefined || value === '') return '-';
+    const levels = ['بدون سیگنال', 'بسیار ضعیف', 'ضعیف', 'خوب', 'قوی'];
+    const numeric = Number(value);
+    return Number.isInteger(numeric) && numeric >= 0 && numeric <= 4
+      ? `${levels[numeric]} (${numeric}/4)`
+      : String(value);
+  };
+
+  const formatReportValue = (request, key) => {
+    const value = request[key];
+    if (value === null || value === undefined || value === '') return '-';
+    switch (key) {
+      case 'requestedAt':
+      case 'sentAt':
+      case 'responseAt':
+      case 'fixTime':
+      case 'serverTime':
+        return formatTime(value, 'seconds');
+      case 'latitude':
+      case 'longitude':
+        return Number(value).toFixed(6);
+      case 'speed':
+        return `${(Number(value) * 1.852).toFixed(1)} km/h`;
+      case 'ignition':
+        return value ? 'روشن' : 'خاموش';
+      case 'distance':
+      case 'totalDistance':
+        return `${(Number(value) / 1000).toFixed(2)} km`;
+      case 'course':
+        return `${Number(value).toFixed(0)}°`;
+      case 'altitude':
+        return `${Number(value).toFixed(1)} m`;
+      case 'gsm':
+        return formatGsmLevel(value);
+      case 'batteryLevel':
+        return `${value}%`;
+      case 'powerLevel':
+        return `سطح ${value} از ۶ (سطح ولتاژ/توان؛ درصد باتری نیست)`;
+      default:
+        return String(value);
+    }
+  };
+
   const onExportReport = useCatch(async () => {
     if (!reportResult?.length) return;
-    const rows = reportResult.map((request, index) => ({
-      [t('reportRow')]: index + 1,
-      [t('dataCollectionRequestedAt')]: request.requestedAt ? formatTime(request.requestedAt, 'seconds') : '-',
-      [t('dataCollectionSentAt')]: request.sentAt ? formatTime(request.sentAt, 'seconds') : '-',
-      [t('dataCollectionResponseStatus')]: request.responded
-        ? t('dataCollectionResponseReceived')
-        : request.sent ? t('dataCollectionNoResponse') : t('dataCollectionWaitingToSend'),
-      [t('dataCollectionResponseAt')]: request.responseAt ? formatTime(request.responseAt, 'seconds') : '-',
-      [t('dataCollectionDeviceTime')]: request.fixTime ? formatTime(request.fixTime, 'seconds') : '-',
-      [t('dataCollectionLatitude')]: request.latitude ?? '-',
-      [t('dataCollectionLongitude')]: request.longitude ?? '-',
-    }));
+    const exportColumns = [
+      ['requestedAt', 'dataCollectionRequestedAt'],
+      ['sentAt', 'dataCollectionSentAt'],
+      ['responseAt', 'dataCollectionResponseAt'],
+      ['fixTime', 'dataCollectionDeviceTime'],
+      ['serverTime', 'deviceDataReceivedTime'],
+      ['latitude', 'dataCollectionLatitude'],
+      ['longitude', 'dataCollectionLongitude'],
+      ['speed', 'deviceDataSpeed'],
+      ['ignition', 'deviceDataIgnition'],
+      ['distance', 'deviceDataDistance'],
+      ['totalDistance', 'deviceDataTotalDistance'],
+      ['course', 'deviceDataCourse'],
+      ['altitude', 'deviceDataAltitude'],
+      ['gsm', 'deviceDataGsmAntenna'],
+      ['gprs', 'deviceDataGprsAntenna'],
+      ['batteryLevel', 'deviceDataBatteryLevel'],
+      ['powerLevel', 'dataCollectionPowerLevel'],
+    ];
+    const rows = reportResult.map((request, index) => {
+      const row = { [t('reportRow')]: index + 1 };
+      exportColumns.forEach(([key, label]) => {
+        row[t(label)] = formatReportValue(request, key);
+      });
+      row[t('dataCollectionResponseStatus')] = request.locationReceived && request.statusReceived
+        ? t('dataCollectionLocationAndStatusReceived')
+        : request.locationReceived ? t('dataCollectionLocationReceived')
+          : request.statusReceived ? t('dataCollectionStatusReceived')
+            : request.sent ? t('dataCollectionNoResponse') : t('dataCollectionWaitingToSend');
+      row[t('dataCollectionProtocol')] = request.protocol || '-';
+      row[t('dataCollectionDeviceModel')] = request.deviceModel || '-';
+      row[t('dataCollectionCommand')] = request.command || '-';
+      return row;
+    });
     await exportExcel(
       t('dataCollectionReportTitle'),
       'data-collection-report.xlsx',
@@ -262,6 +347,81 @@ const DataCollectionPage = () => {
                     .replace('{total}', protocolOptions.length.toLocaleString())}
                 </Typography>
               </div>
+              <div>
+                <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>
+                  {t('dataCollectionGt06ProfilesTitle')}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1, lineHeight: 1.8 }}>
+                  {t('dataCollectionGt06ProfilesHint')}
+                </Typography>
+                {!gt06Profiles.length && (
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                    {t('dataCollectionGt06NoProfiles')}
+                  </Typography>
+                )}
+                {gt06Profiles.map((profile, index) => (
+                  <div
+                    key={`gt06-profile-${index}`}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(140px, 1fr) minmax(220px, 1.4fr) auto',
+                      alignItems: 'center',
+                      gap: 8,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <TextField
+                      size="small"
+                      label={t('dataCollectionGt06Model')}
+                      value={profile.model}
+                      onChange={(event) => {
+                        setGt06Profiles((previous) => previous.map((item, itemIndex) => (
+                          itemIndex === index ? { ...item, model: event.target.value } : item
+                        )));
+                        setSaved(false);
+                      }}
+                      disabled={loading || saving}
+                      helperText={index === 0 ? t('dataCollectionGt06ModelHint') : undefined}
+                    />
+                    <TextField
+                      select
+                      size="small"
+                      label={t('dataCollectionGt06Command')}
+                      value={profile.command}
+                      onChange={(event) => {
+                        setGt06Profiles((previous) => previous.map((item, itemIndex) => (
+                          itemIndex === index ? { ...item, command: event.target.value } : item
+                        )));
+                        setSaved(false);
+                      }}
+                      disabled={loading || saving}
+                    >
+                      <MenuItem value="DWXX#">DWXX# (GPRS)</MenuItem>
+                    </TextField>
+                    <IconButton
+                      aria-label={t('sharedRemove')}
+                      onClick={() => {
+                        setGt06Profiles((previous) => previous.filter((_, itemIndex) => itemIndex !== index));
+                        setSaved(false);
+                      }}
+                      disabled={loading || saving}
+                    >
+                      <DeleteOutlineIcon />
+                    </IconButton>
+                  </div>
+                ))}
+                <Button
+                  size="small"
+                  startIcon={<AddIcon />}
+                  onClick={() => {
+                    setGt06Profiles((previous) => [...previous, { model: '', command: 'DWXX#' }]);
+                    setSaved(false);
+                  }}
+                  disabled={loading || saving}
+                >
+                  {t('dataCollectionGt06AddProfile')}
+                </Button>
+              </div>
               {error && <Alert severity="error">{error}</Alert>}
               {saved && <Alert severity="success">{t('dataCollectionSaved')}</Alert>}
               <div className={classes.buttons}>
@@ -289,13 +449,19 @@ const DataCollectionPage = () => {
             />
             {reportError && <Alert severity="error">{reportError}</Alert>}
             {reportCapability && reportCapability.supported === true && (
-              <Alert severity="success">{t('dataCollectionCapabilitySupported')}</Alert>
+              <Alert severity="success">
+                {reportCapability.source === 'gt06Profile' || reportCapability.source === 'gt06CommandSender'
+                  ? t('dataCollectionGt06CapabilitySupported')
+                  : t('dataCollectionCapabilitySupported')}
+              </Alert>
             )}
             {reportCapability && reportCapability.supported === false && (
               <Alert severity="warning">
-                {reportCapability.protocol
-                  ? t('dataCollectionCapabilityUnsupported').replace('{protocol}', reportCapability.protocol)
-                  : t('dataCollectionCapabilityUnsupportedGeneric')}
+                {reportCapability.source === 'gt06Profile' || reportCapability.source === 'gt06CommandSender'
+                  ? t('dataCollectionGt06CapabilityUnsupported').replace('{model}', reportCapability.deviceModel || 'نامشخص')
+                  : reportCapability.protocol
+                    ? t('dataCollectionCapabilityUnsupported').replace('{protocol}', reportCapability.protocol)
+                    : t('dataCollectionCapabilityUnsupportedGeneric')}
               </Alert>
             )}
             {reportCapability && reportCapability.supported == null && (
@@ -316,8 +482,19 @@ const DataCollectionPage = () => {
                         <TableCell>{t('dataCollectionResponseStatus')}</TableCell>
                         <TableCell>{t('dataCollectionResponseAt')}</TableCell>
                         <TableCell>{t('dataCollectionDeviceTime')}</TableCell>
+                        <TableCell>{t('deviceDataReceivedTime')}</TableCell>
                         <TableCell>{t('dataCollectionLatitude')}</TableCell>
                         <TableCell>{t('dataCollectionLongitude')}</TableCell>
+                        <TableCell>{t('deviceDataSpeed')}</TableCell>
+                        <TableCell>{t('deviceDataIgnition')}</TableCell>
+                        <TableCell>{t('deviceDataDistance')}</TableCell>
+                        <TableCell>{t('deviceDataTotalDistance')}</TableCell>
+                        <TableCell>{t('deviceDataCourse')}</TableCell>
+                        <TableCell>{t('deviceDataAltitude')}</TableCell>
+                        <TableCell>{t('deviceDataGsmAntenna')}</TableCell>
+                        <TableCell>{t('deviceDataGprsAntenna')}</TableCell>
+                        <TableCell>{t('deviceDataBatteryLevel')}</TableCell>
+                        <TableCell>{t('dataCollectionPowerLevel')}</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -331,19 +508,33 @@ const DataCollectionPage = () => {
                               size="small"
                               color={position.responded ? 'success' : position.sent ? 'warning' : 'default'}
                               variant="outlined"
-                              label={position.responded
-                                ? t('dataCollectionResponseReceived')
-                                : position.sent ? t('dataCollectionNoResponse') : t('dataCollectionWaitingToSend')}
+                              label={position.locationReceived && position.statusReceived
+                                ? t('dataCollectionLocationAndStatusReceived')
+                                : position.locationReceived ? t('dataCollectionLocationReceived')
+                                  : position.statusReceived ? t('dataCollectionStatusReceived')
+                                    : position.responded ? t('dataCollectionResponseReceived')
+                                      : position.sent ? t('dataCollectionNoResponse') : t('dataCollectionWaitingToSend')}
                             />
                           </TableCell>
-                          <TableCell>{position.responseAt ? formatTime(position.responseAt, 'seconds') : '—'}</TableCell>
-                          <TableCell>{position.fixTime ? formatTime(position.fixTime, 'seconds') : '—'}</TableCell>
-                          <TableCell>{position.latitude ?? '—'}</TableCell>
-                          <TableCell>{position.longitude ?? '—'}</TableCell>
+                          <TableCell>{formatReportValue(position, 'responseAt')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'fixTime')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'serverTime')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'latitude')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'longitude')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'speed')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'ignition')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'distance')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'totalDistance')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'course')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'altitude')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'gsm')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'gprs')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'batteryLevel')}</TableCell>
+                          <TableCell>{formatReportValue(position, 'powerLevel')}</TableCell>
                         </TableRow>
                       )) : (
                         <TableRow>
-                          <TableCell colSpan={8} align="center">
+                          <TableCell colSpan={19} align="center">
                             <Typography color="text.secondary" sx={{ py: 2 }}>
                               {t('dataCollectionNoRecords')}
                             </Typography>
@@ -358,7 +549,7 @@ const DataCollectionPage = () => {
                       total={pagination.total}
                       onPageChange={pagination.setPage}
                       onPageSizeChange={pagination.setPageSize}
-                      colSpan={8}
+                      colSpan={19}
                       disabled={reportLoading}
                     />
                   </Table>
