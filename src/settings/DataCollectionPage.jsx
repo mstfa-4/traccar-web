@@ -23,7 +23,7 @@ import {
 } from '@mui/material';
 import { useSelector } from 'react-redux';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteIcon from '@mui/icons-material/Delete';
 import SectionCard from './components/SectionCard';
 import CardsGrid from './components/CardsGrid';
 import PageLayout from '../common/components/PageLayout';
@@ -406,7 +406,7 @@ const DataCollectionPage = () => {
                       }}
                       disabled={loading || saving}
                     >
-                      <DeleteOutlineIcon />
+                      <DeleteIcon />
                     </IconButton>
                   </div>
                 ))}
