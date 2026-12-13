@@ -15,13 +15,32 @@
 
 let prefetchedSession = null;
 
+/*
+ * مسیرهای عمومی (ورود، ثبت‌نام و ...) بیرون از کامپوننت App رندر می‌شوند و
+ * در نسخه‌ی اصلی هرگز برایشان درخواست `api/session` ارسال نمی‌شد. سرور
+ * Traccar برای استعلام نشستِ کاربرِ واردنشده عمداً ۴۰۴ برمی‌گرداند؛ اگر
+ * پیش‌واکشی روی این مسیرها هم اجرا می‌شد، همان خطای 404 در کنسول ظاهر
+ * می‌شد که در نسخه‌ی اصلی وجود نداشت. بنابراین پیش‌واکشی فقط روی
+ * مسیرهای محافظت‌شده (داخل App) انجام می‌شود.
+ */
+const PUBLIC_PATHS = ['/login', '/register', '/reset-password', '/change-server'];
+
+const isPublicRoute = () => {
+  const basename = new URL(document.baseURI).pathname.replace(/\/+$/, '');
+  let { pathname } = window.location;
+  if (basename && basename !== '/' && pathname.startsWith(basename)) {
+    pathname = pathname.slice(basename.length) || '/';
+  }
+  return PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+};
+
 const settle = (result) => {
   prefetchedSession = Promise.resolve(result);
   return result;
 };
 
 export const startSessionPrefetch = () => {
-  if (prefetchedSession) {
+  if (prefetchedSession || isPublicRoute()) {
     return;
   }
   prefetchedSession = fetch('api/session', { cache: 'no-store' })

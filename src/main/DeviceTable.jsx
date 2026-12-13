@@ -155,7 +155,7 @@ const useStyles = makeStyles()((theme) => ({
     fontSize: '0.75rem',
     /* محتوای طولانی به‌جای بریده شدن، در خط بعدی ادامه پیدا می‌کند (requirement #2) */
     whiteSpace: 'normal',
-    overflowWrap: 'break-word',
+    overflowWrap: 'anywhere',
     wordBreak: 'break-word',
     cursor: 'pointer',
     paddingTop: theme.spacing(0.5),

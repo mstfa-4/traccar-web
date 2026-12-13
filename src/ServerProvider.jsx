@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, IconButton } from '@mui/material';
 import ReplayIcon from '@mui/icons-material/Replay';
 import { useDispatch, useSelector } from 'react-redux';
@@ -13,9 +13,19 @@ const ServerProvider = ({ children }) => {
   const initialized = !!server;
   const [error, setError] = useState(null);
 
+  /*
+   * آخرین مقدار ui.favicon که روی تگ <link> اعمال شده است. اعمال دوباره‌ی
+   * فاوآیکن فقط وقتی لازم است که مقدار این ویژگی واقعاً تغییر کرده باشد؛
+   * اجرای مکرر effect (به‌روزرسانی دوباره‌ی state سرور یا اجرای دوباره در
+   * حالت توسعه) نباید برای همان آدرس درخواست تکراری بسازد.
+   */
+  const appliedFaviconRef = useRef(null);
+
   useEffect(() => {
     if (!server) return;
     const selectedFavicon = server.attributes?.['ui.favicon'];
+    if (appliedFaviconRef.current === selectedFavicon) return;
+    appliedFaviconRef.current = selectedFavicon;
     const link = document.querySelector('link[rel~="icon"]') || document.createElement('link');
     link.rel = 'icon';
     if (selectedFavicon) {

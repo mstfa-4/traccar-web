@@ -321,10 +321,12 @@ const BottomMenu = () => {
             },
             '& .MuiBottomNavigationAction-label': {
               /*
-               * اندازه فونت برچسب‌ها برای خوانایی روی موبایل بزرگ‌تر شد
-               * (requirement #1): مقادیر قبلی (۰٫۵۲rem ≈ ۸px) بسیار ریز بودند.
+               * اندازه فونت برچسب‌ها فقط در موبایل (xs) برای خوانایی بزرگ‌تر شد
+               * (requirement #1)؛ مقدار sm که در دسکتاپ اعمال می‌شود عمداً
+               * همان مقدار نسخه‌ی اصلی (۰٫۶۲rem) نگه داشته شده است تا ظاهر
+               * دسکتاپ هیچ تغییری نکند.
                */
-              fontSize: { xs: '0.64rem', sm: '0.68rem' },
+              fontSize: { xs: '0.64rem', sm: '0.62rem' },
               fontWeight: 700,
               opacity: 0.88,
               transform: 'none',
@@ -346,7 +348,7 @@ const BottomMenu = () => {
                 filter: `drop-shadow(0 3px 4px ${alpha(theme.palette.primary.main, 0.22)})`,
               },
               '& .MuiBottomNavigationAction-label': {
-                fontSize: { xs: '0.66rem', sm: '0.7rem' },
+                fontSize: { xs: '0.66rem', sm: '0.65rem' },
                 fontWeight: 800,
                 opacity: 1,
               },

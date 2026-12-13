@@ -47,22 +47,15 @@ canvas {
   min-width: 0;
 }
 
+/*
+ * دسکتاپ: جدول‌ها مثل نسخه‌ی اصلی تمام‌عرض می‌مانند (width: 100% پیش‌فرض
+ * MUI)، متن سلول‌ها می‌شکند و هیچ اسکرول افقی‌ای در TableContainer به
+ * وجود نمی‌آید. رفتار اسکرول افقی فقط در موبایل (بلوک media پایین‌تر)
+ * فعال است.
+ */
 .MuiTableContainer-root {
   width: 100%;
   max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-}
-
-/*
- * جداول داخل ظرف (TableContainer) همیشه حداقل به اندازه محتوای خودشان عرض
- * دارند تا در موبایل به‌جای له‌شدن ستون‌ها، داخل ظرف به‌سمت چپ/راست اسکرول
- * شوند. جدول‌های سفارشی خارج از ظرف (مثل سایدبار نقشه) تحت تأثیر نیستند.
- */
-.MuiTableContainer-root .MuiTable-root {
-  min-width: max-content;
 }
 
 .MuiTableCell-root {
@@ -106,6 +99,23 @@ canvas {
 }
 
 @media (max-width: 900px) {
+  /*
+   * فقط در موبایل: ظرف جدول اسکرول افقی لمسی می‌گیرد و جدول حداقل به
+   * اندازه محتوای خودش عرض دارد تا به‌جای له‌شدن ستون‌ها، داخل ظرف به
+   * چپ/رایت اسکرول شود. جدول‌های سفارشی خارج از TableContainer (مثل
+   * سایدبار نقشه) تحت تأثیر نیستند.
+   */
+  .MuiTableContainer-root {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .MuiTableContainer-root .MuiTable-root {
+    min-width: max-content;
+  }
+
   /*
    * سلول‌های جدول‌های داخل ظرف در موبایل تک‌خطی می‌مانند تا متن فارسی حرف‌به‌حرف
    * نشکند؛ به‌جای آن جدول داخل TableContainer اسکرول افقی می‌گیرد.
