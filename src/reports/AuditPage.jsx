@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTheme } from '@mui/material/styles';
-import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { formatTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
@@ -92,43 +92,47 @@ const AuditPage = () => {
           onShow={onShow}
           deviceType="none"
           loading={loading}
-          trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
+          trailingAction={
+            <ReportExportButton onClick={onExport} disabled={!items.length || loading} />
+          }
         />
       </div>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            {columns.map((key) => (
-              <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!loading ? (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.id}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                {columns.map((key) => (
-                  <TableCell key={key}>{formatValue(item, key)}</TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableShimmer columns={columns.length + 1} />
-          )}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={columns.length + 1}
-          disabled={loading}
-        />
-      </Table>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              {columns.map((key) => (
+                <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {!loading ? (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.id}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  {columns.map((key) => (
+                    <TableCell key={key}>{formatValue(item, key)}</TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableShimmer columns={columns.length + 1} />
+            )}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={columns.length + 1}
+            disabled={loading}
+          />
+        </Table>
+      </TableContainer>
     </PageLayout>
   );
 };

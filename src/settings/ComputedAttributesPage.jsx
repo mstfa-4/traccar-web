@@ -1,5 +1,5 @@
 import { useCallback, useReducer, useState } from 'react';
-import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useAdministrator } from '../common/util/permissions';
@@ -62,54 +62,60 @@ const ComputedAttributesPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'sharedComputedAttributes']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
-      <Table className={classes.table}>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell>{t('sharedDescription')}</TableCell>
-            <TableCell>{t('sharedAttribute')}</TableCell>
-            <TableCell>{t('sharedExpression')}</TableCell>
-            <TableCell>{t('sharedType')}</TableCell>
-            {administrator && <TableCell className={classes.columnAction} />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {loading ? (
-            <TableShimmer columns={columnCount} endAction={administrator} />
-          ) : (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.id}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                <TableCell>{item.description}</TableCell>
-                <TableCell>{item.attribute}</TableCell>
-                <TableCell>{item.expression}</TableCell>
-                <TableCell>{item.type}</TableCell>
-                {administrator && (
-                  <TableCell className={classes.columnAction} padding="none">
-                    <CollectionActions
-                      itemId={item.id}
-                      editPath="/settings/attribute"
-                      endpoint="attributes/computed"
-                      onReload={reload}
-                    />
-                  </TableCell>
-                )}
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={columnCount}
-          disabled={loading}
-        />
-      </Table>
-      <AddFab permission="attributes.create" editPath="/settings/attribute" disabled={!administrator} />
+      <TableContainer className={classes.table}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              <TableCell>{t('sharedDescription')}</TableCell>
+              <TableCell>{t('sharedAttribute')}</TableCell>
+              <TableCell>{t('sharedExpression')}</TableCell>
+              <TableCell>{t('sharedType')}</TableCell>
+              {administrator && <TableCell className={classes.columnAction} />}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableShimmer columns={columnCount} endAction={administrator} />
+            ) : (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.id}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  <TableCell>{item.description}</TableCell>
+                  <TableCell>{item.attribute}</TableCell>
+                  <TableCell>{item.expression}</TableCell>
+                  <TableCell>{item.type}</TableCell>
+                  {administrator && (
+                    <TableCell className={classes.columnAction} padding="none">
+                      <CollectionActions
+                        itemId={item.id}
+                        editPath="/settings/attribute"
+                        endpoint="attributes/computed"
+                        onReload={reload}
+                      />
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={columnCount}
+            disabled={loading}
+          />
+        </Table>
+      </TableContainer>
+      <AddFab
+        permission="attributes.create"
+        editPath="/settings/attribute"
+        disabled={!administrator}
+      />
     </PageLayout>
   );
 };

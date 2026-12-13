@@ -9,6 +9,7 @@ import {
   Toolbar,
   IconButton,
   Table,
+  TableContainer,
   TableHead,
   TableRow,
   TableCell,
@@ -92,68 +93,72 @@ const NetworkPage = () => {
       <div className={classes.content}>
         <Container maxWidth="sm">
           <Paper>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <RowNumberHeaderCell />
-                  <TableCell>MCC</TableCell>
-                  <TableCell>MNC</TableCell>
-                  <TableCell>LAC</TableCell>
-                  <TableCell>CID</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {cellPagination.pageItems.map((cell, index) => (
-                  <TableRow key={cell.cellId}>
-                    <RowNumberCell value={cellPagination.rowNumber(index)} />
-                    <TableCell>{cell.mobileCountryCode}</TableCell>
-                    <TableCell>{cell.mobileNetworkCode}</TableCell>
-                    <TableCell>{cell.locationAreaCode}</TableCell>
-                    <TableCell>{cell.cellId}</TableCell>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <RowNumberHeaderCell />
+                    <TableCell>MCC</TableCell>
+                    <TableCell>MNC</TableCell>
+                    <TableCell>LAC</TableCell>
+                    <TableCell>CID</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-              <TablePaginationBar
-                page={cellPagination.page}
-                totalPages={cellPagination.totalPages}
-                pageSize={cellPagination.pageSize}
-                total={cellPagination.total}
-                onPageChange={cellPagination.setPage}
-                onPageSizeChange={cellPagination.setPageSize}
-                colSpan={5}
-              />
-            </Table>
+                </TableHead>
+                <TableBody>
+                  {cellPagination.pageItems.map((cell, index) => (
+                    <TableRow key={cell.cellId}>
+                      <RowNumberCell value={cellPagination.rowNumber(index)} />
+                      <TableCell>{cell.mobileCountryCode}</TableCell>
+                      <TableCell>{cell.mobileNetworkCode}</TableCell>
+                      <TableCell>{cell.locationAreaCode}</TableCell>
+                      <TableCell>{cell.cellId}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <TablePaginationBar
+                  page={cellPagination.page}
+                  totalPages={cellPagination.totalPages}
+                  pageSize={cellPagination.pageSize}
+                  total={cellPagination.total}
+                  onPageChange={cellPagination.setPage}
+                  onPageSizeChange={cellPagination.setPageSize}
+                  colSpan={5}
+                />
+              </Table>
+            </TableContainer>
           </Paper>
         </Container>
         <Container maxWidth="sm">
           <Paper>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <RowNumberHeaderCell />
-                  <TableCell>MAC</TableCell>
-                  <TableCell>RSSI</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {wifiPagination.pageItems.map((wifi, index) => (
-                  <TableRow key={wifi.macAddress}>
-                    <RowNumberCell value={wifiPagination.rowNumber(index)} />
-                    <TableCell>{wifi.macAddress}</TableCell>
-                    <TableCell>{wifi.signalStrength}</TableCell>
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <RowNumberHeaderCell />
+                    <TableCell>MAC</TableCell>
+                    <TableCell>RSSI</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-              <TablePaginationBar
-                page={wifiPagination.page}
-                totalPages={wifiPagination.totalPages}
-                pageSize={wifiPagination.pageSize}
-                total={wifiPagination.total}
-                onPageChange={wifiPagination.setPage}
-                onPageSizeChange={wifiPagination.setPageSize}
-                colSpan={3}
-              />
-            </Table>
+                </TableHead>
+                <TableBody>
+                  {wifiPagination.pageItems.map((wifi, index) => (
+                    <TableRow key={wifi.macAddress}>
+                      <RowNumberCell value={wifiPagination.rowNumber(index)} />
+                      <TableCell>{wifi.macAddress}</TableCell>
+                      <TableCell>{wifi.signalStrength}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <TablePaginationBar
+                  page={wifiPagination.page}
+                  totalPages={wifiPagination.totalPages}
+                  pageSize={wifiPagination.pageSize}
+                  total={wifiPagination.total}
+                  onPageChange={wifiPagination.setPage}
+                  onPageSizeChange={wifiPagination.setPageSize}
+                  colSpan={3}
+                />
+              </Table>
+            </TableContainer>
           </Paper>
         </Container>
       </div>

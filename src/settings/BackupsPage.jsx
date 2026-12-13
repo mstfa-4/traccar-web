@@ -4,14 +4,15 @@ import {
   Box,
   Button,
   CircularProgress,
+  IconButton,
   LinearProgress,
   Stack,
   Table,
-  TableRow,
-  TableCell,
-  TableHead,
   TableBody,
-  IconButton,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -136,9 +137,13 @@ const BackupsPage = () => {
           </Box>
           <Button
             variant="contained"
-            startIcon={startingBackup || ['starting', 'running'].includes(backupProgress?.status)
-              ? <CircularProgress size={16} color="inherit" />
-              : <BackupIcon />}
+            startIcon={
+              startingBackup || ['starting', 'running'].includes(backupProgress?.status) ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <BackupIcon />
+              )
+            }
             onClick={handleManualBackup}
             disabled={startingBackup || ['starting', 'running'].includes(backupProgress?.status)}
           >
@@ -148,7 +153,9 @@ const BackupsPage = () => {
         {['starting', 'running'].includes(backupProgress?.status) && (
           <Box sx={{ mt: 2 }}>
             <Stack direction="row" justifyContent="space-between" spacing={1} sx={{ mb: 0.75 }}>
-              <Typography variant="body2">{backupProgress.message || 'در حال تهیه نسخه پشتیبان...'}</Typography>
+              <Typography variant="body2">
+                {backupProgress.message || 'در حال تهیه نسخه پشتیبان...'}
+              </Typography>
               <Typography variant="body2" fontWeight={700}>
                 {`${backupProgress.progress || 0}%`}
               </Typography>
@@ -166,57 +173,63 @@ const BackupsPage = () => {
             {backupProgress.message || 'پشتیبان‌گیری ناموفق بود. گزارش سرور را بررسی کنید.'}
           </Alert>
         )}
-        {backupError && <Alert severity="error" sx={{ mt: 1.5 }}>{backupError}</Alert>}
+        {backupError && (
+          <Alert severity="error" sx={{ mt: 1.5 }}>
+            {backupError}
+          </Alert>
+        )}
       </Box>
-      <Table className={classes.table}>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell>{t('backupName')}</TableCell>
-            <TableCell>{t('backupSize')}</TableCell>
-            <TableCell>{t('backupDate')}</TableCell>
-            <TableCell className={classes.columnAction} />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!items && <TableShimmer columns={5} endAction />}
-          {items && items.length === 0 && (
+      <TableContainer className={classes.table}>
+        <Table>
+          <TableHead>
             <TableRow>
-              <TableCell colSpan={5}>
-                <Typography variant="body2" color="textSecondary">
-                  {t('backupEmpty')}
-                </Typography>
-              </TableCell>
+              <RowNumberHeaderCell />
+              <TableCell>{t('backupName')}</TableCell>
+              <TableCell>{t('backupSize')}</TableCell>
+              <TableCell>{t('backupDate')}</TableCell>
+              <TableCell className={classes.columnAction} />
             </TableRow>
-          )}
-          {items &&
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.name}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                <TableCell>{item.name}</TableCell>
-                <TableCell>{formatSize(item.size)}</TableCell>
-                <TableCell>{formatTime(item.date)}</TableCell>
-                <TableCell className={classes.columnAction} padding="none">
-                  <Tooltip title={t('backupDownload')}>
-                    <IconButton onClick={() => handleDownload(item.name)} size="small">
-                      <FileDownloadIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
+          </TableHead>
+          <TableBody>
+            {!items && <TableShimmer columns={5} endAction />}
+            {items && items.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <Typography variant="body2" color="textSecondary">
+                    {t('backupEmpty')}
+                  </Typography>
                 </TableCell>
               </TableRow>
-            ))}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={5}
-          disabled={!items}
-        />
-      </Table>
+            )}
+            {items &&
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.name}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  <TableCell>{item.name}</TableCell>
+                  <TableCell>{formatSize(item.size)}</TableCell>
+                  <TableCell>{formatTime(item.date)}</TableCell>
+                  <TableCell className={classes.columnAction} padding="none">
+                    <Tooltip title={t('backupDownload')}>
+                      <IconButton onClick={() => handleDownload(item.name)} size="small">
+                        <FileDownloadIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
+                </TableRow>
+              ))}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={5}
+            disabled={!items}
+          />
+        </Table>
+      </TableContainer>
     </PageLayout>
   );
 };

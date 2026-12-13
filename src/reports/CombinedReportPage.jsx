@@ -1,7 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
-import { IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import {
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from '@mui/material';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import ReportFilter from './components/ReportFilter';
@@ -190,59 +198,63 @@ const CombinedReportPage = () => {
               onShow={onShow}
               deviceType="multiple"
               loading={loading}
-              trailingAction={<ReportExportButton onClick={onExport} disabled={!allEvents.length || loading} />}
+              trailingAction={
+                <ReportExportButton onClick={onExport} disabled={!allEvents.length || loading} />
+              }
             />
           </div>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <RowNumberHeaderCell />
-                <TableCell className={classes.columnAction} />
-                <TableCell>{t('sharedDevice')}</TableCell>
-                {columns.map((key) => (
-                  <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {!loading ? (
-                pagination.pageItems.map(({ item, event }, index) => (
-                  <TableRow key={`${item.deviceId}_${event.id}`}>
-                    <RowNumberCell value={pagination.rowNumber(index)} />
-                    <TableCell className={classes.columnAction} padding="none">
-                      {(event.positionId &&
-                        (selected?.event === event ? (
-                          <IconButton size="small" onClick={() => setSelected(null)}>
-                            <GpsFixedIcon fontSize="small" />
-                          </IconButton>
-                        ) : (
-                          <IconButton size="small" onClick={() => setSelected({ item, event })}>
-                            <LocationSearchingIcon fontSize="small" />
-                          </IconButton>
-                        ))) ||
-                        ''}
-                    </TableCell>
-                    <TableCell>{devices[item.deviceId]?.name ?? item.deviceId}</TableCell>
-                    {columns.map((key) => (
-                      <TableCell key={key}>{formatValue(item, event, key)}</TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableShimmer columns={columns.length + 3} />
-              )}
-            </TableBody>
-            <TablePaginationBar
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              pageSize={pagination.pageSize}
-              total={pagination.total}
-              onPageChange={pagination.setPage}
-              onPageSizeChange={pagination.setPageSize}
-              colSpan={columns.length + 3}
-              disabled={loading}
-            />
-          </Table>
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <RowNumberHeaderCell />
+                  <TableCell className={classes.columnAction} />
+                  <TableCell>{t('sharedDevice')}</TableCell>
+                  {columns.map((key) => (
+                    <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {!loading ? (
+                  pagination.pageItems.map(({ item, event }, index) => (
+                    <TableRow key={`${item.deviceId}_${event.id}`}>
+                      <RowNumberCell value={pagination.rowNumber(index)} />
+                      <TableCell className={classes.columnAction} padding="none">
+                        {(event.positionId &&
+                          (selected?.event === event ? (
+                            <IconButton size="small" onClick={() => setSelected(null)}>
+                              <GpsFixedIcon fontSize="small" />
+                            </IconButton>
+                          ) : (
+                            <IconButton size="small" onClick={() => setSelected({ item, event })}>
+                              <LocationSearchingIcon fontSize="small" />
+                            </IconButton>
+                          ))) ||
+                          ''}
+                      </TableCell>
+                      <TableCell>{devices[item.deviceId]?.name ?? item.deviceId}</TableCell>
+                      {columns.map((key) => (
+                        <TableCell key={key}>{formatValue(item, event, key)}</TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableShimmer columns={columns.length + 3} />
+                )}
+              </TableBody>
+              <TablePaginationBar
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                pageSize={pagination.pageSize}
+                total={pagination.total}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                colSpan={columns.length + 3}
+                disabled={loading}
+              />
+            </Table>
+          </TableContainer>
         </div>
       </div>
     </PageLayout>

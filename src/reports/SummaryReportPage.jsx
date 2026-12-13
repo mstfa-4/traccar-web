@@ -4,13 +4,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FormControl,
   InputLabel,
-  Select,
   MenuItem,
+  Select,
   Table,
-  TableHead,
-  TableRow,
   TableBody,
   TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import {
@@ -157,7 +158,9 @@ const SummaryReportPage = () => {
           onSchedule={onSchedule}
           deviceType="multiple"
           loading={loading}
-          trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
+          trailingAction={
+            <ReportExportButton onClick={onExport} disabled={!items.length || loading} />
+          }
         >
           <div className={classes.filterItem}>
             <FormControl fullWidth>
@@ -178,42 +181,44 @@ const SummaryReportPage = () => {
           </div>
         </ReportFilter>
       </div>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell>{t('sharedDevice')}</TableCell>
-            {columns.map((key) => (
-              <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!loading ? (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={`${item.deviceId}_${Date.parse(item.startTime)}`}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                <TableCell>{devices[item.deviceId]?.name || item.deviceId}</TableCell>
-                {columns.map((key) => (
-                  <TableCell key={key}>{formatValue(item, key)}</TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableShimmer columns={columns.length + 2} />
-          )}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={columns.length + 2}
-          disabled={loading}
-        />
-      </Table>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              <TableCell>{t('sharedDevice')}</TableCell>
+              {columns.map((key) => (
+                <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {!loading ? (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={`${item.deviceId}_${Date.parse(item.startTime)}`}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  <TableCell>{devices[item.deviceId]?.name || item.deviceId}</TableCell>
+                  {columns.map((key) => (
+                    <TableCell key={key}>{formatValue(item, key)}</TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableShimmer columns={columns.length + 2} />
+            )}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={columns.length + 2}
+            disabled={loading}
+          />
+        </Table>
+      </TableContainer>
     </PageLayout>
   );
 };

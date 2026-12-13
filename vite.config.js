@@ -16,6 +16,40 @@ export default defineConfig(() => ({
   build: {
     outDir: 'build',
     chunkSizeWarningLimit: 1100,
+    /*
+     * تفکیک کتابخانه‌های اصلی به chunks مستقل (requirement #2 - سرعت):
+     * کدهای برنامه (که با هر انتشار تغییر می‌کنند) از کتابخانه‌های پایدار
+     * جدا می‌شوند تا مرورگر بتواند بخش‌های تغییرنکرده را از کش بخواند و
+     * فقط بخش کوچک‌ترِ برنامه را دوباره دانلود کند. علاوه بر آن، فایل‌های
+     * مستقل به‌صورت موازی دانلود می‌شوند و زمان بارگذاری اولیه کاهش می‌یابد.
+     * از advancedChunks (روش بومی Rolldown/Vite 8) استفاده می‌شود؛
+     * کتابخانه‌های فقط-دینامیک (exceljs, hls.js) در این فهرست نیستند تا
+     * فقط در صورت نیاز بارگذاری شوند.
+     */
+    rolldownOptions: {
+      output: {
+        advancedChunks: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|react-redux|scheduler|dayjs|@reduxjs[\\/]toolkit|redux|immer|reselect|use-sync-external-store)[\\/]/,
+            },
+            {
+              name: 'mui-vendor',
+              test: /[\\/]node_modules[\\/](@mui|@emotion|@pmmmwh|tss-react|stylis)[\\/]/,
+            },
+            {
+              name: 'map-vendor',
+              test: /[\\/]node_modules[\\/](maplibre-gl|maplibre-google-maps|@mapbox|pmtiles|@tmcw|@turf|gcoord|wellknown)[\\/]/,
+            },
+            {
+              name: 'chart-vendor',
+              test: /[\\/]node_modules[\\/]recharts[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
   plugins: [
     svgr(),

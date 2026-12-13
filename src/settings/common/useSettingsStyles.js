@@ -3,6 +3,14 @@ import { makeStyles } from 'tss-react/mui';
 export default makeStyles()((theme) => ({
   table: {
     marginBottom: theme.spacing(10),
+    /*
+     * در موبایل فضای منوی پایین توسط paddingBottom کلاس content در
+     * PageLayout رزرو می‌شود (requirement #1 - ریسپانسیو)؛ حاشیه اضافی جدول
+     * حذف می‌شود تا انتهای صفحه فضای خالی دوبل نیفتد.
+     */
+    [theme.breakpoints.down('md')]: {
+      marginBottom: theme.spacing(2),
+    },
   },
   columnAction: {
     width: '1%',

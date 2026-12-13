@@ -40,7 +40,10 @@ import { useAdministrator, useRestriction } from '../common/util/permissions';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import {
-  KEYHAN_PRESETS, KEYHAN_DEFAULT_PALETTE, KEYHAN_THEME_FIELDS, KEYHAN_THEME_FIELD_GROUPS,
+  KEYHAN_PRESETS,
+  KEYHAN_DEFAULT_PALETTE,
+  KEYHAN_THEME_FIELDS,
+  KEYHAN_THEME_FIELD_GROUPS,
 } from '../common/theme/palettes';
 
 const deviceFields = [
@@ -215,7 +218,8 @@ const PreferencesPage = () => {
                   </Box>
                 )}
                 <Typography variant="caption" color="text.secondary">
-                  انتخاب تم و رنگ‌های دلخواه در حساب کاربری ذخیره می‌شود و روی تنظیمات سایر کاربران یا تنظیمات سرور اثری ندارد.
+                  انتخاب تم و رنگ‌های دلخواه در حساب کاربری ذخیره می‌شود و روی تنظیمات سایر کاربران
+                  یا تنظیمات سرور اثری ندارد.
                 </Typography>
               </SectionCard>
               <SectionCard
@@ -391,7 +395,7 @@ const PreferencesPage = () => {
                         checked={
                           Object.prototype.hasOwnProperty.call(attributes, 'mapCluster')
                             ? attributes.mapCluster
-                            : true
+                            : false
                         }
                         onChange={(e) =>
                           setAttributes({ ...attributes, mapCluster: e.target.checked })

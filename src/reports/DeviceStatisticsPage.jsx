@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
@@ -64,40 +64,42 @@ const DeviceStatisticsPage = () => {
           </div>
         </ReportFilter>
       </div>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            {deviceColumns.map(([key, label]) => (
-              <TableCell key={key}>{t(label)}</TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!loading ? (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.deviceId}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                {deviceColumns.map(([key]) => (
-                  <TableCell key={key}>{item[key]}</TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableShimmer columns={deviceColumns.length + 1} />
-          )}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={deviceColumns.length + 1}
-          disabled={loading}
-        />
-      </Table>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              {deviceColumns.map(([key, label]) => (
+                <TableCell key={key}>{t(label)}</TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {!loading ? (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.deviceId}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  {deviceColumns.map(([key]) => (
+                    <TableCell key={key}>{item[key]}</TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableShimmer columns={deviceColumns.length + 1} />
+            )}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={deviceColumns.length + 1}
+            disabled={loading}
+          />
+        </Table>
+      </TableContainer>
     </PageLayout>
   );
 };

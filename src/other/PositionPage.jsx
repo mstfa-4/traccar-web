@@ -2,17 +2,18 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
-  Typography,
-  Container,
-  Paper,
   AppBar,
-  Toolbar,
+  Container,
   IconButton,
+  Paper,
   Table,
+  TableBody,
+  TableCell,
+  TableContainer,
   TableHead,
   TableRow,
-  TableCell,
-  TableBody,
+  Toolbar,
+  Typography,
 } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -32,7 +33,7 @@ const useStyles = makeStyles()((theme) => ({
   table: {
     tableLayout: 'fixed',
     '& th, & td': {
-      overflowWrap: 'anywhere',
+      overflowWrap: 'break-word',
     },
   },
   content: {
@@ -89,43 +90,45 @@ const PositionPage = () => {
       <div className={classes.content}>
         <Container maxWidth="lg">
           <Paper>
-            <Table className={classes.table}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t('stateName')}</TableCell>
-                  <TableCell>{t('sharedName')}</TableCell>
-                  <TableCell>{t('stateValue')}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {item &&
-                  Object.getOwnPropertyNames(item)
-                    .filter((it) => it !== 'attributes')
-                    .map((property) => (
-                      <TableRow key={property}>
-                        <TableCell>{property}</TableCell>
+            <TableContainer className={classes.table}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>{t('stateName')}</TableCell>
+                    <TableCell>{t('sharedName')}</TableCell>
+                    <TableCell>{t('stateValue')}</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {item &&
+                    Object.getOwnPropertyNames(item)
+                      .filter((it) => it !== 'attributes')
+                      .map((property) => (
+                        <TableRow key={property}>
+                          <TableCell>{property}</TableCell>
+                          <TableCell>
+                            <strong>{positionAttributes[property]?.name}</strong>
+                          </TableCell>
+                          <TableCell>
+                            <PositionValue position={item} property={property} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                  {item &&
+                    Object.getOwnPropertyNames(item.attributes || {}).map((attribute) => (
+                      <TableRow key={attribute}>
+                        <TableCell>{attribute}</TableCell>
                         <TableCell>
-                          <strong>{positionAttributes[property]?.name}</strong>
+                          <strong>{positionAttributes[attribute]?.name}</strong>
                         </TableCell>
                         <TableCell>
-                          <PositionValue position={item} property={property} />
+                          <PositionValue position={item} attribute={attribute} />
                         </TableCell>
                       </TableRow>
                     ))}
-                {item &&
-                  Object.getOwnPropertyNames(item.attributes || {}).map((attribute) => (
-                    <TableRow key={attribute}>
-                      <TableCell>{attribute}</TableCell>
-                      <TableCell>
-                        <strong>{positionAttributes[attribute]?.name}</strong>
-                      </TableCell>
-                      <TableCell>
-                        <PositionValue position={item} attribute={attribute} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Paper>
         </Container>
       </div>

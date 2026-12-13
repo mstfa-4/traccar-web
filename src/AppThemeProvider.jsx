@@ -9,9 +9,18 @@ import theme from './common/theme';
 import { useLocalization } from './common/components/LocalizationProvider';
 import { getThemeSettings, bodyBackground, alphaColor } from './common/theme/palettes';
 
+/*
+ * `prepend: true` استایل‌های Emotion را «قبل» از global.css تزریق می‌کند
+ * (requirement #1 - ریسپانسیو): تا پیش از این، تگ‌های استایل بعد از لینک
+ * global.css به انتهای head اضافه می‌شدند و در نتیجه همه‌ی قوانین واکنش‌گرای
+ * موبایلِ global.css (nowrap شدن سلول‌های جدول، اندازه دیالوگ‌ها، ارتفاع
+ * حداقل منوها و ...) با همان specificity توسط استایل‌های کامپوننت‌ها
+ * بی‌اثر می‌شد. با prepend، ترتیب موردنظر StyledEngineProvider injectFirst
+ * (که در index.jsx فعال است) برای کل برنامه برقرار می‌شود.
+ */
 const cache = {
-  ltr: createCache({ key: 'muiltr', stylisPlugins: [prefixer] }),
-  rtl: createCache({ key: 'muirtl', stylisPlugins: [prefixer, rtlPlugin] }),
+  ltr: createCache({ key: 'muiltr', stylisPlugins: [prefixer], prepend: true }),
+  rtl: createCache({ key: 'muirtl', stylisPlugins: [prefixer, rtlPlugin], prepend: true }),
 };
 
 const AppThemeProvider = ({ children }) => {
@@ -34,7 +43,10 @@ const AppThemeProvider = ({ children }) => {
     document.body.style.setProperty('--app-accent-dark', colors.accent_dark_color);
     document.body.style.setProperty('--app-muted-text', colors.text_muted_color);
     document.body.style.setProperty('--app-border-color', colors.border_color);
-    document.body.style.setProperty('--app-glass-surface', alphaColor(colors.content_background, 0.72));
+    document.body.style.setProperty(
+      '--app-glass-surface',
+      alphaColor(colors.content_background, 0.72),
+    );
     document.body.style.setProperty('--app-glass-border', alphaColor(colors.border_color, 0.55));
     document.body.style.setProperty('--app-sidebar-background', colors.sidebar_background);
     document.body.style.setProperty('--app-sidebar-text', colors.sidebar_text_color);

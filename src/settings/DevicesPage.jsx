@@ -3,15 +3,16 @@ import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { makeStyles } from 'tss-react/mui';
 import {
-  Table,
-  TableRow,
-  TableCell,
-  TableHead,
-  TableBody,
   Button,
-  TableFooter,
   FormControlLabel,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableFooter,
+  TableHead,
+  TableRow,
   Tooltip,
 } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
@@ -145,98 +146,100 @@ const DevicesPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'deviceTitle']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
-      <Table className={settingsClasses.table}>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell>{t('sharedName')}</TableCell>
-            <TableCell>{t('deviceIdentifier')}</TableCell>
-            <TableCell>{t('groupParent')}</TableCell>
-            <TableCell>{t('sharedPhone')}</TableCell>
-            <TableCell>{t('deviceModel')}</TableCell>
-            <TableCell>{t('deviceContact')}</TableCell>
-            <TableCell>{t('userExpirationTime')}</TableCell>
-            <TableCell>{t('positionAddress')}</TableCell>
-            {manager && <TableCell>{t('settingsUsers')}</TableCell>}
-            <TableCell className={settingsClasses.columnAction} />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {loading ? (
-            <TableShimmer columns={columnCount} endAction />
-          ) : (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.id}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                <TableCell>{item.name}</TableCell>
-                <TableCell>{item.uniqueId}</TableCell>
-                <TableCell>{item.groupId ? groups[item.groupId]?.name : null}</TableCell>
-                <TableCell>{item.phone}</TableCell>
-                <TableCell>{item.model}</TableCell>
-                <TableCell>{item.contact}</TableCell>
-                <TableCell>{formatTime(item.expirationTime, 'date')}</TableCell>
-                <TableCell>
-                  {positions[item.id] && (
-                    <AddressValue
-                      latitude={positions[item.id].latitude}
-                      longitude={positions[item.id].longitude}
-                      originalAddress={positions[item.id]?.address}
-                    />
-                  )}
-                </TableCell>
-                {manager && (
+      <TableContainer className={settingsClasses.table}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              <TableCell>{t('sharedName')}</TableCell>
+              <TableCell>{t('deviceIdentifier')}</TableCell>
+              <TableCell>{t('groupParent')}</TableCell>
+              <TableCell>{t('sharedPhone')}</TableCell>
+              <TableCell>{t('deviceModel')}</TableCell>
+              <TableCell>{t('deviceContact')}</TableCell>
+              <TableCell>{t('userExpirationTime')}</TableCell>
+              <TableCell>{t('positionAddress')}</TableCell>
+              {manager && <TableCell>{t('settingsUsers')}</TableCell>}
+              <TableCell className={settingsClasses.columnAction} />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableShimmer columns={columnCount} endAction />
+            ) : (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.id}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  <TableCell>{item.name}</TableCell>
+                  <TableCell>{item.uniqueId}</TableCell>
+                  <TableCell>{item.groupId ? groups[item.groupId]?.name : null}</TableCell>
+                  <TableCell>{item.phone}</TableCell>
+                  <TableCell>{item.model}</TableCell>
+                  <TableCell>{item.contact}</TableCell>
+                  <TableCell>{formatTime(item.expirationTime, 'date')}</TableCell>
                   <TableCell>
-                    <DeviceUsersValue deviceId={item.id} />
+                    {positions[item.id] && (
+                      <AddressValue
+                        latitude={positions[item.id].latitude}
+                        longitude={positions[item.id].longitude}
+                        originalAddress={positions[item.id]?.address}
+                      />
+                    )}
                   </TableCell>
-                )}
-                <TableCell className={settingsClasses.columnAction} padding="none">
-                  <CollectionActions
-                    itemId={item.id}
-                    editPath="/settings/device"
-                    endpoint="devices"
-                    onReload={reload}
-                    customActions={[actionConnections]}
-                    readonly={deviceReadonly}
-                  />
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-        <TableFooter>
-          <PaginationFooterRow
-            page={pagination.page}
-            totalPages={pagination.totalPages}
-            pageSize={pagination.pageSize}
-            total={pagination.total}
-            onPageChange={pagination.setPage}
-            onPageSizeChange={pagination.setPageSize}
-            colSpan={columnCount}
-            disabled={loading}
-          />
-          <TableRow>
-            <TableCell>
-              <Button onClick={handleExport} variant="text" disabled={!items.length}>
-                {t('reportExport')}
-              </Button>
-            </TableCell>
-            <TableCell colSpan={columnCount - 1} align="right">
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={showAll}
-                    onChange={(e) => setShowAll(e.target.checked)}
-                    size="small"
-                  />
-                }
-                label={t('notificationAlways')}
-                labelPlacement="start"
-                disabled={!manager}
-              />
-            </TableCell>
-          </TableRow>
-        </TableFooter>
-      </Table>
+                  {manager && (
+                    <TableCell>
+                      <DeviceUsersValue deviceId={item.id} />
+                    </TableCell>
+                  )}
+                  <TableCell className={settingsClasses.columnAction} padding="none">
+                    <CollectionActions
+                      itemId={item.id}
+                      editPath="/settings/device"
+                      endpoint="devices"
+                      onReload={reload}
+                      customActions={[actionConnections]}
+                      readonly={deviceReadonly}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+          <TableFooter>
+            <PaginationFooterRow
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              colSpan={columnCount}
+              disabled={loading}
+            />
+            <TableRow>
+              <TableCell>
+                <Button onClick={handleExport} variant="text" disabled={!items.length}>
+                  {t('reportExport')}
+                </Button>
+              </TableCell>
+              <TableCell colSpan={columnCount - 1} align="right">
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={showAll}
+                      onChange={(e) => setShowAll(e.target.checked)}
+                      size="small"
+                    />
+                  }
+                  label={t('notificationAlways')}
+                  labelPlacement="start"
+                  disabled={!manager}
+                />
+              </TableCell>
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </TableContainer>
       <AddFab permission="device.create" editPath="/settings/device" />
       {!readonly && (
         <BaseFab

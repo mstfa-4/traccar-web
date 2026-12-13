@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTheme } from '@mui/material/styles';
 import {
-  Table,
-  TableRow,
-  TableCell,
-  TableHead,
-  TableBody,
   MenuItem,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   TextField,
 } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -94,7 +95,8 @@ const StatisticsPage = () => {
     const rows = items.map((item, index) => {
       const row = { [t('sharedRowNumber')]: index + 1 };
       columns.forEach((key) => {
-        row[t(columnsMap.get(key))] = key === 'captureTime' ? formatTime(item[key], 'date') : item[key];
+        row[t(columnsMap.get(key))] =
+          key === 'captureTime' ? formatTime(item[key], 'date') : item[key];
       });
       return row;
     });
@@ -110,47 +112,51 @@ const StatisticsPage = () => {
           onShow={onShow}
           deviceType="none"
           loading={loading}
-          trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
+          trailingAction={
+            <ReportExportButton onClick={onExport} disabled={!items.length || loading} />
+          }
         >
           <StatisticsTypeSelect />
         </ReportFilter>
       </div>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            {columns.map((key) => (
-              <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!loading ? (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.id ?? item.captureTime ?? index}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                {columns.map((key) => (
-                  <TableCell key={key}>
-                    {key === 'captureTime' ? formatTime(item[key], 'date') : item[key]}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableShimmer columns={columns.length + 1} />
-          )}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={columns.length + 1}
-          disabled={loading}
-        />
-      </Table>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              {columns.map((key) => (
+                <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {!loading ? (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.id ?? item.captureTime ?? index}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  {columns.map((key) => (
+                    <TableCell key={key}>
+                      {key === 'captureTime' ? formatTime(item[key], 'date') : item[key]}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableShimmer columns={columns.length + 1} />
+            )}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={columns.length + 1}
+            disabled={loading}
+          />
+        </Table>
+      </TableContainer>
     </PageLayout>
   );
 };

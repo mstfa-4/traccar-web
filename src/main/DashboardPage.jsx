@@ -138,6 +138,10 @@ const useStyles = makeStyles()((theme) => ({
     },
     '& .MuiInputBase-input': {
       fontSize: '0.76rem',
+      /* خوانایی بهتر متن و برچسب شناور فیلدها روی موبایل (requirement #1) */
+      [theme.breakpoints.down('sm')]: {
+        fontSize: '0.84rem',
+      },
     },
     [theme.breakpoints.down('sm')]: {
       gap: theme.spacing(0.5),
@@ -160,6 +164,9 @@ const useStyles = makeStyles()((theme) => ({
     maxWidth: 420,
     '& .MuiInputBase-input': {
       fontSize: '0.76rem',
+      [theme.breakpoints.down('sm')]: {
+        fontSize: '0.84rem',
+      },
     },
     [theme.breakpoints.down('sm')]: {
       minWidth: 110,
@@ -173,6 +180,9 @@ const useStyles = makeStyles()((theme) => ({
     flex: '0 1 145px',
     '& .MuiInputBase-input': {
       fontSize: '0.75rem',
+      [theme.breakpoints.down('sm')]: {
+        fontSize: '0.84rem',
+      },
     },
     [theme.breakpoints.down('sm')]: {
       minWidth: 0,
@@ -195,6 +205,14 @@ const useStyles = makeStyles()((theme) => ({
     '&::-webkit-scrollbar': {
       display: 'none',
     },
+    /*
+     * لبه‌های ردیف فیلترها به‌صورت محو نمایش داده می‌شوند تا معلوم شود
+     * آیتم‌های بیشتری در ادامه (اسکرول افقی) وجود دارد (requirement #1).
+     */
+    maskImage:
+      'linear-gradient(to left, transparent 0, black 22px, black calc(100% - 22px), transparent 100%)',
+    WebkitMaskImage:
+      'linear-gradient(to left, transparent 0, black 22px, black calc(100% - 22px), transparent 100%)',
     '& .MuiChip-root': {
       height: 24,
       flexShrink: 0,
@@ -203,6 +221,14 @@ const useStyles = makeStyles()((theme) => ({
       borderRadius: 999,
       border: `1px solid ${theme.palette.glass.hairline}`,
       backgroundColor: alpha(theme.palette.background.paper, 0.58),
+      /*
+       * فیلترهای دسته‌بندی روی موبایل بلندتر و راحت‌تر برای لمس هستند
+       * (requirement #1 - ریسپانسیو).
+       */
+      [theme.breakpoints.down('sm')]: {
+        height: 30,
+        fontSize: '0.7rem',
+      },
     },
     '& .MuiChip-label': {
       px: 1,
@@ -290,7 +316,7 @@ const useStyles = makeStyles()((theme) => ({
   bodyCell: {
     fontSize: '0.7rem',
     whiteSpace: 'normal',
-    overflowWrap: 'anywhere',
+    overflowWrap: 'break-word',
     wordBreak: 'break-word',
     paddingTop: theme.spacing(0.4),
     paddingBottom: theme.spacing(0.4),
@@ -305,7 +331,7 @@ const useStyles = makeStyles()((theme) => ({
     fontVariantNumeric: 'tabular-nums',
     direction: 'ltr',
     textAlign: 'end',
-    overflowWrap: 'anywhere',
+    overflowWrap: 'break-word',
   },
   phoneCell: {
     fontVariantNumeric: 'tabular-nums',
@@ -472,7 +498,7 @@ const useStyles = makeStyles()((theme) => ({
     fontSize: '0.8rem',
     lineHeight: 1.5,
     textAlign: 'start',
-    overflowWrap: 'anywhere',
+    overflowWrap: 'break-word',
     whiteSpace: 'pre-line',
     color: theme.palette.text.primary,
   },
@@ -536,7 +562,7 @@ const useStyles = makeStyles()((theme) => ({
   noteText: {
     marginTop: theme.spacing(0.75),
     whiteSpace: 'pre-wrap',
-    overflowWrap: 'anywhere',
+    overflowWrap: 'break-word',
     lineHeight: 1.65,
     fontSize: '0.8rem',
   },
@@ -623,6 +649,17 @@ const DashboardPage = () => {
   const features = useFeatures();
 
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
+
+  /*
+   * ستون‌های کم‌اهمیت جدول پیشخوان در صفحه‌های کوچک مخفی می‌شوند
+   * (requirement #1 - ریسپانسیو): در موبایل فقط ردیف، نام خودرو، وضعیت و
+   * دکمه‌ها می‌ماند تا ستون‌ها له نشوند و متن بدون شکستن حرف‌به‌حرف خوانا
+   * باشد. در تبلت (زیر md) تلفن و کدینگ مخفی می‌شوند.
+   */
+  const compactTable = useMediaQuery(theme.breakpoints.down('sm'));
+  const narrowTable = useMediaQuery(theme.breakpoints.down('md'));
+  /* موبایل: IMEI، مدل، گروه (۳ ستون) + تلفن، کدینگ (۲ ستون) مخفی؛ تبلت: فقط تلفن و کدینگ */
+  const tableColCount = 9 - (compactTable ? 3 : 0) - (narrowTable ? 2 : 0);
 
   const admin = useAdministrator();
   const canShowOnMap = useUiPermission('dashboard.showOnMap', 'actions');
@@ -981,7 +1018,10 @@ const DashboardPage = () => {
               label: t('deviceLastPositionTime'),
               // The requested device-position display is shifted back by 03:30 before Tehran formatting.
               value: position?.fixTime
-                ? formatTime(new Date(new Date(position.fixTime).getTime() - 210 * 60 * 1000), 'minutes')
+                ? formatTime(
+                    new Date(new Date(position.fixTime).getTime() - 210 * 60 * 1000),
+                    'minutes',
+                  )
                 : '—',
               icon: <LocationOnIcon fontSize="small" />,
             },
@@ -1142,10 +1182,7 @@ const DashboardPage = () => {
   );
 
   return (
-    <div
-      className={classes.root}
-      style={features.disableTabs ? { paddingBottom: 0 } : undefined}
-    >
+    <div className={classes.root} style={features.disableTabs ? { paddingBottom: 0 } : undefined}>
       <Paper elevation={0} className={classes.header}>
         <Typography className={classes.title}>{t('dashboardTitle')}</Typography>
         <Typography className={classes.subtitle}>
@@ -1238,12 +1275,22 @@ const DashboardPage = () => {
               <TableHead>
                 <TableRow>
                   <TableCell className={classes.headerCell}>{t('sharedRowNumber')}</TableCell>
-                  <TableCell className={classes.headerCell}>{t('deviceImei')}</TableCell>
-                  <TableCell className={classes.headerCell}>{t('dashboardModel')}</TableCell>
-                  <TableCell className={classes.headerCell}>{t('sharedPhone')}</TableCell>
+                  {!compactTable && (
+                    <TableCell className={classes.headerCell}>{t('deviceImei')}</TableCell>
+                  )}
+                  {!compactTable && (
+                    <TableCell className={classes.headerCell}>{t('dashboardModel')}</TableCell>
+                  )}
+                  {!narrowTable && (
+                    <TableCell className={classes.headerCell}>{t('sharedPhone')}</TableCell>
+                  )}
                   <TableCell className={classes.headerCell}>{t('dashboardVehicleName')}</TableCell>
-                  <TableCell className={classes.headerCell}>{t('deviceCoding')}</TableCell>
-                  <TableCell className={classes.headerCell}>{t('deviceGroup')}</TableCell>
+                  {!narrowTable && (
+                    <TableCell className={classes.headerCell}>{t('deviceCoding')}</TableCell>
+                  )}
+                  {!compactTable && (
+                    <TableCell className={classes.headerCell}>{t('deviceGroup')}</TableCell>
+                  )}
                   <TableCell className={classes.headerCell}>{t('deviceStatus')}</TableCell>
                   <TableCell className={classes.headerCell} />
                 </TableRow>
@@ -1268,18 +1315,28 @@ const DashboardPage = () => {
                       <TableCell className={`${classes.bodyCell} ${classes.rowNumberCell}`}>
                         {pagination.rowNumber(index)}
                       </TableCell>
-                      <TableCell className={`${classes.bodyCell} ${classes.imeiCell}`}>
-                        {rowDevice.uniqueId}
-                      </TableCell>
-                      <TableCell className={classes.bodyCell}>{rowDevice.model}</TableCell>
-                      <TableCell className={`${classes.bodyCell} ${classes.phoneCell}`}>
-                        {rowDevice.phone}
-                      </TableCell>
+                      {!compactTable && (
+                        <TableCell className={`${classes.bodyCell} ${classes.imeiCell}`}>
+                          {rowDevice.uniqueId}
+                        </TableCell>
+                      )}
+                      {!compactTable && (
+                        <TableCell className={classes.bodyCell}>{rowDevice.model}</TableCell>
+                      )}
+                      {!narrowTable && (
+                        <TableCell className={`${classes.bodyCell} ${classes.phoneCell}`}>
+                          {rowDevice.phone}
+                        </TableCell>
+                      )}
                       <TableCell className={classes.bodyCell}>{rowDevice.name}</TableCell>
-                      <TableCell className={classes.bodyCell}>
-                        {rowDevice.attributes?.coding}
-                      </TableCell>
-                      <TableCell className={classes.bodyCell}>{groupName(rowDevice)}</TableCell>
+                      {!narrowTable && (
+                        <TableCell className={classes.bodyCell}>
+                          {rowDevice.attributes?.coding}
+                        </TableCell>
+                      )}
+                      {!compactTable && (
+                        <TableCell className={classes.bodyCell}>{groupName(rowDevice)}</TableCell>
+                      )}
                       <TableCell className={classes.bodyCell}>
                         <span className={classes.statusCell}>
                           <span
@@ -1317,27 +1374,29 @@ const DashboardPage = () => {
                             </IconButton>
                           </Tooltip>
                         )}
-                        {canDeviceNotes && <Tooltip title={t('dashboardDeviceNotes')} placement="left">
-                          <IconButton
-                            size="small"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setNotesDialogDevice(rowDevice);
-                              setDeviceNotes([]);
-                              setNotesText('');
-                              setNotesError('');
-                            }}
-                          >
-                            <NoteAltIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>}
+                        {canDeviceNotes && (
+                          <Tooltip title={t('dashboardDeviceNotes')} placement="left">
+                            <IconButton
+                              size="small"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setNotesDialogDevice(rowDevice);
+                                setDeviceNotes([]);
+                                setNotesText('');
+                                setNotesError('');
+                              }}
+                            >
+                              <NoteAltIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
                       </TableCell>
                     </TableRow>
                   );
                 })}
                 {pagination.pageItems.length === 0 && (
                   <TableRow>
-                    <TableCell className={classes.emptyCell} colSpan={9}>
+                    <TableCell className={classes.emptyCell} colSpan={tableColCount}>
                       {t('sharedNoData')}
                     </TableCell>
                   </TableRow>
@@ -1349,7 +1408,7 @@ const DashboardPage = () => {
             <Table size="small">
               <tfoot>
                 <PaginationFooterRow
-                  colSpan={9}
+                  colSpan={tableColCount}
                   page={pagination.page}
                   totalPages={pagination.totalPages}
                   pageSize={pagination.pageSize}

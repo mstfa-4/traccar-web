@@ -6,9 +6,8 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useDispatch, useSelector } from 'react-redux';
 import MenuIcon from '@mui/icons-material/Menu';
 import DeviceTable from './DeviceTable';
-import BottomMenu from '../common/components/BottomMenu';
-import StatusCard from '../common/components/StatusCard';
 import { devicesActions } from '../store';
+import BottomMenu from '../common/components/BottomMenu';
 import EventsDrawer from './EventsDrawer';
 import useFilter from './useFilter';
 import MainToolbar from './MainToolbar';
@@ -18,6 +17,14 @@ import useFeatures from '../common/util/useFeatures';
 import usePersistedState from '../common/util/usePersistedState';
 
 const MainMap = lazy(() => import('./MainMap'));
+
+/*
+ * کارت وضعیت دستگاه فقط پس از انتخاب دستگاه بارگذاری می‌شود (requirement #2 -
+ * سرعت): این کارت به MapView و کتابخانه‌ی سنگین نقشه وابسته است و با بارگذاری
+ * تنبل، maplibre-gl از مسیر راه‌اندازی اولیه‌ی صفحه حذف می‌شود و فقط با باز
+ * شدن صفحه نقشه/انتخاب دستگاه دریافت می‌شود.
+ */
+const StatusCard = lazy(() => import('../common/components/StatusCard'));
 
 const useStyles = makeStyles()((theme) => ({
   root: {
@@ -300,17 +307,19 @@ const MainPage = () => {
       )}
       <EventsDrawer open={eventsOpen} onClose={() => setEventsOpen(false)} />
       {selectedDeviceId && !features.disableStatusCard && (
-        <StatusCard
-          deviceId={selectedDeviceId}
-          position={selectedPosition}
-          anchorToMarker
-          onClose={() => dispatch(devicesActions.selectId(null))}
-          desktopPadding={
-            features.disableDeviceList || !devicesOpen
-              ? 0
-              : theme.dimensions.devicePanelWidthDesktop
-          }
-        />
+        <Suspense fallback={null}>
+          <StatusCard
+            deviceId={selectedDeviceId}
+            position={selectedPosition}
+            anchorToMarker
+            onClose={() => dispatch(devicesActions.selectId(null))}
+            desktopPadding={
+              features.disableDeviceList || !devicesOpen
+                ? 0
+                : theme.dimensions.devicePanelWidthDesktop
+            }
+          />
+        </Suspense>
       )}
     </div>
   );

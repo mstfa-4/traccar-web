@@ -24,7 +24,12 @@ const MapPositionMarkers = ({
   const deviceIcons = useDeviceIcons();
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);
 
-  const mapCluster = useAttributePreference('mapCluster', true);
+  /*
+   * خوشه‌بندی نشانگرها به‌صورت پیش‌فرض برای همه کاربران (از جمله کاربران
+   * جدیدی که هنوز این تنظیم را ذخیره نکرده‌اند) خاموش است؛ کاربر در صورت
+   * تمایل می‌تواند آن را در صفحه ترجیحات فعال کند.
+   */
+  const mapCluster = useAttributePreference('mapCluster', false);
   const directionType = useAttributePreference('mapDirection', 'selected');
 
   const onMapClickCallback = useCallback(
@@ -69,10 +74,11 @@ const MapPositionMarkers = ({
     const ignitionState = String(
       attributes.ignitionStatus ?? attributes.ignition ?? attributes.engineStatus ?? '',
     ).toLowerCase();
-    const engineOff = attributes.ignition === false
-      || attributes.engineOn === false
-      || attributes.ignitionStatus === false
-      || ['off', 'false', '0', 'خاموش'].includes(ignitionState);
+    const engineOff =
+      attributes.ignition === false ||
+      attributes.engineOn === false ||
+      attributes.ignitionStatus === false ||
+      ['off', 'false', '0', 'خاموش'].includes(ignitionState);
     const moving = attributes.motion === true || Number(position.speed || 0) > 0.5;
     const historicalColor = engineOff ? 'error' : moving ? 'success' : 'warning';
     const color = historicalStatus
@@ -101,19 +107,20 @@ const MapPositionMarkers = ({
   };
 
   const markers = (positions || [])
-    .filter((it) => (
-      it
-      && it.deviceId != null
-      && Object.prototype.hasOwnProperty.call(devices, it.deviceId)
-      && it.latitude != null
-      && it.longitude != null
-      && Number.isFinite(Number(it.latitude))
-      && Number.isFinite(Number(it.longitude))
-      && Number(it.latitude) >= -90
-      && Number(it.latitude) <= 90
-      && Number(it.longitude) >= -180
-      && Number(it.longitude) <= 180
-    ))
+    .filter(
+      (it) =>
+        it &&
+        it.deviceId != null &&
+        Object.prototype.hasOwnProperty.call(devices, it.deviceId) &&
+        it.latitude != null &&
+        it.longitude != null &&
+        Number.isFinite(Number(it.latitude)) &&
+        Number.isFinite(Number(it.longitude)) &&
+        Number(it.latitude) >= -90 &&
+        Number(it.latitude) <= 90 &&
+        Number(it.longitude) >= -180 &&
+        Number(it.longitude) <= 180,
+    )
     .map(buildMarker);
   const iconScale = useIconScale();
   const markerScale = iconScale / 1.4;

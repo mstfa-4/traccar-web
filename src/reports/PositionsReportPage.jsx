@@ -1,6 +1,14 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import {
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
@@ -177,7 +185,9 @@ const PositionsReportPage = () => {
               onSchedule={onSchedule}
               deviceType="single"
               loading={loading}
-              trailingAction={<ReportExportButton onClick={onExport} disabled={!items.length || loading} />}
+              trailingAction={
+                <ReportExportButton onClick={onExport} disabled={!items.length || loading} />
+              }
             >
               <div className={classes.filterItem}>
                 <SelectField
@@ -193,73 +203,75 @@ const PositionsReportPage = () => {
               </div>
             </ReportFilter>
           </div>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <RowNumberHeaderCell />
-                <TableCell className={classes.columnAction} />
-                {columns.map((key) => (
-                  <TableCell key={key}>{positionAttributes[key]?.name || key}</TableCell>
-                ))}
-                <TableCell className={classes.columnAction} />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {!loading ? (
-                pagination.pageItems.map((item, index) => (
-                  <TableRow key={item.id}>
-                    <RowNumberCell value={pagination.rowNumber(index)} />
-                    <TableCell className={classes.columnAction} padding="none">
-                      {selectedItem === item ? (
-                        <IconButton
-                          size="small"
-                          onClick={() => setSelectedItem(null)}
-                          ref={selectedRef}
-                        >
-                          <GpsFixedIcon fontSize="small" />
-                        </IconButton>
-                      ) : (
-                        <IconButton size="small" onClick={() => setSelectedItem(item)}>
-                          <LocationSearchingIcon fontSize="small" />
-                        </IconButton>
-                      )}
-                    </TableCell>
-                    {columns.map((key) => (
-                      <TableCell key={key}>
-                        <PositionValue
-                          position={item}
-                          property={Object.prototype.hasOwnProperty.call(item, key) ? key : null}
-                          attribute={Object.prototype.hasOwnProperty.call(item, key) ? null : key}
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <RowNumberHeaderCell />
+                  <TableCell className={classes.columnAction} />
+                  {columns.map((key) => (
+                    <TableCell key={key}>{positionAttributes[key]?.name || key}</TableCell>
+                  ))}
+                  <TableCell className={classes.columnAction} />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {!loading ? (
+                  pagination.pageItems.map((item, index) => (
+                    <TableRow key={item.id}>
+                      <RowNumberCell value={pagination.rowNumber(index)} />
+                      <TableCell className={classes.columnAction} padding="none">
+                        {selectedItem === item ? (
+                          <IconButton
+                            size="small"
+                            onClick={() => setSelectedItem(null)}
+                            ref={selectedRef}
+                          >
+                            <GpsFixedIcon fontSize="small" />
+                          </IconButton>
+                        ) : (
+                          <IconButton size="small" onClick={() => setSelectedItem(item)}>
+                            <LocationSearchingIcon fontSize="small" />
+                          </IconButton>
+                        )}
+                      </TableCell>
+                      {columns.map((key) => (
+                        <TableCell key={key}>
+                          <PositionValue
+                            position={item}
+                            property={Object.prototype.hasOwnProperty.call(item, key) ? key : null}
+                            attribute={Object.prototype.hasOwnProperty.call(item, key) ? null : key}
+                          />
+                        </TableCell>
+                      ))}
+                      <TableCell className={classes.actionCellPadding}>
+                        <CollectionActions
+                          itemId={item.id}
+                          endpoint="positions"
+                          readonly={readonly}
+                          onReload={() => {
+                            setItems(items.filter((position) => position.id !== item.id));
+                          }}
                         />
                       </TableCell>
-                    ))}
-                    <TableCell className={classes.actionCellPadding}>
-                      <CollectionActions
-                        itemId={item.id}
-                        endpoint="positions"
-                        readonly={readonly}
-                        onReload={() => {
-                          setItems(items.filter((position) => position.id !== item.id));
-                        }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableShimmer columns={columns.length + 2} startAction />
-              )}
-            </TableBody>
-            <TablePaginationBar
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              pageSize={pagination.pageSize}
-              total={pagination.total}
-              onPageChange={pagination.setPage}
-              onPageSizeChange={pagination.setPageSize}
-              colSpan={columns.length + 2}
-              disabled={loading}
-            />
-          </Table>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableShimmer columns={columns.length + 2} startAction />
+                )}
+              </TableBody>
+              <TablePaginationBar
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                pageSize={pagination.pageSize}
+                total={pagination.total}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                colSpan={columns.length + 2}
+                disabled={loading}
+              />
+            </Table>
+          </TableContainer>
         </div>
       </div>
     </PageLayout>

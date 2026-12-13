@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { alpha, useTheme } from '@mui/material/styles';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -18,7 +18,6 @@ import MapIcon from '@mui/icons-material/Map';
 import PersonIcon from '@mui/icons-material/Person';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import NotificationsIcon from '@mui/icons-material/Notifications';
-import AlertsPage from '../../main/AlertsPage';
 
 import { sessionActions } from '../../store';
 import { useTranslation } from './LocalizationProvider';
@@ -26,6 +25,12 @@ import { useRestriction } from '../util/permissions';
 import { useUiPermission } from '../util/uiPermissions';
 import { useFirstEnabledReport } from '../util/reportPermissions';
 import { nativePostMessage } from './NativeInterface';
+
+/*
+ * کشوی اعلانات فقط با اولین باز شدن بارگذاری می‌شود (requirement #2 - سرعت):
+ * کد این کشو در bundle اولیه نیست و صفحه‌پایین روی همه صفحات سبک‌تر می‌شود.
+ */
+const AlertsPage = lazy(() => import('../../main/AlertsPage'));
 
 const BottomMenu = () => {
   const navigate = useNavigate();
@@ -49,11 +54,19 @@ const BottomMenu = () => {
 
   const [anchorEl, setAnchorEl] = useState(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
-  const showAlertsAction = location.pathname === '/dashboard' || location.pathname === '/map' || location.pathname.startsWith('/map/');
+  const [alertsLoaded, setAlertsLoaded] = useState(false);
+  const showAlertsAction =
+    location.pathname === '/dashboard' ||
+    location.pathname === '/map' ||
+    location.pathname.startsWith('/map/');
 
   useEffect(() => {
     if (!showAlertsAction) setAlertsOpen(false);
   }, [showAlertsAction]);
+
+  useEffect(() => {
+    if (alertsOpen) setAlertsLoaded(true);
+  }, [alertsOpen]);
 
   /*
    * تعداد اعلان‌های خوانده‌نشده (بج آیکن «اعلانات») با هر تغییر مسیر و سپس هر
@@ -272,7 +285,8 @@ const BottomMenu = () => {
             minHeight: 52,
             color: theme.palette.text.secondary,
             opacity: 0.82,
-            transition: 'background 220ms ease, color 220ms ease, transform 220ms ease, box-shadow 220ms ease, opacity 220ms ease',
+            transition:
+              'background 220ms ease, color 220ms ease, transform 220ms ease, box-shadow 220ms ease, opacity 220ms ease',
             '&::before': {
               content: '""',
               position: 'absolute',
@@ -306,7 +320,11 @@ const BottomMenu = () => {
               filter: 'drop-shadow(0 1px 1px rgba(15, 23, 42, 0.08))',
             },
             '& .MuiBottomNavigationAction-label': {
-              fontSize: { xs: '0.52rem', sm: '0.62rem' },
+              /*
+               * اندازه فونت برچسب‌ها برای خوانایی روی موبایل بزرگ‌تر شد
+               * (requirement #1): مقادیر قبلی (۰٫۵۲rem ≈ ۸px) بسیار ریز بودند.
+               */
+              fontSize: { xs: '0.64rem', sm: '0.68rem' },
               fontWeight: 700,
               opacity: 0.88,
               transform: 'none',
@@ -328,16 +346,16 @@ const BottomMenu = () => {
                 filter: `drop-shadow(0 3px 4px ${alpha(theme.palette.primary.main, 0.22)})`,
               },
               '& .MuiBottomNavigationAction-label': {
-                fontSize: { xs: '0.54rem', sm: '0.65rem' },
+                fontSize: { xs: '0.66rem', sm: '0.7rem' },
                 fontWeight: 800,
                 opacity: 1,
               },
             },
           },
           '@media (max-width: 360px)': {
-            '& .MuiBottomNavigationAction-label': { fontSize: '0.47rem' },
+            '& .MuiBottomNavigationAction-label': { fontSize: '0.58rem' },
             '& .MuiBottomNavigationAction-root': { px: 0, minWidth: 0 },
-            '& .MuiBottomNavigationAction-root .MuiSvgIcon-root': { fontSize: 16 },
+            '& .MuiBottomNavigationAction-root .MuiSvgIcon-root': { fontSize: 17 },
           },
         }}
       >
@@ -352,11 +370,11 @@ const BottomMenu = () => {
         {canMap && (
           <BottomNavigationAction
             label={t('mapTitle')}
-            icon={(
+            icon={
               <Badge color="error" variant="dot" overlap="circular" invisible={socket !== false}>
                 <MapIcon />
               </Badge>
-            )}
+            }
             value="map"
           />
         )}
@@ -374,15 +392,17 @@ const BottomMenu = () => {
             value="settings"
           />
         )}
-        {showAlertsAction && canAlerts && <BottomNavigationAction
-          label={t('alertsTitle')}
-          icon={
-            <Badge color="error" badgeContent={alertCount} max={99} invisible={alertCount === 0}>
-              <NotificationsIcon />
-            </Badge>
-          }
-          value="alerts"
-        />}
+        {showAlertsAction && canAlerts && (
+          <BottomNavigationAction
+            label={t('alertsTitle')}
+            icon={
+              <Badge color="error" badgeContent={alertCount} max={99} invisible={alertCount === 0}>
+                <NotificationsIcon />
+              </Badge>
+            }
+            value="alerts"
+          />
+        )}
         <BottomNavigationAction label={t('settingsUser')} icon={<PersonIcon />} value="account" />
       </BottomNavigation>
       <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
@@ -393,7 +413,14 @@ const BottomMenu = () => {
           <Typography color="error">{t('loginLogout')}</Typography>
         </MenuItem>
       </Menu>
-      <AlertsPage open={alertsOpen && showAlertsAction && canAlerts} onClose={() => setAlertsOpen(false)} />
+      {alertsLoaded && (
+        <Suspense fallback={null}>
+          <AlertsPage
+            open={alertsOpen && showAlertsAction && canAlerts}
+            onClose={() => setAlertsOpen(false)}
+          />
+        </Suspense>
+      )}
     </Paper>
   );
 };

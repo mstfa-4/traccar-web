@@ -1,5 +1,5 @@
 import { useCallback, useReducer, useState } from 'react';
-import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { formatBoolean } from '../common/util/formatter';
@@ -62,51 +62,53 @@ const CommandsPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'sharedSavedCommands']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
-      <Table className={classes.table}>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell>{t('sharedDescription')}</TableCell>
-            <TableCell>{t('sharedType')}</TableCell>
-            <TableCell>{t('commandSendSms')}</TableCell>
-            {!limitCommands && <TableCell className={classes.columnAction} />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {loading ? (
-            <TableShimmer columns={columnCount} endAction={!limitCommands} />
-          ) : (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.id}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                <TableCell>{item.description}</TableCell>
-                <TableCell>{t(prefixString('command', item.type))}</TableCell>
-                <TableCell>{formatBoolean(item.textChannel, t)}</TableCell>
-                {!limitCommands && (
-                  <TableCell className={classes.columnAction} padding="none">
-                    <CollectionActions
-                      itemId={item.id}
-                      editPath="/settings/command"
-                      endpoint="commands"
-                      onReload={reload}
-                    />
-                  </TableCell>
-                )}
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={columnCount}
-          disabled={loading}
-        />
-      </Table>
+      <TableContainer className={classes.table}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              <TableCell>{t('sharedDescription')}</TableCell>
+              <TableCell>{t('sharedType')}</TableCell>
+              <TableCell>{t('commandSendSms')}</TableCell>
+              {!limitCommands && <TableCell className={classes.columnAction} />}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableShimmer columns={columnCount} endAction={!limitCommands} />
+            ) : (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.id}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  <TableCell>{item.description}</TableCell>
+                  <TableCell>{t(prefixString('command', item.type))}</TableCell>
+                  <TableCell>{formatBoolean(item.textChannel, t)}</TableCell>
+                  {!limitCommands && (
+                    <TableCell className={classes.columnAction} padding="none">
+                      <CollectionActions
+                        itemId={item.id}
+                        editPath="/settings/command"
+                        endpoint="commands"
+                        onReload={reload}
+                      />
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={columnCount}
+            disabled={loading}
+          />
+        </Table>
+      </TableContainer>
       <AddFab permission="commands.create" editPath="/settings/command" disabled={limitCommands} />
     </PageLayout>
   );

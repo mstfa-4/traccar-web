@@ -11,6 +11,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   Tooltip,
@@ -395,49 +396,51 @@ const DeviceImportDialog = ({ open, onClose, onReload }) => {
           <>
             <Typography className={classes.summary}>{t('deviceImportPreview')}</Typography>
             <div className={classes.preview}>
-              <Table size="small" stickyHeader>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>{t('deviceImportRow')}</TableCell>
-                    <TableCell>{t('deviceImportExcelHeaderName')}</TableCell>
-                    <TableCell>{t('deviceCoding')}</TableCell>
-                    <TableCell>{t('deviceImportExcelHeaderImei')}</TableCell>
-                    <TableCell>{t('deviceImportExcelHeaderGroup')}</TableCell>
-                    <TableCell>{t('deviceImportExcelHeaderPhone')}</TableCell>
-                    <TableCell>{t('deviceImportExcelHeaderModel')}</TableCell>
-                    <TableCell>{t('deviceImportExcelHeaderContact')}</TableCell>
-                    <TableCell>{t('deviceImportStatus')}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {previewRows.map((row) => (
-                    <TableRow key={row.rowNumber}>
-                      <TableCell className={classes.valueCell}>{row.rowNumber}</TableCell>
-                      <TableCell className={classes.valueCell}>{row.name}</TableCell>
-                      <TableCell className={classes.valueCell}>{row.coding}</TableCell>
-                      <TableCell className={classes.valueCell}>{row.imei}</TableCell>
-                      <TableCell className={classes.valueCell}>{row.group}</TableCell>
-                      <TableCell className={classes.valueCell}>{row.phone}</TableCell>
-                      <TableCell className={classes.valueCell}>{row.model}</TableCell>
-                      <TableCell className={classes.valueCell}>{row.contact}</TableCell>
-                      <TableCell>
-                        <Tooltip title={row.message || ''}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                            {row.status === 'error' ? (
-                              <ErrorIcon fontSize="small" className={classes.errorIcon} />
-                            ) : (
-                              <CheckCircleIcon fontSize="small" className={classes.okIcon} />
-                            )}
-                            {row.createdGroup && (
-                              <GroupAddIcon fontSize="small" className={classes.groupIcon} />
-                            )}
-                          </span>
-                        </Tooltip>
-                      </TableCell>
+              <TableContainer>
+                <Table size="small" stickyHeader>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>{t('deviceImportRow')}</TableCell>
+                      <TableCell>{t('deviceImportExcelHeaderName')}</TableCell>
+                      <TableCell>{t('deviceCoding')}</TableCell>
+                      <TableCell>{t('deviceImportExcelHeaderImei')}</TableCell>
+                      <TableCell>{t('deviceImportExcelHeaderGroup')}</TableCell>
+                      <TableCell>{t('deviceImportExcelHeaderPhone')}</TableCell>
+                      <TableCell>{t('deviceImportExcelHeaderModel')}</TableCell>
+                      <TableCell>{t('deviceImportExcelHeaderContact')}</TableCell>
+                      <TableCell>{t('deviceImportStatus')}</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHead>
+                  <TableBody>
+                    {previewRows.map((row) => (
+                      <TableRow key={row.rowNumber}>
+                        <TableCell className={classes.valueCell}>{row.rowNumber}</TableCell>
+                        <TableCell className={classes.valueCell}>{row.name}</TableCell>
+                        <TableCell className={classes.valueCell}>{row.coding}</TableCell>
+                        <TableCell className={classes.valueCell}>{row.imei}</TableCell>
+                        <TableCell className={classes.valueCell}>{row.group}</TableCell>
+                        <TableCell className={classes.valueCell}>{row.phone}</TableCell>
+                        <TableCell className={classes.valueCell}>{row.model}</TableCell>
+                        <TableCell className={classes.valueCell}>{row.contact}</TableCell>
+                        <TableCell>
+                          <Tooltip title={row.message || ''}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              {row.status === 'error' ? (
+                                <ErrorIcon fontSize="small" className={classes.errorIcon} />
+                              ) : (
+                                <CheckCircleIcon fontSize="small" className={classes.okIcon} />
+                              )}
+                              {row.createdGroup && (
+                                <GroupAddIcon fontSize="small" className={classes.groupIcon} />
+                              )}
+                            </span>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
             </div>
             {result && (
               <Typography className={classes.summary}>

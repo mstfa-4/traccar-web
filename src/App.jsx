@@ -13,6 +13,7 @@ import TermsDialog from './common/components/TermsDialog';
 import Loader from './common/components/Loader';
 import useFeatures from './common/util/useFeatures';
 import fetchOrThrow from './common/util/fetchOrThrow';
+import { consumeSessionPrefetch } from './common/util/sessionPrefetch';
 
 const useStyles = makeStyles()(() => ({
   page: {
@@ -64,7 +65,30 @@ const App = () => {
   useAsyncTask(
     async ({ signal }) => {
       if (!user) {
+        /*
+         * نتیجه درخواست نشستی که هم‌زمان با اطلاعات سرور شروع شده بود
+         * (requirement #2 - سرعت) اینجا مصرف می‌شود؛ اگر پیش‌واکشی در دسترس
+         * نباشد (مثلاً تلاش مجدد پس از خطای موقت)، درخواست مثل قبل به‌صورت
+         * زنده ارسال می‌شود.
+         */
+        const prefetched = consumeSessionPrefetch();
         let response;
+        if (prefetched) {
+          const result = await prefetched;
+          if (result.ok) {
+            dispatch(sessionActions.updateUser(result.user));
+          } else if (result.status === 401 || result.status === 404) {
+            // ۴۰۱ یعنی نشست منقضی شده و ۴۰۴ یعنی اصلاً نشستی وجود ندارد؛ سرور
+            // Traccar برای استعلام نشستِ کاربرِ واردنشده عمداً ۴۰۴ برمی‌گرداند
+            // (SessionResource.get). در هر دو حالت باید به صفحه ورود رفت.
+            window.sessionStorage.setItem('postLogin', location.pathname + location.search);
+            navigate(newServer ? '/register' : '/login', { replace: true });
+          } else {
+            // خطای موقت سرور (5xx) — تلاش مجدد با تأخیر
+            setTimeout(() => setSessionRetry((value) => value + 1), 3000);
+          }
+          return null;
+        }
         try {
           // دریافت نشست هرگز از کش مرورگر معتبر نیست؛ پاسخ ذخیره‌شده‌ی ۴۰۱/۴۰۴
           // می‌توانست کاربر وارد‌شده را به اشتباه به صفحه ورود منتقل کند.

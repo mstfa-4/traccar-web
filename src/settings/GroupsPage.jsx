@@ -1,7 +1,7 @@
 import { useCallback, useReducer, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Table, TableRow, TableCell, TableHead, TableBody } from '@mui/material';
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
 import PublishIcon from '@mui/icons-material/Publish';
 import ShareIcon from '@mui/icons-material/Share';
@@ -88,50 +88,52 @@ const GroupsPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'settingsGroups']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
-      <Table className={classes.table}>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell>{t('sharedName')}</TableCell>
-            <TableCell className={classes.columnAction} />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {loading ? (
-            <TableShimmer columns={3} endAction />
-          ) : (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.id}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                <TableCell>{item.name}</TableCell>
-                <TableCell className={classes.columnAction} padding="none">
-                  <CollectionActions
-                    itemId={item.id}
-                    editPath="/settings/group"
-                    endpoint="groups"
-                    onReload={reload}
-                    customActions={[
-                      actionConnections,
-                      ...(!limitCommands ? [actionCommand] : []),
-                      ...(!shareDisabled && !user.temporary ? [actionShare] : []),
-                    ]}
-                  />
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={3}
-          disabled={loading}
-        />
-      </Table>
+      <TableContainer className={classes.table}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              <TableCell>{t('sharedName')}</TableCell>
+              <TableCell className={classes.columnAction} />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableShimmer columns={3} endAction />
+            ) : (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.id}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  <TableCell>{item.name}</TableCell>
+                  <TableCell className={classes.columnAction} padding="none">
+                    <CollectionActions
+                      itemId={item.id}
+                      editPath="/settings/group"
+                      endpoint="groups"
+                      onReload={reload}
+                      customActions={[
+                        actionConnections,
+                        ...(!limitCommands ? [actionCommand] : []),
+                        ...(!shareDisabled && !user.temporary ? [actionShare] : []),
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={3}
+            disabled={loading}
+          />
+        </Table>
+      </TableContainer>
       <AddFab permission="groups.create" editPath="/settings/group" />
     </PageLayout>
   );

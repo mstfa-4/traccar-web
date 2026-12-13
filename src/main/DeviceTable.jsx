@@ -89,6 +89,13 @@ const useStyles = makeStyles()((theme) => ({
     position: 'relative',
     [theme.breakpoints.down('md')]: {
       flexDirection: 'column',
+      /*
+       * رزرو فضای منوی شناور پایین در موبایل (requirement #1 - ریسپانسیو):
+       * بدون این فاصله، آخرین ردیف‌های لیست دستگاه‌ها و ردیف صفحه‌بندی زیر
+       * منوی ناوبری پایین پنهان می‌شوند.
+       */
+      paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))',
+      boxSizing: 'border-box',
     },
   },
   tablePane: {
@@ -148,7 +155,7 @@ const useStyles = makeStyles()((theme) => ({
     fontSize: '0.75rem',
     /* محتوای طولانی به‌جای بریده شدن، در خط بعدی ادامه پیدا می‌کند (requirement #2) */
     whiteSpace: 'normal',
-    overflowWrap: 'anywhere',
+    overflowWrap: 'break-word',
     wordBreak: 'break-word',
     cursor: 'pointer',
     paddingTop: theme.spacing(0.5),

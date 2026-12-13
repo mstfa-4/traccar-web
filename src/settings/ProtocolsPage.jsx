@@ -10,6 +10,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
   TextField,
@@ -82,51 +83,53 @@ const ProtocolsPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'settingsProtocols']}>
       <SearchHeader keyword={keyword} setKeyword={setKeyword} />
-      <Table className={classes.table}>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell>{t('positionProtocol')}</TableCell>
-            <TableCell>{t('commandPort')}</TableCell>
-            <TableCell>{t('settingsTransport')}</TableCell>
-            {admin && <TableCell className={classes.columnAction} />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pagination.pageItems.map((item, index) => (
-            <TableRow key={item.id}>
-              <RowNumberCell value={pagination.rowNumber(index)} />
-              <TableCell>{item.protocol}</TableCell>
-              <TableCell>{item.port}</TableCell>
-              <TableCell>{transports[item.transport]}</TableCell>
-              {admin && (
-                <TableCell className={classes.columnAction} padding="none">
-                  <Tooltip title={t('sharedEdit')}>
-                    <IconButton
-                      size="small"
-                      aria-label={t('sharedEdit')}
-                      onClick={() => setEditing(item)}
-                    >
-                      <EditIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </TableCell>
-              )}
+      <TableContainer className={classes.table}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              <TableCell>{t('positionProtocol')}</TableCell>
+              <TableCell>{t('commandPort')}</TableCell>
+              <TableCell>{t('settingsTransport')}</TableCell>
+              {admin && <TableCell className={classes.columnAction} />}
             </TableRow>
-          ))}
-          {loading && <TableShimmer columns={admin ? 5 : 4} endAction={admin} />}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={admin ? 5 : 4}
-          disabled={loading}
-        />
-      </Table>
+          </TableHead>
+          <TableBody>
+            {pagination.pageItems.map((item, index) => (
+              <TableRow key={item.id}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
+                <TableCell>{item.protocol}</TableCell>
+                <TableCell>{item.port}</TableCell>
+                <TableCell>{transports[item.transport]}</TableCell>
+                {admin && (
+                  <TableCell className={classes.columnAction} padding="none">
+                    <Tooltip title={t('sharedEdit')}>
+                      <IconButton
+                        size="small"
+                        aria-label={t('sharedEdit')}
+                        onClick={() => setEditing(item)}
+                      >
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+            {loading && <TableShimmer columns={admin ? 5 : 4} endAction={admin} />}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={admin ? 5 : 4}
+            disabled={loading}
+          />
+        </Table>
+      </TableContainer>
       {admin && editing && (
         <Dialog open onClose={() => !saving && setEditing(null)} fullWidth maxWidth="xs">
           <DialogTitle>{editing.protocol}</DialogTitle>

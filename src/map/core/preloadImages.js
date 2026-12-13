@@ -1,5 +1,10 @@
 import { createTheme } from '@mui/material';
-import { loadImage, prepareIcon } from './mapUtil';
+/*
+ * فقط توابع سبک تصویر از iconUtil وارد می‌شود (نه mapUtil) تا کتابخانه‌ی
+ * سنگین نقشه (maplibre-gl) از مسیر راه‌اندازی برنامه حذف شود
+ * (requirement #2 - سرعت بارگذاری).
+ */
+import { loadImage, prepareIcon } from './iconUtil';
 
 import directionSvg from '../../resources/images/direction.svg';
 import backgroundSvg from '../../resources/images/background.svg';

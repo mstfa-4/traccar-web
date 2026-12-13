@@ -145,7 +145,7 @@ const useStyles = makeStyles()((theme) => ({
     fontSize: '0.78rem',
     lineHeight: 1.65,
     whiteSpace: 'normal',
-    overflowWrap: 'anywhere',
+    overflowWrap: 'break-word',
   },
   meta: {
     color: theme.palette.text.secondary,
@@ -383,79 +383,81 @@ const AlertsPage = ({ open = false, onClose }) => {
       }}
     >
       <div className={classes.root}>
-      <Paper elevation={0} className={classes.header}>
-        <Typography id="alerts-dialog-title" className={classes.title}>{t('alertsTitle')}</Typography>
-        {tab === 0 && unreadCount > 0 && canMarkAllRead && (
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<DoneAllIcon />}
-            onClick={markAllRead}
-            sx={{ borderRadius: 2.5, fontWeight: 800, px: 1.5 }}
-          >
-            {t('alertMarkAllRead')}
-          </Button>
-        )}
-      </Paper>
-      <Tabs
-        value={tab}
-        onChange={(event, value) => setTab(value)}
-        variant="fullWidth"
-        sx={{
-          mx: 1.1,
-          mt: 0.8,
-          px: 0.55,
-          minHeight: 40,
-          borderRadius: 16,
-          border: `1px solid ${alpha(theme.palette.primary.main, 0.14)}`,
-          backgroundColor: alpha(theme.palette.background.paper, 0.78),
-          boxShadow: `0 5px 16px ${alpha(theme.palette.primary.main, 0.045)}`,
-          '& .MuiTabs-indicator': {
-            height: 3,
-            borderRadius: 99,
-            backgroundColor: theme.palette.primary.main,
-          },
-          '& .MuiTab-root': {
-            minHeight: 38,
-            borderRadius: 12,
-            fontSize: '0.75rem',
-            fontWeight: 800,
-            color: theme.palette.text.secondary,
-          },
-          '& .MuiTab-root.Mui-selected': {
-            color: theme.palette.primary.main,
-          },
-          '& .MuiBadge-badge': {
-            fontWeight: 800,
-            boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
-          },
-        }}
-      >
-        <Tab
-          label={
-            <Badge color="error" badgeContent={unreadCount} max={99}>
-              {t('alertsNew')}
-            </Badge>
-          }
-        />
-        <Tab label={t('alertsHistory')} />
-      </Tabs>
-      <Box className={classes.scroll}>
-        <List className={classes.list}>
-          {tab === 0 &&
-            (newAlerts.length ? (
-              newAlerts.map((alert) => renderAlert(alert, true))
-            ) : (
-              <Typography className={classes.empty}>{t('alertsEmpty')}</Typography>
-            ))}
-          {tab === 1 &&
-            (historyAlerts.length ? (
-              historyAlerts.map((alert) => renderAlert(alert, false))
-            ) : (
-              <Typography className={classes.empty}>{t('alertsHistoryEmpty')}</Typography>
-            ))}
-        </List>
-      </Box>
+        <Paper elevation={0} className={classes.header}>
+          <Typography id="alerts-dialog-title" className={classes.title}>
+            {t('alertsTitle')}
+          </Typography>
+          {tab === 0 && unreadCount > 0 && canMarkAllRead && (
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<DoneAllIcon />}
+              onClick={markAllRead}
+              sx={{ borderRadius: 2.5, fontWeight: 800, px: 1.5 }}
+            >
+              {t('alertMarkAllRead')}
+            </Button>
+          )}
+        </Paper>
+        <Tabs
+          value={tab}
+          onChange={(event, value) => setTab(value)}
+          variant="fullWidth"
+          sx={{
+            mx: 1.1,
+            mt: 0.8,
+            px: 0.55,
+            minHeight: 40,
+            borderRadius: 16,
+            border: `1px solid ${alpha(theme.palette.primary.main, 0.14)}`,
+            backgroundColor: alpha(theme.palette.background.paper, 0.78),
+            boxShadow: `0 5px 16px ${alpha(theme.palette.primary.main, 0.045)}`,
+            '& .MuiTabs-indicator': {
+              height: 3,
+              borderRadius: 99,
+              backgroundColor: theme.palette.primary.main,
+            },
+            '& .MuiTab-root': {
+              minHeight: 38,
+              borderRadius: 12,
+              fontSize: '0.75rem',
+              fontWeight: 800,
+              color: theme.palette.text.secondary,
+            },
+            '& .MuiTab-root.Mui-selected': {
+              color: theme.palette.primary.main,
+            },
+            '& .MuiBadge-badge': {
+              fontWeight: 800,
+              boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
+            },
+          }}
+        >
+          <Tab
+            label={
+              <Badge color="error" badgeContent={unreadCount} max={99}>
+                {t('alertsNew')}
+              </Badge>
+            }
+          />
+          <Tab label={t('alertsHistory')} />
+        </Tabs>
+        <Box className={classes.scroll}>
+          <List className={classes.list}>
+            {tab === 0 &&
+              (newAlerts.length ? (
+                newAlerts.map((alert) => renderAlert(alert, true))
+              ) : (
+                <Typography className={classes.empty}>{t('alertsEmpty')}</Typography>
+              ))}
+            {tab === 1 &&
+              (historyAlerts.length ? (
+                historyAlerts.map((alert) => renderAlert(alert, false))
+              ) : (
+                <Typography className={classes.empty}>{t('alertsHistoryEmpty')}</Typography>
+              ))}
+          </List>
+        </Box>
       </div>
     </Dialog>
   );

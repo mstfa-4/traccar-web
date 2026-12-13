@@ -8,6 +8,8 @@ import {
   DialogContentText,
   DialogActions,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -19,6 +21,13 @@ import { snackBarDurationShortMs } from '../util/duration';
 const MessageHandler = () => {
   const dispatch = useDispatch();
   const t = useTranslation();
+  const theme = useTheme();
+
+  /*
+   * در موبایل پیام‌ها بالای منوی شناور پایین نمایش داده می‌شوند تا زیر آن
+   * پنهان نشوند (requirement #1 - ریسپانسیو).
+   */
+  const mobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const messages = useSelector((state) => state.messages.messages);
   const hasMessage = messages.length > 0;
@@ -49,6 +58,9 @@ const MessageHandler = () => {
             dispatch(messagesActions.pop());
           }
         }}
+        sx={
+          mobile ? { bottom: { xs: 'calc(96px + env(safe-area-inset-bottom, 0px))' } } : undefined
+        }
       >
         <Alert
           elevation={6}

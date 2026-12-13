@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  Table,
-  TableRow,
-  TableCell,
-  TableHead,
-  TableBody,
   IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Tooltip,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
@@ -107,60 +108,64 @@ const LogsPage = () => {
           onShow={onShow}
           deviceType="single"
           loading={false}
-          trailingAction={<ReportExportButton onClick={onExport} disabled={!filteredItems.length} />}
+          trailingAction={
+            <ReportExportButton onClick={onExport} disabled={!filteredItems.length} />
+          }
         />
       </div>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell className={classes.columnAction} />
-            <TableCell>{t('positionServerTime')}</TableCell>
-            <TableCell>{t('sharedName')}</TableCell>
-            <TableCell>{t('deviceIdentifier')}</TableCell>
-            <TableCell>{t('positionProtocol')}</TableCell>
-            <TableCell>{t('commandData')}</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pagination.pageItems.map((item, index) => (
-            <TableRow key={`${item.deviceId}-${item.time}-${item.uniqueId}-${index}`}>
-              <RowNumberCell value={pagination.rowNumber(index)} />
-              <TableCell className={classes.columnAction} padding="none">
-                {item.deviceId ? (
-                  <IconButton color="success" size="small" disabled>
-                    <CheckCircleOutlineIcon fontSize="small" />
-                  </IconButton>
-                ) : (
-                  <Tooltip title={t('loginRegister')}>
-                    <IconButton
-                      color="error"
-                      size="small"
-                      onClick={() => registerDevice(item.uniqueId)}
-                    >
-                      <HelpOutlineIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                )}
-              </TableCell>
-              <TableCell>{item.time ? formatTime(item.time, 'seconds') : '—'}</TableCell>
-              <TableCell>{devices[item.deviceId]?.name || '—'}</TableCell>
-              <TableCell>{item.uniqueId}</TableCell>
-              <TableCell>{item.protocol}</TableCell>
-              <TableCell>{item.data}</TableCell>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              <TableCell className={classes.columnAction} />
+              <TableCell>{t('positionServerTime')}</TableCell>
+              <TableCell>{t('sharedName')}</TableCell>
+              <TableCell>{t('deviceIdentifier')}</TableCell>
+              <TableCell>{t('positionProtocol')}</TableCell>
+              <TableCell>{t('commandData')}</TableCell>
             </TableRow>
-          ))}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={7}
-        />
-      </Table>
+          </TableHead>
+          <TableBody>
+            {pagination.pageItems.map((item, index) => (
+              <TableRow key={`${item.deviceId}-${item.time}-${item.uniqueId}-${index}`}>
+                <RowNumberCell value={pagination.rowNumber(index)} />
+                <TableCell className={classes.columnAction} padding="none">
+                  {item.deviceId ? (
+                    <IconButton color="success" size="small" disabled>
+                      <CheckCircleOutlineIcon fontSize="small" />
+                    </IconButton>
+                  ) : (
+                    <Tooltip title={t('loginRegister')}>
+                      <IconButton
+                        color="error"
+                        size="small"
+                        onClick={() => registerDevice(item.uniqueId)}
+                      >
+                        <HelpOutlineIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </TableCell>
+                <TableCell>{item.time ? formatTime(item.time, 'seconds') : '—'}</TableCell>
+                <TableCell>{devices[item.deviceId]?.name || '—'}</TableCell>
+                <TableCell>{item.uniqueId}</TableCell>
+                <TableCell>{item.protocol}</TableCell>
+                <TableCell>{item.data}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={7}
+          />
+        </Table>
+      </TableContainer>
       <div ref={bottomRef} />
       <BaseFab
         color={autoScroll ? 'primary' : 'default'}

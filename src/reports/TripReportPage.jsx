@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
-import { IconButton, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import {
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from '@mui/material';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import RouteIcon from '@mui/icons-material/Route';
@@ -261,7 +269,12 @@ const TripReportPage = () => {
               onSchedule={onSchedule}
               deviceType="multiple"
               loading={loading}
-              trailingAction={<ReportExportButton onClick={onExport} disabled={!filteredItems.length || loading} />}
+              trailingAction={
+                <ReportExportButton
+                  onClick={onExport}
+                  disabled={!filteredItems.length || loading}
+                />
+              }
             >
               <div className={classes.filterItem}>
                 <SelectField
@@ -280,61 +293,63 @@ const TripReportPage = () => {
               </div>
             </ReportFilter>
           </div>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <RowNumberHeaderCell />
-                <TableCell className={classes.columnAction} />
-                <TableCell>{t('sharedDevice')}</TableCell>
-                {columns.map((key) => (
-                  <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {!loading ? (
-                pagination.pageItems.map((item, index) => (
-                  <TableRow key={item.startPositionId}>
-                    <RowNumberCell value={pagination.rowNumber(index)} />
-                    <TableCell className={classes.columnAction} padding="none">
-                      <div className={classes.columnActionContainer}>
-                        {selectedItem === item ? (
-                          <IconButton size="small" onClick={() => setSelectedItem(null)}>
-                            <GpsFixedIcon fontSize="small" />
-                          </IconButton>
-                        ) : (
-                          <IconButton size="small" onClick={() => setSelectedItem(item)}>
-                            <LocationSearchingIcon fontSize="small" />
-                          </IconButton>
-                        )}
-                        {!replayDisabled && (
-                          <IconButton size="small" onClick={() => navigateToReplay(item)}>
-                            <RouteIcon fontSize="small" />
-                          </IconButton>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>{devices[item.deviceId]?.name || item.deviceId}</TableCell>
-                    {columns.map((key) => (
-                      <TableCell key={key}>{formatValue(item, key)}</TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableShimmer columns={columns.length + 3} startAction />
-              )}
-            </TableBody>
-            <TablePaginationBar
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              pageSize={pagination.pageSize}
-              total={pagination.total}
-              onPageChange={pagination.setPage}
-              onPageSizeChange={pagination.setPageSize}
-              colSpan={columns.length + 3}
-              disabled={loading}
-            />
-          </Table>
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <RowNumberHeaderCell />
+                  <TableCell className={classes.columnAction} />
+                  <TableCell>{t('sharedDevice')}</TableCell>
+                  {columns.map((key) => (
+                    <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {!loading ? (
+                  pagination.pageItems.map((item, index) => (
+                    <TableRow key={item.startPositionId}>
+                      <RowNumberCell value={pagination.rowNumber(index)} />
+                      <TableCell className={classes.columnAction} padding="none">
+                        <div className={classes.columnActionContainer}>
+                          {selectedItem === item ? (
+                            <IconButton size="small" onClick={() => setSelectedItem(null)}>
+                              <GpsFixedIcon fontSize="small" />
+                            </IconButton>
+                          ) : (
+                            <IconButton size="small" onClick={() => setSelectedItem(item)}>
+                              <LocationSearchingIcon fontSize="small" />
+                            </IconButton>
+                          )}
+                          {!replayDisabled && (
+                            <IconButton size="small" onClick={() => navigateToReplay(item)}>
+                              <RouteIcon fontSize="small" />
+                            </IconButton>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>{devices[item.deviceId]?.name || item.deviceId}</TableCell>
+                      {columns.map((key) => (
+                        <TableCell key={key}>{formatValue(item, key)}</TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableShimmer columns={columns.length + 3} startAction />
+                )}
+              </TableBody>
+              <TablePaginationBar
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                pageSize={pagination.pageSize}
+                total={pagination.total}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                colSpan={columns.length + 3}
+                disabled={loading}
+              />
+            </Table>
+          </TableContainer>
         </div>
       </div>
     </PageLayout>

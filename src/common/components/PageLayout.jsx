@@ -77,6 +77,16 @@ const useStyles = makeStyles()((theme, { miniVariant }) => ({
     flexDirection: 'column',
     overflowY: 'auto',
     overflowX: 'auto',
+    /*
+     * رزرو فضای منوی شناور پایین در موبایل (requirement #1 - ریسپانسیو):
+     * منوی ناوبری پایین روی همه صفحات (جز پیشخوان که خودش فضا رزرو کرده)
+     * position: fixed است؛ بدون این padding انتهای محتوای صفحات تنظیمات و
+     * گزارش‌ها (آخرین فیلدها، دکمه ذخیره و ردیف صفحه‌بندی) زیر منو پنهان
+     * می‌شد. در دسکتاپ منو اصلاً رندر نمی‌شود و padding صفر است.
+     */
+    [theme.breakpoints.down('md')]: {
+      paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))',
+    },
   },
 }));
 

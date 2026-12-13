@@ -1,15 +1,16 @@
 import { useCallback, useReducer, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Table,
-  TableRow,
-  TableCell,
-  TableHead,
-  TableBody,
-  Switch,
-  TableFooter,
   FormControlLabel,
   IconButton,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableFooter,
+  TableHead,
+  TableRow,
   Tooltip,
 } from '@mui/material';
 import LoginIcon from '@mui/icons-material/Login';
@@ -99,93 +100,97 @@ const UsersPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'settingsUsers']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
-      <Table className={classes.table}>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            <TableCell>{t('sharedName')}</TableCell>
-            <TableCell>{t('userEmail')}</TableCell>
-            <TableCell>{t('userAdmin')}</TableCell>
-            <TableCell>{t('sharedDisabled')}</TableCell>
-            <TableCell>{t('userExpirationTime')}</TableCell>
-            <TableCell>{t('deviceTitle')}</TableCell>
-            <TableCell className={classes.columnAction} />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {loading ? (
-            <TableShimmer columns={8} endAction />
-          ) : (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.id}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                <TableCell>
-                  {item.name}
-                  {!!item.blocked && (
-                    <Tooltip title={t('sharedBlocked')}>
-                      <LockIcon
-                        color="error"
-                        fontSize="small"
-                        sx={{ verticalAlign: 'middle', marginInlineStart: 1 }}
-                      />
-                    </Tooltip>
-                  )}
-                </TableCell>
-                <TableCell>{item.email}</TableCell>
-                <TableCell>{formatBoolean(item.administrator, t)}</TableCell>
-                <TableCell>{formatBoolean(item.disabled, t)}</TableCell>
-                <TableCell>{formatTime(item.expirationTime, 'date')}</TableCell>
-                <TableCell>
-                  <UserDevicesValue userId={item.id} />
-                </TableCell>
-                <TableCell className={classes.columnAction} padding="none">
-                  {admin && !!item.blocked && (
-                    <Tooltip title={t('userUnblock')}>
-                      <IconButton size="small" onClick={() => handleUnblock(item.id)}>
-                        <LockOpenIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                  <CollectionActions
-                    itemId={item.id}
-                    editPath="/settings/user"
-                    endpoint="users"
-                    onReload={reload}
-                    customActions={manager ? [actionLogin, actionConnections] : [actionConnections]}
-                  />
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-        <TableFooter>
-          <PaginationFooterRow
-            page={pagination.page}
-            totalPages={pagination.totalPages}
-            pageSize={pagination.pageSize}
-            total={pagination.total}
-            onPageChange={pagination.setPage}
-            onPageSizeChange={pagination.setPageSize}
-            colSpan={8}
-            disabled={loading}
-          />
-          <TableRow>
-            <TableCell colSpan={8} align="right">
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={temporary}
-                    onChange={(e) => setTemporary(e.target.checked)}
-                    size="small"
-                  />
-                }
-                label={t('userTemporary')}
-                labelPlacement="start"
-              />
-            </TableCell>
-          </TableRow>
-        </TableFooter>
-      </Table>
+      <TableContainer className={classes.table}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              <TableCell>{t('sharedName')}</TableCell>
+              <TableCell>{t('userEmail')}</TableCell>
+              <TableCell>{t('userAdmin')}</TableCell>
+              <TableCell>{t('sharedDisabled')}</TableCell>
+              <TableCell>{t('userExpirationTime')}</TableCell>
+              <TableCell>{t('deviceTitle')}</TableCell>
+              <TableCell className={classes.columnAction} />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableShimmer columns={8} endAction />
+            ) : (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.id}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  <TableCell>
+                    {item.name}
+                    {!!item.blocked && (
+                      <Tooltip title={t('sharedBlocked')}>
+                        <LockIcon
+                          color="error"
+                          fontSize="small"
+                          sx={{ verticalAlign: 'middle', marginInlineStart: 1 }}
+                        />
+                      </Tooltip>
+                    )}
+                  </TableCell>
+                  <TableCell>{item.email}</TableCell>
+                  <TableCell>{formatBoolean(item.administrator, t)}</TableCell>
+                  <TableCell>{formatBoolean(item.disabled, t)}</TableCell>
+                  <TableCell>{formatTime(item.expirationTime, 'date')}</TableCell>
+                  <TableCell>
+                    <UserDevicesValue userId={item.id} />
+                  </TableCell>
+                  <TableCell className={classes.columnAction} padding="none">
+                    {admin && !!item.blocked && (
+                      <Tooltip title={t('userUnblock')}>
+                        <IconButton size="small" onClick={() => handleUnblock(item.id)}>
+                          <LockOpenIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                    <CollectionActions
+                      itemId={item.id}
+                      editPath="/settings/user"
+                      endpoint="users"
+                      onReload={reload}
+                      customActions={
+                        manager ? [actionLogin, actionConnections] : [actionConnections]
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+          <TableFooter>
+            <PaginationFooterRow
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              onPageChange={pagination.setPage}
+              onPageSizeChange={pagination.setPageSize}
+              colSpan={8}
+              disabled={loading}
+            />
+            <TableRow>
+              <TableCell colSpan={8} align="right">
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={temporary}
+                      onChange={(e) => setTemporary(e.target.checked)}
+                      size="small"
+                    />
+                  }
+                  label={t('userTemporary')}
+                  labelPlacement="start"
+                />
+              </TableCell>
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </TableContainer>
       <AddFab permission="users.create" editPath="/settings/user" />
     </PageLayout>
   );

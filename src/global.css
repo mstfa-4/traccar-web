@@ -56,7 +56,12 @@ canvas {
   scrollbar-width: thin;
 }
 
-.MuiTable-root {
+/*
+ * جداول داخل ظرف (TableContainer) همیشه حداقل به اندازه محتوای خودشان عرض
+ * دارند تا در موبایل به‌جای له‌شدن ستون‌ها، داخل ظرف به‌سمت چپ/راست اسکرول
+ * شوند. جدول‌های سفارشی خارج از ظرف (مثل سایدبار نقشه) تحت تأثیر نیستند.
+ */
+.MuiTableContainer-root .MuiTable-root {
   min-width: max-content;
 }
 
@@ -93,10 +98,7 @@ canvas {
 }
 
 .MuiBottomNavigation-root {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  border-radius: 22px;
-  overflow: hidden;
-  isolation: isolate;
+  max-width: 100%;
 }
 
 .MuiBottomNavigationAction-root {
@@ -104,7 +106,11 @@ canvas {
 }
 
 @media (max-width: 900px) {
-  .MuiTableCell-root {
+  /*
+   * سلول‌های جدول‌های داخل ظرف در موبایل تک‌خطی می‌مانند تا متن فارسی حرف‌به‌حرف
+   * نشکند؛ به‌جای آن جدول داخل TableContainer اسکرول افقی می‌گیرد.
+   */
+  .MuiTableContainer-root .MuiTableCell-root {
     white-space: nowrap;
   }
 
@@ -123,12 +129,16 @@ canvas {
     padding-inline: 12px;
   }
 
-  .MuiTableCell-root {
+  /*
+   * سلول‌های جدول‌های داخل ظرف در موبایل فاصله و اندازه فونت بزرگ‌تری برای
+   * خوانایی و لمس راحت‌تر می‌گیرند.
+   */
+  .MuiTableContainer-root .MuiTableCell-root {
     padding: 9px 11px;
     font-size: 0.78rem;
   }
 
-  .MuiTableCell-head {
+  .MuiTableContainer-root .MuiTableCell-head {
     font-size: 0.72rem;
   }
 
@@ -216,6 +226,21 @@ canvas {
 
 .maplibregl-ctrl-group button + button {
   border-top: 1px solid var(--app-glass-border, rgba(255, 255, 255, 0.6));
+}
+
+/*
+ * دکمه‌های کنترل نقشه (بزرگ‌نمایی، جهت و ...) در موبایل حداقل ۴۰ پیکسل
+ * هستند تا با انگشت به‌راحتی لمس شوند (requirement #1 - ریسپانسیو).
+ */
+@media (max-width: 600px) {
+  .maplibregl-ctrl-group button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    background-size: 20px 20px;
+  }
 }
 
 /* Map scale and speed legend labels stay compact and legible. */
