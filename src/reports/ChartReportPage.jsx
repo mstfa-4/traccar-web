@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
-import { useCallback, useRef, useState } from 'react';
-import { Alert, FormControl, InputLabel, Select, MenuItem, useTheme } from '@mui/material';
+import { useCallback, useState } from 'react';
+import { FormControl, InputLabel, Select, MenuItem, useTheme } from '@mui/material';
 import {
   Brush,
   CartesianGrid,
@@ -13,7 +13,6 @@ import {
   YAxis,
 } from 'recharts';
 import ReportFilter from './components/ReportFilter';
-import ReportExportButton from './components/ReportExportButton';
 import ResizeHandle from './components/ResizeHandle';
 import MapView from '../map/core/MapView';
 import MapRoutePath from '../map/MapRoutePath';
@@ -27,20 +26,17 @@ import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
 import usePositionAttributes from '../common/attributes/usePositionAttributes';
-import { useCatchCallback, useCatch } from '../reactHelper';
+import { useCatchCallback } from '../reactHelper';
 import useAttributeUnits from '../common/util/useAttributeUnits';
 import { formatAttributeNumber } from '../common/util/attributeUnits';
 import { speedToKnots } from '../common/util/converter';
 import useReportStyles from './common/useReportStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
-import exportExcel from '../common/util/exportExcel';
-import exportPdf from '../common/util/exportPdf';
 
 const ChartReportPage = () => {
   const { classes, cx } = useReportStyles();
   const theme = useTheme();
   const t = useTranslation();
-  const chartRef = useRef(null);
 
   const positionAttributes = usePositionAttributes(t);
 
@@ -54,7 +50,6 @@ const ChartReportPage = () => {
   const [selectedTypes, setSelectedTypes] = useState(['speed']);
   const [timeType, setTimeType] = useState('fixTime');
   const [brushStartIndex, setBrushStartIndex] = useState(0);
-  const [exportError, setExportError] = useState('');
 
   const selectedChartItem = items.find((item) => item.id === selectedItem?.id);
 
@@ -149,32 +144,6 @@ const ChartReportPage = () => {
     [positionAttributes, units],
   );
 
-  const onExportExcel = useCatch(async () => {
-    const rows = items.map((item, index) => {
-      const row = {
-        [t('sharedRowNumber')]: index + 1,
-        [t('reportTimeType')]: formatTime(item[timeType], 'seconds'),
-      };
-      selectedTypes.forEach((type) => {
-        row[positionAttributes[type]?.name || type] = item[type] ?? '';
-      });
-      return row;
-    });
-    if (!rows.length) return;
-    const title = t('reportChart');
-    await exportExcel(title, 'chart.xlsx', new Map([[title, rows]]), theme);
-  });
-
-  const onExportPdf = async () => {
-    setExportError('');
-    try {
-      const svg = chartRef.current?.querySelector('svg.recharts-surface, svg');
-      await exportPdf(svg, 'chart.pdf');
-    } catch (error) {
-      setExportError(error?.message || 'خطا در ساخت فایل PDF نمودار');
-    }
-  };
-
   const colorPalette = [
     theme.palette.primary.main,
     theme.palette.secondary.main,
@@ -206,19 +175,10 @@ const ChartReportPage = () => {
         <div className={cx(classes.container, classes.containerMain)}>
           <ReportFilter
             onShow={onShow}
+            onExport={() => {}}
             deviceType="single"
             loading={loading}
-            trailingAction={(
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <ReportExportButton onClick={onExportExcel} disabled={!items.length || loading} />
-                <ReportExportButton
-                  onClick={onExportPdf}
-                  disabled={!items.length || loading}
-                  format="PDF"
-                  variant="outlined"
-                />
-              </div>
-            )}
+            formats={[]}
           >
             <div className={classes.filterItem}>
               <FormControl fullWidth>
@@ -254,9 +214,8 @@ const ChartReportPage = () => {
               </FormControl>
             </div>
           </ReportFilter>
-          {exportError && <Alert severity="error">{exportError}</Alert>}
           {items.length > 0 && (
-            <div className={classes.chart} ref={chartRef}>
+            <div className={classes.chart}>
               <ResponsiveContainer>
                 <LineChart
                   data={items}
