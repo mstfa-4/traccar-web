@@ -186,9 +186,17 @@ const PerformanceReportPage = () => {
             ].map(([labelKey, descriptionKey]) => (
               <ListItem key={labelKey} disableGutters alignItems="flex-start" sx={{ py: 0.9 }}>
                 <ListItemText
-                  primary={<Typography variant="body2" fontWeight={800}>{t(labelKey)}</Typography>}
+                  primary={
+                    <Typography variant="body2" fontWeight={800}>
+                      {t(labelKey)}
+                    </Typography>
+                  }
                   secondary={
-                    <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.9, mt: 0.35 }}>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ lineHeight: 1.9, mt: 0.35 }}
+                    >
                       {t(descriptionKey)}
                     </Typography>
                   }
@@ -241,38 +249,38 @@ const PerformanceReportPage = () => {
       </div>
       <TableContainer>
         <Table>
-        <TableHead>
-          <TableRow>
-            <RowNumberHeaderCell />
-            {columns.map((key) => (
-              <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {!loading ? (
-            pagination.pageItems.map((item, index) => (
-              <TableRow key={item.deviceId}>
-                <RowNumberCell value={pagination.rowNumber(index)} />
-                {columns.map((key) => (
-                  <TableCell key={key}>{formatValue(item, key)}</TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableShimmer columns={columns.length + 1} />
-          )}
-        </TableBody>
-        <TablePaginationBar
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          total={pagination.total}
-          onPageChange={pagination.setPage}
-          onPageSizeChange={pagination.setPageSize}
-          colSpan={columns.length + 1}
-          disabled={loading}
-        />
+          <TableHead>
+            <TableRow>
+              <RowNumberHeaderCell />
+              {columns.map((key) => (
+                <TableCell key={key}>{t(columnsMap.get(key))}</TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {!loading ? (
+              pagination.pageItems.map((item, index) => (
+                <TableRow key={item.deviceId}>
+                  <RowNumberCell value={pagination.rowNumber(index)} />
+                  {columns.map((key) => (
+                    <TableCell key={key}>{formatValue(item, key)}</TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableShimmer columns={columns.length + 1} />
+            )}
+          </TableBody>
+          <TablePaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.pageSize}
+            total={pagination.total}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            colSpan={columns.length + 1}
+            disabled={loading}
+          />
         </Table>
       </TableContainer>
     </PageLayout>

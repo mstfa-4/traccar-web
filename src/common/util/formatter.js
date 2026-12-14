@@ -146,6 +146,15 @@ export const formatVolume = (value, unit, t) =>
 export const formatNumericHours = (value, t) => {
   const hours = Math.floor(value / 3600000);
   const minutes = Math.floor((value % 3600000) / 60000);
+  /*
+   * برای مدت‌های کمتر از یک دقیقه (مثلاً حرکت‌های چندثانیه‌ای ماشین‌آلات
+   * سنگین) نمایش «۰ ساعت ۰ دقیقه» گمراه‌کننده است؛ در این حالت مقدار به
+   * ثانیه نمایش داده می‌شود.
+   */
+  if (hours === 0 && minutes === 0) {
+    const seconds = Math.floor((value % 60000) / 1000);
+    return `${seconds} ${t('sharedSecondAbbreviation')}`;
+  }
   return `${hours} ${t('sharedHourAbbreviation')} ${minutes} ${t('sharedMinuteAbbreviation')}`;
 };
 

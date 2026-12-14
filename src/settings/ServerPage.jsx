@@ -15,12 +15,16 @@ import {
   ListItem,
   ListItemText,
   IconButton,
+  Stack,
+  Box,
+  Alert,
 } from '@mui/material';
 import SectionCard from './components/SectionCard';
 import CardsGrid from './components/CardsGrid';
 import LoadingScreenCard from './components/LoadingScreenCard';
 import LoginSettingsCard from './components/LoginSettingsCard';
 import DeleteIcon from '@mui/icons-material/Delete';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import FileInput from '../common/components/FileInput';
@@ -58,6 +62,12 @@ const ServerPage = () => {
 
   const [files, setFiles] = useState([]);
   const [removedFile, setRemovedFile] = useState(null);
+  /*
+   * برای پیش‌نمایش فاوآیکن، هر بارگذاری موفق یک نسخه‌ی جدید می‌سازد تا تصویر
+   * کش‌شده‌ی مرورگر به‌روز شود.
+   */
+  const [faviconVersion, setFaviconVersion] = useState(0);
+  const [faviconUploaded, setFaviconUploaded] = useState(null);
 
   useAsyncTask(async ({ signal }) => {
     const response = await fetchOrThrow('api/server/file', { signal });
@@ -79,6 +89,35 @@ const ServerPage = () => {
         }));
       }
     }
+  });
+
+  /*
+   * بارگذاری مستقیم فایل فاوآیکن در کارت «آیکن سربرگ مرورگر» (درخواست ۱):
+   * فایل ICO/PNG از کامپیوتر کاربر انتخاب، در فضای ذخیره‌سازی سرور
+   * (پوشه override) ذخیره و بلافاصله به‌عنوان فاوآیکن انتخاب می‌شود. اعمال
+   * نهایی با ذخیره‌ی تنظیمات سرور انجام می‌شود.
+   */
+  const handleFaviconUpload = useCatch(async (newFile) => {
+    if (!canEditServer || !newFile) return;
+    if (!/\.(ico|png)$/i.test(newFile.name)) {
+      throw new Error('فرمت فایل فاوآیکن باید ICO یا PNG باشد.');
+    }
+    // نام فایل باید با قواعد اعتبارسنجی سرور (ServerResource) هم‌خوانی داشته
+    // باشد؛ در غیر این صورت ذخیره‌ی تنظیمات با خطا رد می‌شود.
+    if (!/^[\p{L}\p{N} _.-]+$/iu.test(newFile.name.slice(0, newFile.name.lastIndexOf('.')))) {
+      throw new Error('نام فایل فقط می‌تواند شامل حروف، رقم، فاصله، نقطه و خط تیره باشد.');
+    }
+    await fetchOrThrow(`api/server/file/${encodeURIComponent(newFile.name)}`, {
+      method: 'POST',
+      body: newFile,
+    });
+    setFiles((previous) => [...new Set([...previous, newFile.name])].sort());
+    setItem((previous) => ({
+      ...previous,
+      attributes: { ...previous.attributes, 'ui.favicon': newFile.name },
+    }));
+    setFaviconUploaded(newFile.name);
+    setFaviconVersion(Date.now());
   });
 
   const handleSave = useCatch(async () => {
@@ -412,15 +451,78 @@ const ServerPage = () => {
                 />
               </SectionCard>
               <SectionCard title="آیکن سربرگ مرورگر">
-                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                  فایل ICO یا PNG را در بخش فایل‌ها بارگذاری کنید، سپس آن را انتخاب و تنظیمات سرور را ذخیره کنید.
-                  پس از ذخیره، آیکن جدید در تب مرورگر نمایش داده می‌شود.
-                </Typography>
+                {/*
+                 * انتخاب مستقیم فایل از کامپیوتر + پیش‌نمایش زنده (درخواست ۱).
+                 * فایل ابتدا در فضای ذخیره‌سازی سرور بارگذاری و بلافاصله به‌عنوان
+                 * فاوآیکن انتخاب می‌شود؛ با ذخیره‌ی تنظیمات در تب مرورگر همه‌ی
+                 * کاربران اعمال می‌شود.
+                 */}
+                <Stack
+                  direction="row"
+                  spacing={2}
+                  alignItems="center"
+                  sx={{
+                    p: 1.25,
+                    borderRadius: 2,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    bgcolor: 'action.hover',
+                  }}
+                >
+                  <Box
+                    component="img"
+                    alt="favicon preview"
+                    src={
+                      item.attributes?.['ui.favicon']
+                        ? `/override/${encodeURIComponent(item.attributes['ui.favicon'])}?v=${faviconVersion}`
+                        : '/favicon.ico'
+                    }
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      objectFit: 'contain',
+                      borderRadius: 1,
+                      bgcolor: 'background.paper',
+                      p: 0.5,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      flex: '0 0 auto',
+                    }}
+                  />
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="body2" fontWeight={800} noWrap>
+                      {item.attributes?.['ui.favicon'] || 'favicon.ico (پیش‌فرض سیستم)'}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      {item.attributes?.['ui.favicon']
+                        ? 'این فایل روی سرور ذخیره شده و پس از ذخیره‌ی تنظیمات به‌عنوان آیکن تب مرورگر استفاده می‌شود.'
+                        : 'در حال حاضر آیکن پیش‌فرض استفاده می‌شود؛ با انتخاب فایل جدید جایگزین می‌شود.'}
+                    </Typography>
+                  </Box>
+                </Stack>
+                <FileInput
+                  placeholder="انتخاب فایل ICO یا PNG از کامپیوتر"
+                  value={null}
+                  onChange={handleFaviconUpload}
+                  disabled={!canEditServer}
+                  slotProps={{ htmlInput: { accept: '.ico,.png,image/png,image/x-icon' } }}
+                />
+                {faviconUploaded && (
+                  <Alert
+                    severity="success"
+                    icon={<CheckCircleIcon fontSize="inherit" />}
+                    onClose={() => setFaviconUploaded(null)}
+                  >
+                    {`فایل «${faviconUploaded}» روی سرور ذخیره و انتخاب شد؛ برای اعمال نهایی، تنظیمات را ذخیره کنید.`}
+                  </Alert>
+                )}
                 <FormControl fullWidth disabled={!canEditServer}>
-                  <InputLabel id="server-favicon-label">انتخاب favicon</InputLabel>
+                  <InputLabel id="server-favicon-label">
+                    انتخاب favicon از فایل‌های ذخیره‌شده
+                  </InputLabel>
                   <Select
                     labelId="server-favicon-label"
-                    label="انتخاب favicon"
+                    label="انتخاب favicon از فایل‌های ذخیره‌شده"
                     value={item.attributes?.['ui.favicon'] || ''}
                     onChange={(event) =>
                       setItem({
@@ -430,11 +532,19 @@ const ServerPage = () => {
                     }
                   >
                     <MenuItem value="">استفاده از favicon.ico پیش‌فرض</MenuItem>
-                    {files.filter((file) => /\.(ico|png)$/i.test(file)).map((file) => (
-                      <MenuItem key={file} value={file}>{file}</MenuItem>
-                    ))}
+                    {files
+                      .filter((file) => /\.(ico|png)$/i.test(file))
+                      .map((file) => (
+                        <MenuItem key={file} value={file}>
+                          {file}
+                        </MenuItem>
+                      ))}
                   </Select>
                 </FormControl>
+                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
+                  فایل ICO یا PNG را از کامپیوتر خود انتخاب کنید؛ فایل در فضای ذخیره‌سازی سرور ذخیره
+                  می‌شود و پس از ذخیره‌ی تنظیمات، در تب مرورگر همه‌ی کاربران نمایش داده می‌شود.
+                </Typography>
               </SectionCard>
               <LoadingScreenCard
                 attributes={item.attributes}
@@ -458,7 +568,10 @@ const ServerPage = () => {
               <EditAttributesCard
                 attributes={Object.fromEntries(
                   Object.entries(item.attributes || {}).filter(
-                    ([key]) => !key.startsWith('loading.') && !key.startsWith('login.') && key !== 'ui.favicon',
+                    ([key]) =>
+                      !key.startsWith('loading.') &&
+                      !key.startsWith('login.') &&
+                      key !== 'ui.favicon',
                   ),
                 )}
                 setAttributes={(attributes) =>
@@ -467,7 +580,10 @@ const ServerPage = () => {
                     attributes: {
                       ...Object.fromEntries(
                         Object.entries(item.attributes || {}).filter(
-                          ([key]) => key.startsWith('loading.') || key.startsWith('login.') || key === 'ui.favicon',
+                          ([key]) =>
+                            key.startsWith('loading.') ||
+                            key.startsWith('login.') ||
+                            key === 'ui.favicon',
                         ),
                       ),
                       ...attributes,
@@ -487,7 +603,13 @@ const ServerPage = () => {
           <Button type="button" color="primary" variant="outlined" onClick={() => navigate(-1)}>
             {t('sharedCancel')}
           </Button>
-          <Button type="button" color="primary" variant="contained" onClick={handleSave} disabled={!canEditServer}>
+          <Button
+            type="button"
+            color="primary"
+            variant="contained"
+            onClick={handleSave}
+            disabled={!canEditServer}
+          >
             {t('sharedSave')}
           </Button>
         </div>

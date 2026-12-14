@@ -5,6 +5,7 @@ import { googleProtocol } from 'maplibre-google-maps';
 import { Protocol } from 'pmtiles';
 import { useRef, useLayoutEffect, useEffect, useState, useMemo } from 'react';
 import { useTheme } from '@mui/material';
+import { useDispatch } from 'react-redux';
 import MapSwitcher from '../control/MapSwitcher';
 import { useAttributePreference, usePreference } from '../../common/util/preferences';
 import usePersistedState from '../../common/util/usePersistedState';
@@ -13,6 +14,8 @@ import useMapStyles from './useMapStyles';
 import { scaleMapStyleTextSize } from './mapUtil';
 import { useAsyncTask } from '../../reactHelper';
 import { useUiPermission } from '../../common/util/uiPermissions';
+import { messagesActions } from '../../store';
+import { useTranslation } from '../../common/components/LocalizationProvider';
 
 const element = document.createElement('div');
 element.style.width = '100%';
@@ -83,6 +86,8 @@ const initMap = async () => {
 
 const MapView = ({ children }) => {
   const theme = useTheme();
+  const t = useTranslation();
+  const dispatch = useDispatch();
   const canChangeMapStyle = useUiPermission('map.changeStyle', 'actions');
 
   const containerRef = useRef(null);
@@ -122,6 +127,64 @@ const MapView = ({ children }) => {
         ? fallback
         : mapStyles.filter((s) => s.available);
   }, [mapStyles, activeMapStyles]);
+
+  /*
+   * سوئیچ خودکار به نقشه‌ی داخلی ذخیره‌شده روی سرور (درخواست ۴):
+   * اگر سبک جاری به منبع بیرونی (گوگل، OSM و…) وابسته باشد و بارگیری
+   * کاشی‌ها/سبک به‌طور مکرر شکست بخورد — مثلاً در قطع اینترنت بین‌الملل —
+   * نقشه به‌صورت خودکار به نخستین سبک آفلاین نصب‌شده روی سرور منتقل و به
+   * کاربر اطلاع داده می‌شود. خطاهای پراکنده (یک یا دو کاشی ناقص) باعث
+   * تغییر نمی‌شوند؛ برای این کار آستانه‌ی تعداد خطا در پنجره‌ی زمانی کوتاه
+   * تعیین شده است. اگر خود سبک بیرونی از ابتدا بارگیری نشود، همان خطای
+   * اول برای سوئیچ کافی است. کاربر می‌تواند هر زمان از انتخاب‌گر نقشه دوباره
+   * سبک بیرونی را انتخاب کند؛ در صورت قطع بودن، سوئیچ مجدداً انجام می‌شود.
+   */
+  const mapErrorsRef = useRef([]);
+  const mapFallbackDoneRef = useRef(false);
+
+  useEffect(() => {
+    mapErrorsRef.current = [];
+    mapFallbackDoneRef.current = false;
+  }, [selectedStyleId]);
+
+  useEffect(() => {
+    const currentStyle = styles.find((s) => s.id === selectedStyleId);
+    const offlineStyle = styles.find((s) => s.id.startsWith('offline:'));
+    if (!currentStyle || !offlineStyle || selectedStyleId.startsWith('offline:')) {
+      return undefined;
+    }
+
+    const onError = () => {
+      if (mapFallbackDoneRef.current) {
+        return;
+      }
+      const now = Date.now();
+      const recent = mapErrorsRef.current.filter((time) => now - time < 30000);
+      recent.push(now);
+      mapErrorsRef.current = recent;
+      /*
+       * آستانه: ۵ خطا در ۳۰ ثانیه، یا خطای اول در حالی که سبک هنوز
+       * بارگیری نشده است (ناتوانی در دریافت فایل سبک از میزبان بیرونی).
+       */
+      const styleNeverLoaded = !map.isStyleLoaded() && !map.loaded();
+      if (recent.length >= 5 || (styleNeverLoaded && recent.length >= 1)) {
+        mapFallbackDoneRef.current = true;
+        setSelectedStyleId(offlineStyle.id);
+        dispatch(
+          messagesActions.push({
+            message: t('mapFallbackNotice'),
+            severity: 'info',
+            duration: 8000,
+          }),
+        );
+      }
+    };
+
+    map.on('error', onError);
+    return () => {
+      map.off('error', onError);
+    };
+  }, [styles, selectedStyleId, setSelectedStyleId, dispatch, t]);
 
   useAsyncTask(async () => {
     if (theme.direction === 'rtl' && !rtlTextPluginLoaded) {
