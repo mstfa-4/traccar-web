@@ -14,6 +14,7 @@ import {
   volumeUnitString,
 } from './converter';
 import { prefixString } from './stringUtils';
+import { TEHRAN_TIME_ZONE } from './tehranTime';
 
 dayjs.extend(duration);
 dayjs.extend(relativeTime);
@@ -21,7 +22,7 @@ dayjs.extend(localizedFormat);
 
 // All dates are displayed in the Persian (Jalali/Shamsi) calendar with Persian digits.
 const jalaliLocale = 'fa-IR-u-ca-persian-nu-arabext';
-const DISPLAY_TIME_ZONE = 'Asia/Tehran';
+const DISPLAY_TIME_ZONE = TEHRAN_TIME_ZONE;
 
 const persianDigits = (value) => String(value).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 

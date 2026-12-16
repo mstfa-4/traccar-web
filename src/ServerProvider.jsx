@@ -26,17 +26,38 @@ const ServerProvider = ({ children }) => {
     const selectedFavicon = server.attributes?.['ui.favicon'];
     if (appliedFaviconRef.current === selectedFavicon) return;
     appliedFaviconRef.current = selectedFavicon;
+
     const link = document.querySelector('link[rel~="icon"]') || document.createElement('link');
     link.rel = 'icon';
+
+    /*
+     * اعمال فاوآیکن اختصاصی فقط پس از اطمینان از وجود واقعی فایل:
+     * اگر ویژگی ui.favicon روی سرور مقداری داشته باشد که فایل متناظرش در
+     * پوشه override سرور وجود ندارد (مثلاً فایل حذف شده باشد)، درخواست
+     * /override/... با 404 پاسخ می‌داد و تب مرورگر بدون آیکن می‌ماند.
+     * تصویر ابتدا پیش‌بارگذاری می‌شود و فقط در صورت موفقیت، href تغییر
+     * می‌کند؛ در غیر این صورت فاوآیکن پیش‌فرض برنامه حفظ می‌شود.
+     */
+    const applyFavicon = (href, type) => {
+      link.type = type;
+      link.href = href;
+      if (!link.parentNode) document.head.appendChild(link);
+    };
+
     if (selectedFavicon) {
       const extension = selectedFavicon.toLowerCase().split('.').pop();
-      link.type = extension === 'ico' ? 'image/x-icon' : 'image/png';
-      link.href = `/override/${encodeURIComponent(selectedFavicon)}?v=${Date.now()}`;
+      const type = extension === 'ico' ? 'image/x-icon' : 'image/png';
+      const href = `/override/${encodeURIComponent(selectedFavicon)}?v=${Date.now()}`;
+      const probe = new Image();
+      probe.onload = () => applyFavicon(href, type);
+      probe.onerror = () => {
+        // فایل در دسترس نیست؛ فاوآیکن پیش‌فرض نمایش داده می‌شود.
+        applyFavicon(`/favicon.ico?v=${Date.now()}`, 'image/x-icon');
+      };
+      probe.src = href;
     } else {
-      link.type = 'image/x-icon';
-      link.href = `/favicon.ico?v=${Date.now()}`;
+      applyFavicon(`/favicon.ico?v=${Date.now()}`, 'image/x-icon');
     }
-    if (!link.parentNode) document.head.appendChild(link);
   }, [server]);
 
   useAsyncTask(

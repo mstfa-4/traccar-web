@@ -1,0 +1,125 @@
+/*
+ * ابزارهای مشترک «به وقت تهران»:
+ *
+ * نمایش تمام تاریخ‌ها در برنامه باید بر مبنای منطقه زمانی تهران
+ * (Asia/Tehran, +03:30) باشد — مستقل از منطقه زمانی مرورگر کاربر.
+ * این ماژول تنها مرجع تبدیل زمان در برنامه است:
+ *
+ *  - tehranWallTime(instant)      → اجزای تقویمی ساعت دیواری تهران
+ *  - tehranTimeToInstant(...)     → برعکسِ بالا (ساعت دیواری تهران → لحظه UTC)
+ *  - tehranStartOfDay / tehranEndOfDay → مرزهای دقیق «روز» به وقت تهران
+ *  - tehranShiftedDate(instant)   → شیء Date که فیلدهای محلی‌اش برابر
+ *                                   ساعت دیواری تهران است (برای تبدیل جلالی)
+ *
+ * منطقه زمانی ایران از سال ۲۰۲۲ ساعت تابستانی ندارد (+03:30 ثابت)؛ اما برای
+ * تاریخ‌های تاریخی قدیمی‌تر (قبل از لغو DST) آفست از طریق Intl به‌صورت
+ * پویا محاسبه می‌شود تا نتایج تاریخی هم دقیق بمانند.
+ */
+
+export const TEHRAN_TIME_ZONE = 'Asia/Tehran';
+
+const wallTimeFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: TEHRAN_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+const toNumber = (value) => Number(value);
+
+/*
+ * اجزای ساعت دیواری تهران برای یک لحظه (epoch ms): سال/ماه/روز/ساعت/دقیقه/ثانیه میلادی.
+ */
+export const tehranWallTime = (value) => {
+  const instant = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  const parts = wallTimeFormatter.formatToParts(
+    new Date(Number.isFinite(instant) ? instant : Date.now()),
+  );
+  const result = {};
+  parts.forEach((part) => {
+    if (part.type !== 'literal') {
+      result[part.type] = toNumber(part.value);
+    }
+  });
+  return {
+    year: result.year,
+    month: result.month,
+    day: result.day,
+    hour: result.hour === 24 ? 0 : result.hour,
+    minute: result.minute,
+    second: result.second,
+  };
+};
+
+/*
+ * آفست تهران (دقیقه) در یک لحظه مشخص؛ مثلاً ۲۱۰ برای +03:30.
+ */
+export const tehranOffsetMinutes = (value) => {
+  const instant = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  const wall = tehranWallTime(instant);
+  const asUTC = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second);
+  return Math.round((asUTC - instant) / 60000);
+};
+
+/*
+ * تبدیل ساعت دیواری تهران (اعداد میلادی) به لحظه UTC.
+ * برای پوشش آفست‌های تاریخی (قبل از لغو DST در ۲۰۲۲) آفست با تکرار
+ * دو مرحله‌ای همگرا می‌شود.
+ */
+export const tehranTimeToInstant = (year, month, day, hour = 0, minute = 0, second = 0) => {
+  const wallAsUTC = Date.UTC(year, month - 1, day, hour, minute, second);
+  let guess = wallAsUTC - 210 * 60000;
+  for (let index = 0; index < 3; index += 1) {
+    const candidate = wallAsUTC - tehranOffsetMinutes(guess) * 60000;
+    if (candidate === guess) {
+      break;
+    }
+    guess = candidate;
+  }
+  return guess;
+};
+
+/*
+ * شیء Dateای که فیلدهای «محلی» آن برابر ساعت دیواری تهران است؛ مناسب برای
+ * توابعی مثل toJalaali که از getFullYear/getMonth/getDate می‌خوانند.
+ */
+export const tehranShiftedDate = (value) => {
+  const instant = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  return new Date(instant + tehranOffsetMinutes(instant) * 60000);
+};
+
+/*
+ * برعکس tehranShiftedDate: تبدیل Date شیفت‌خورده (فیلدهای محلی = ساعت
+ * دیواری تهران) به لحظه واقعی UTC.
+ */
+export const instantFromShiftedDate = (date) =>
+  new Date(
+    tehranTimeToInstant(
+      date.getFullYear(),
+      date.getMonth() + 1,
+      date.getDate(),
+      date.getHours(),
+      date.getMinutes(),
+      date.getSeconds(),
+    ) + date.getMilliseconds(),
+  );
+
+/*
+ * شروع «امروز» به وقت تهران (نیمه‌شب تهران) به‌صورت ISO برای ارسال به سرور.
+ */
+export const tehranStartOfDay = (value = new Date()) => {
+  const wall = tehranWallTime(value);
+  return new Date(tehranTimeToInstant(wall.year, wall.month, wall.day, 0, 0, 0));
+};
+
+/*
+ * پایان «امروز» به وقت تهران (۲۳:۵۹:۵۹.۹۹۹) به‌صورت Date.
+ */
+export const tehranEndOfDay = (value = new Date()) => {
+  const wall = tehranWallTime(value);
+  return new Date(tehranTimeToInstant(wall.year, wall.month, wall.day, 23, 59, 59) + 999);
+};

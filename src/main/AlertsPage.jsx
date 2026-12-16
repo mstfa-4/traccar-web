@@ -1,26 +1,29 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
   Box,
   Button,
-  Chip,
   Dialog,
   IconButton,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
   Paper,
   Tab,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Tabs,
   Tooltip,
   Typography,
+  useMediaQuery,
   useTheme,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
-import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
+import CheckIcon from '@mui/icons-material/Check';
+import MapIcon from '@mui/icons-material/Map';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { devicesActions } from '../store';
@@ -30,6 +33,16 @@ import { useUiPermission } from '../common/util/uiPermissions';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { useCatch } from '../reactHelper';
 
+/*
+ * هر اعلان یک ردیف جدول با ستون‌های درخواستی دارد (requirement #3):
+ * IMEI — مدل ردیاب — تلفن — نام خودرو — کدینگ — گروه — موضوع
+ * (قطع ارتباط بیش از ۲۴ ساعت) — آخرین ارتباط.
+ *
+ * مشخصات زنده دستگاه (مدل/تلفن/کدینگ/گروه) از لیست دستگاه‌های کاربر خوانده
+ * می‌شود؛ اگر دستگاه حذف یا ویرایش شده باشد، مقادیر عکس‌برداری‌شده در لحظه
+ * صدور اعلان (deviceName / deviceUniqueId / deviceLastUpdate) به‌عنوان
+ * جایگزین استفاده می‌شوند تا ردیف اعلان تاریخی همیشه معتبر بماند.
+ */
 const useStyles = makeStyles()((theme) => ({
   root: {
     height: '100%',
@@ -37,7 +50,7 @@ const useStyles = makeStyles()((theme) => ({
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-    background: `linear-gradient(180deg, ${alpha(theme.palette.primary.main, 0.055)}, transparent 280px)`,
+    backgroundColor: theme.palette.background.default,
   },
   header: {
     display: 'flex',
@@ -50,7 +63,7 @@ const useStyles = makeStyles()((theme) => ({
     borderRadius: 18,
     border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
     background: `linear-gradient(125deg, ${alpha(theme.palette.primary.main, 0.14)}, ${alpha(theme.palette.background.paper, 0.96)} 64%, ${alpha(theme.palette.secondary.main, 0.06)})`,
-    boxShadow: `0 9px 28px ${alpha(theme.palette.primary.main, 0.08)}, 0 2px 8px rgba(15, 23, 42, 0.04)`,
+    boxShadow: `0 9px 28px ${alpha(theme.palette.primary.main, 0.08)}`,
   },
   title: {
     fontWeight: 900,
@@ -64,100 +77,59 @@ const useStyles = makeStyles()((theme) => ({
     minHeight: 0,
     overscrollBehavior: 'contain',
   },
-  list: {
-    maxWidth: 800,
+  tableWrap: {
     width: '100%',
     margin: '0 auto',
     padding: theme.spacing(0.85, 1.1, 1.5),
+    maxWidth: 1040,
   },
-  alertItem: {
-    position: 'relative',
-    borderRadius: 14,
-    marginBottom: theme.spacing(0.75),
-    border: `1px solid ${alpha(theme.palette.primary.main, 0.15)}`,
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: theme.spacing(0.8),
-    padding: theme.spacing(0.85, 1),
-    flexWrap: 'wrap',
-    background: `linear-gradient(140deg, ${alpha(theme.palette.background.paper, 0.96)}, ${alpha(theme.palette.primary.main, 0.045)})`,
-    boxShadow: `0 7px 22px ${alpha(theme.palette.primary.main, 0.055)}, inset 0 1px 0 ${alpha('#FFFFFF', 0.3)}`,
-    transition: 'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
+  table: {
+    '& .MuiTableHead-root': {
+      backgroundColor: theme.palette.keyhan.surfaceAlt,
+    },
+    '& .MuiTableCell-head': {
+      fontWeight: 800,
+      fontSize: '0.72rem',
+      color: theme.palette.text.secondary,
+      whiteSpace: 'nowrap',
+      borderBottom: `1px solid ${theme.palette.divider}`,
+      paddingBlock: theme.spacing(0.85),
+    },
+    '& .MuiTableCell-body': {
+      borderBottom: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+      fontSize: '0.76rem',
+      color: theme.palette.text.primary,
+      whiteSpace: 'nowrap',
+      paddingBlock: theme.spacing(0.7),
+    },
+  },
+  rowUnread: {
+    backgroundColor: alpha(theme.palette.error.main, 0.05),
+    borderInlineStart: `3px solid ${theme.palette.error.main}`,
     '&:hover': {
-      transform: 'translateY(-2px)',
-      borderColor: alpha(theme.palette.primary.main, 0.32),
-      boxShadow: `0 12px 28px ${alpha(theme.palette.primary.main, 0.1)}`,
-    },
-    '& .MuiListItemAvatar-root': {
-      minWidth: 34,
-      marginTop: 1,
+      backgroundColor: alpha(theme.palette.error.main, 0.09),
     },
   },
-  unreadAlert: {
-    borderInlineStart: `4px solid ${theme.palette.error.main}`,
-  },
-  readAlert: {
-    opacity: 0.92,
-  },
-  alertIcon: {
-    width: 32,
-    height: 32,
-    color: theme.palette.primary.main,
-    background: `linear-gradient(145deg, ${alpha(theme.palette.primary.main, 0.17)}, ${alpha(theme.palette.primary.main, 0.07)})`,
-    border: `1px solid ${alpha(theme.palette.primary.main, 0.13)}`,
+  rowRead: {
     '&:hover': {
-      backgroundColor: alpha(theme.palette.primary.main, 0.18),
+      backgroundColor: theme.palette.action.hover,
     },
   },
-  alertTitle: {
-    fontWeight: 850,
-    fontSize: '0.84rem',
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(0.75),
-    flexWrap: 'wrap',
-    color: theme.palette.text.primary,
-    marginBottom: theme.spacing(0.55),
+  subjectCell: {
+    fontWeight: 700,
+    color: theme.palette.error.main,
   },
-  alertText: {
-    minWidth: 180,
-    margin: 0,
-    '& .MuiListItemText-secondary': {
-      marginTop: theme.spacing(0.2),
-    },
-  },
-  deviceChip: {
-    maxWidth: '100%',
-    height: 25,
-    borderRadius: 999,
-    color: theme.palette.primary.main,
-    border: `1px solid ${alpha(theme.palette.primary.main, 0.22)}`,
-    backgroundColor: alpha(theme.palette.primary.main, 0.09),
-    fontWeight: 800,
-    '& .MuiChip-label': {
-      px: 1.1,
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-    },
-  },
-  alertBody: {
-    color: theme.palette.text.primary,
-    fontSize: '0.78rem',
-    lineHeight: 1.65,
-    whiteSpace: 'normal',
-    overflowWrap: 'break-word',
-  },
-  meta: {
-    color: theme.palette.text.secondary,
-    fontSize: '0.68rem',
-    lineHeight: 1.55,
-    fontVariantNumeric: 'tabular-nums',
-    marginTop: theme.spacing(0.45),
-  },
-  imei: {
+  ltrCell: {
     direction: 'ltr',
     unicodeBidi: 'embed',
     fontVariantNumeric: 'tabular-nums',
+  },
+  mutedCell: {
+    color: theme.palette.text.secondary,
+    fontVariantNumeric: 'tabular-nums',
+  },
+  emptyCell: {
+    color: theme.palette.text.disabled,
   },
   unreadDot: {
     width: 8,
@@ -166,6 +138,12 @@ const useStyles = makeStyles()((theme) => ({
     backgroundColor: theme.palette.error.main,
     flexShrink: 0,
     boxShadow: `0 0 0 4px ${alpha(theme.palette.error.main, 0.12)}`,
+  },
+  actionButton: {
+    color: theme.palette.primary.main,
+    '&:hover': {
+      backgroundColor: alpha(theme.palette.primary.main, 0.1),
+    },
   },
   empty: {
     color: theme.palette.text.secondary,
@@ -179,20 +157,13 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
-/*
- * صفحه اعلانات (SITE/alerts) با دو بخش:
- *  ۱) اعلانات جدید — اعلان‌های خوانده‌نشده؛ برای هر دستگاه ردیابی که بیش از
- *     24 ساعت هیچ ارتباطی با سرور نداشته باشد، برای هر کاربر دارای دسترسی
- *     (مستقیم یا از طریق گروه) یک اعلان مجزا صادر می‌شود و اگر دستگاه آنلاین
- *     نشده بود هر 24 ساعت اعلان جدید صادر می‌شود.
- *  ۲) تاریخچه اعلانات — اعلان‌هایی که کاربر خوانده‌شده علامت‌گذاری کرده است.
- */
 const AlertsPage = ({ open = false, onClose }) => {
-  const { classes } = useStyles();
+  const { classes, cx } = useStyles();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const theme = useTheme();
   const t = useTranslation();
+  const compact = useMediaQuery(theme.breakpoints.down('md'));
   const canMarkRead = useUiPermission('alerts.markRead', 'actions');
   const canMarkAllRead = useUiPermission('alerts.markAllRead', 'actions');
 
@@ -220,14 +191,9 @@ const AlertsPage = ({ open = false, onClose }) => {
 
   /*
    * علامت‌گذاری اعلان‌ها با مقاوم‌سازی شبکه‌ای (requirement #4):
-   *  ۱) آدرس به‌صورت مطلق از document.baseURI ساخته می‌شود تا در هر صفحه‌ای
-   *     با هر مسیری آدرس نهایی درست ساخته شود؛
-   *  ۲) خطاهای شبکه‌ای گذرا (TypeError: Failed to fetch) یک بار با فاصله
-   *     کوتاه دوباره تلاش می‌شوند؛
-   *  ۳) اگر تلاش دوم هم شکست بخورد، به‌جای پیام خام «Failed to fetch» پیام
-   *     فارسی روشنی نمایش داده می‌شود؛
-   *  ۴) پاسخ‌های ناموفق سرور (مثل 404 وقتی نقطه پایانی روی سرور موجود نیست)
-   *     با کد وضعیت و پیام متنی سرور (در صورت JSON بودن) نمایش داده می‌شوند.
+   *  ۱) آدرس به‌صورت مطلق از document.baseURI ساخته می‌شود؛
+   *  ۲) خطاهای شبکه‌ای گذرا یک بار با فاصله کوتاه دوباره تلاش می‌شوند؛
+   *  ۳) پاسخ‌های ناموفق سرور با کد وضعیت و پیام متنی نمایش داده می‌شوند.
    */
   const postAlertRequest = async (path) => {
     const url = new URL(path, document.baseURI).href;
@@ -267,6 +233,7 @@ const AlertsPage = ({ open = false, onClose }) => {
   });
 
   const devices = useSelector((state) => state.devices.items);
+  const groups = useSelector((state) => state.groups.items);
 
   const onShowOnMap = useCallback(
     (deviceId) => {
@@ -279,81 +246,111 @@ const AlertsPage = ({ open = false, onClose }) => {
     [devices, dispatch, navigate, onClose],
   );
 
-  const renderAlert = (alert, unread) => {
-    const deviceName = alert.deviceName || t('sharedDevice');
-    const lastUpdate = alert.deviceLastUpdate ? formatTime(alert.deviceLastUpdate, 'minutes') : '';
-    const created = alert.creationTime ? formatTime(alert.creationTime, 'minutes') : '';
+  /*
+   * موضوع هر اعلان بر اساس نوع آن ترجمه می‌شود؛ در حال حاضر تنها نوع
+   * «قطع ارتباط بیش از ۲۴ ساعت» وجود دارد و کلید ترجمه‌اش برای کاربر
+   * نهایی دقیقاً همین متن است.
+   */
+  const alertSubject = useCallback(
+    (alert) => {
+      switch (alert.type) {
+        case 'deviceOffline24h':
+          return t('alertOfflineTitle');
+        default:
+          return t('sharedDevice');
+      }
+    },
+    [t],
+  );
+
+  const rows = tab === 0 ? newAlerts : historyAlerts;
+
+  const columns = useMemo(
+    () => [
+      { key: 'imei', label: t('deviceImei') },
+      { key: 'model', label: t('dashboardModel') },
+      { key: 'phone', label: t('sharedPhone') },
+      { key: 'name', label: t('dashboardVehicleName') },
+      { key: 'coding', label: t('deviceCoding') },
+      { key: 'group', label: t('deviceGroup') },
+      { key: 'subject', label: t('notificationSubject') },
+      { key: 'lastConnection', label: t('alertLastContactShort') },
+    ],
+    [t],
+  );
+
+  const renderRow = (alert, unread) => {
+    const device = devices[alert.deviceId];
+    const imei = alert.deviceUniqueId || device?.uniqueId || '—';
+    const vehicleName = alert.deviceName || device?.name || '—';
+    const lastUpdate = alert.deviceLastUpdate ? formatTime(alert.deviceLastUpdate, 'minutes') : '—';
     const readTime = alert.readTime ? formatTime(alert.readTime, 'minutes') : '';
+    const values = {
+      imei,
+      model: device?.model || '—',
+      phone: device?.phone || '—',
+      name: vehicleName,
+      coding: device?.attributes?.coding || '—',
+      group: (device?.groupId && groups[device.groupId]?.name) || '—',
+      subject: alertSubject(alert),
+      lastConnection: lastUpdate,
+    };
     return (
-      <ListItem
-        key={alert.id}
-        disablePadding
-        className={`${classes.alertItem} ${unread ? classes.unreadAlert : classes.readAlert}`}
-      >
-        <ListItemAvatar>
-          <Tooltip title={t('dashboardShowOnMap')} placement="left">
-            <IconButton
-              size="small"
-              className={classes.alertIcon}
-              onClick={() => onShowOnMap(alert.deviceId)}
-            >
-              <Badge color="error" variant="dot" overlap="circular" invisible={!unread}>
-                <NotificationsActiveIcon />
-              </Badge>
-            </IconButton>
-          </Tooltip>
-        </ListItemAvatar>
-        <ListItemText
-          className={classes.alertText}
-          disableTypography
-          primary={
-            <Typography className={classes.alertTitle}>
-              {unread && <span className={classes.unreadDot} />}
-              {t('alertOfflineTitle')}
-              <Chip size="small" label={deviceName} className={classes.deviceChip} />
-            </Typography>
-          }
-          secondary={
-            <>
-              <Typography className={classes.alertBody}>
-                {t('alertOfflineBody')} «{deviceName}» (
-                <span className={classes.imei}>{alert.deviceUniqueId}</span>)
-                {lastUpdate && (
-                  <>
-                    {' '}
-                    {t('alertLastContact')} {lastUpdate}
-                  </>
-                )}
-              </Typography>
-              <Typography className={classes.meta}>
-                {t('alertCreationTime')} {created}
-                {readTime && (
-                  <>
-                    {' · '}
-                    {t('alertReadTime')} {readTime}
-                  </>
-                )}
-              </Typography>
-            </>
-          }
-        />
-        {unread && canMarkRead && (
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={() => markRead(alert.id)}
-            sx={{
-              borderRadius: 2.5,
-              fontWeight: 800,
-              px: 1.5,
-              alignSelf: 'center',
-              borderColor: alpha(theme.palette.primary.main, 0.38),
-            }}
+      <TableRow key={alert.id} className={cx(unread ? classes.rowUnread : classes.rowRead)}>
+        {columns.map((column) => (
+          <TableCell
+            key={column.key}
+            className={cx(
+              column.key === 'imei' || column.key === 'phone' ? classes.ltrCell : '',
+              column.key === 'lastConnection' ? classes.mutedCell : '',
+              column.key === 'subject' ? classes.subjectCell : '',
+              values[column.key] === '—' ? classes.emptyCell : '',
+            )}
+            align={column.key === 'imei' || column.key === 'phone' ? 'left' : 'right'}
           >
-            {t('alertMarkRead')}
-          </Button>
-        )}
-      </ListItem>
+            {values[column.key]}
+          </TableCell>
+        ))}
+        <TableCell padding="checkbox" align="left">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            {unread && <span className={classes.unreadDot} />}
+            <Tooltip title={t('dashboardShowOnMap')}>
+              <span>
+                <IconButton
+                  size="small"
+                  className={classes.actionButton}
+                  disabled={!devices[alert.deviceId]}
+                  onClick={() => onShowOnMap(alert.deviceId)}
+                >
+                  <MapIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+            {unread && canMarkRead && (
+              <Tooltip title={t('alertMarkRead')}>
+                <IconButton
+                  size="small"
+                  className={classes.actionButton}
+                  onClick={() => markRead(alert.id)}
+                >
+                  <CheckIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
+            {!unread && readTime && (
+              <Tooltip title={`${t('alertReadTime')} ${readTime}`}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontVariantNumeric: 'tabular-nums', mr: 0.75 }}
+                >
+                  {readTime}
+                </Typography>
+              </Tooltip>
+            )}
+          </Box>
+        </TableCell>
+      </TableRow>
     );
   };
 
@@ -373,8 +370,8 @@ const AlertsPage = ({ open = false, onClose }) => {
           padding: '0 12px calc(104px + env(safe-area-inset-bottom, 0px))',
         },
         '& .MuiDialog-paper': {
-          width: 'min(560px, calc(100vw - 24px))',
-          height: 'min(56dvh, 520px)',
+          width: 'min(960px, calc(100vw - 24px))',
+          height: 'min(62dvh, 560px)',
           maxHeight: 'calc(100dvh - 128px - env(safe-area-inset-bottom, 0px))',
           m: 0,
           borderRadius: 2.5,
@@ -443,21 +440,46 @@ const AlertsPage = ({ open = false, onClose }) => {
           <Tab label={t('alertsHistory')} />
         </Tabs>
         <Box className={classes.scroll}>
-          <List className={classes.list}>
-            {tab === 0 &&
-              (newAlerts.length ? (
-                newAlerts.map((alert) => renderAlert(alert, true))
-              ) : (
-                <Typography className={classes.empty}>{t('alertsEmpty')}</Typography>
-              ))}
-            {tab === 1 &&
-              (historyAlerts.length ? (
-                historyAlerts.map((alert) => renderAlert(alert, false))
-              ) : (
-                <Typography className={classes.empty}>{t('alertsHistoryEmpty')}</Typography>
-              ))}
-          </List>
+          <Box className={classes.tableWrap}>
+            {rows.length ? (
+              <TableContainer
+                component={Paper}
+                elevation={0}
+                sx={{ borderRadius: 3, border: `1px solid ${alpha(theme.palette.divider, 0.8)}` }}
+              >
+                <Table size="small" stickyHeader className={classes.table}>
+                  <TableHead>
+                    <TableRow>
+                      {columns.map((column) => (
+                        <TableCell
+                          key={column.key}
+                          align={column.key === 'imei' || column.key === 'phone' ? 'left' : 'right'}
+                        >
+                          {column.label}
+                        </TableCell>
+                      ))}
+                      <TableCell padding="checkbox" />
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>{rows.map((alert) => renderRow(alert, tab === 0))}</TableBody>
+                </Table>
+              </TableContainer>
+            ) : (
+              <Typography className={classes.empty}>
+                {tab === 0 ? t('alertsEmpty') : t('alertsHistoryEmpty')}
+              </Typography>
+            )}
+          </Box>
         </Box>
+        {compact && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ textAlign: 'center', pb: 0.75 }}
+          >
+            {t('sharedScrollHorizontal')}
+          </Typography>
+        )}
       </div>
     </Dialog>
   );

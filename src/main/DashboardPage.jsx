@@ -80,6 +80,7 @@ import { useAdministrator, useRestriction } from '../common/util/permissions';
 import { useFirstEnabledReport } from '../common/util/reportPermissions';
 import { useUiPermission } from '../common/util/uiPermissions';
 import { useAttributePreference } from '../common/util/preferences';
+import { tehranStartOfDay } from '../common/util/tehranTime';
 import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
 import BottomMenu from '../common/components/BottomMenu';
 import useFeatures from '../common/util/useFeatures';
@@ -798,8 +799,13 @@ const DashboardPage = () => {
     const controller = new AbortController();
     const load = async () => {
       setSpecsLoading(true);
+      /*
+       * مرز «روز» برای گزارش عملکرد روزانه دقیقاً نیمه‌شب تهران در نظر
+       * گرفته می‌شود (مستقل از منطقه زمانی مرورگر کاربر) تا همه فیلدهای
+       * «مدت زمان ... روز» با تقویم تهران هم‌خوان باشند.
+       */
       const to = dayjs().toISOString();
-      const from = dayjs().startOf('day').toISOString();
+      const from = tehranStartOfDay().toISOString();
       try {
         const query = new URLSearchParams({ from, to });
         query.append('deviceId', device.id);
@@ -986,8 +992,11 @@ const DashboardPage = () => {
                 <span
                   className={classes.statusChip}
                   style={{
-                    color: theme.palette[statusColor]?.main,
-                    backgroundColor: alpha(theme.palette[statusColor]?.main || '#999', 0.08),
+                    color: theme.palette[statusColor]?.main || theme.palette.text.secondary,
+                    backgroundColor: alpha(
+                      theme.palette[statusColor]?.main || theme.palette.text.secondary,
+                      0.08,
+                    ),
                   }}
                 >
                   <FiberManualRecordIcon style={{ fontSize: 12 }} />
@@ -1016,13 +1025,12 @@ const DashboardPage = () => {
             {
               key: 'lastPosition',
               label: t('deviceLastPositionTime'),
-              // The requested device-position display is shifted back by 03:30 before Tehran formatting.
-              value: position?.fixTime
-                ? formatTime(
-                    new Date(new Date(position.fixTime).getTime() - 210 * 60 * 1000),
-                    'minutes',
-                  )
-                : '—',
+              /*
+               * زمان ثبت موقعیت مانند بقیه فیلدها مستقیماً به وقت تهران
+               * نمایش داده می‌شود؛ تابع formatTime خودش بر اساس منطقه
+               * زمانی Asia/Tehran (+03:30) قالب‌بندی می‌کند.
+               */
+              value: position?.fixTime ? formatTime(position.fixTime, 'minutes') : '—',
               icon: <LocationOnIcon fontSize="small" />,
             },
             {
