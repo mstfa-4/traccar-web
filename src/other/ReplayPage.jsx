@@ -32,7 +32,7 @@ import MapView, { map, useMapReady } from '../map/core/MapView';
 import MapRoutePath from '../map/MapRoutePath';
 import MapRoutePoints from '../map/MapRoutePoints';
 import MapPositionMarkers from '../map/MapPositionMarkers';
-import { formatTime } from '../common/util/formatter';
+import { formatDeviceTime } from '../common/util/formatter';
 import ReportFilter from '../reports/components/ReportFilter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useCatchCallback } from '../reactHelper';
@@ -662,7 +662,11 @@ const ReplayPage = () => {
                   <FastForwardIcon />
                 </IconButton>
                 <Typography variant="caption">
-                  {positions[index] ? formatTime(positions[index].fixTime, 'seconds') : ''}
+                  {/*
+                   * زمان هر نقطه مسیر، ساعت خود دستگاه است (ساعت دیواری تهران
+                   * ذخیره‌شده در پایگاه داده) و بدون آفست اضافی نمایش داده می‌شود.
+                   */}
+                  {positions[index] ? formatDeviceTime(positions[index].fixTime, 'seconds') : ''}
                 </Typography>
               </div>
             </>

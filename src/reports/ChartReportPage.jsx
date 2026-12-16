@@ -21,7 +21,7 @@ import MapCamera from '../map/MapCamera';
 import MapPositionMarkers from '../map/MapPositionMarkers';
 import MapGeofence from '../map/MapGeofence';
 import MapScale from '../map/MapScale';
-import { formatTime } from '../common/util/formatter';
+import { formatDeviceTime, formatTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import ReportsMenu from './components/ReportsMenu';
@@ -231,7 +231,17 @@ const ChartReportPage = () => {
                     stroke={theme.palette.text.primary}
                     dataKey={timeType}
                     type="number"
-                    tickFormatter={(value) => formatTime(value, 'time')}
+                    /*
+                     * محور زمان نمودار: زمان‌های دستگاه (fixTime / deviceTime)
+                     * ساعت دیواری تهران ذخیره‌شده‌اند و بدون آفست اضافی نمایش
+                     * داده می‌شوند؛ serverTime ساعت واقعی سرور است و با تبدیل
+                     * تهران قالب‌بندی می‌شود.
+                     */
+                    tickFormatter={(value) =>
+                      timeType === 'serverTime'
+                        ? formatTime(value, 'time')
+                        : formatDeviceTime(value, 'time')
+                    }
                     domain={['dataMin', 'dataMax']}
                     scale="time"
                   />
@@ -256,7 +266,11 @@ const ChartReportPage = () => {
                       color: theme.palette.text.primary,
                     }}
                     formatter={(value, key) => [value, positionAttributes[key]?.name || key]}
-                    labelFormatter={(value) => formatTime(value, 'seconds')}
+                    labelFormatter={(value) =>
+                      timeType === 'serverTime'
+                        ? formatTime(value, 'seconds')
+                        : formatDeviceTime(value, 'seconds')
+                    }
                   />
                   <Brush
                     dataKey={timeType}

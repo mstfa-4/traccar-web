@@ -7,8 +7,10 @@ import defaultOfflineStyle from './defaultOfflineStyle.json';
 
 /*
  * مسیر گلیف‌های سبک‌های برداری موجود در اپ در همین دامنه نگه داشته می‌شود.
- * سبک پیش‌فرض نقشه آفلاین Protomaps عمداً لایه متنی ندارد تا برای نمایش
- * نقشه به سرویس فونت یا منبع بیرونی نیاز نداشته باشد.
+ * سبک پیش‌فرض نقشه آفلاین Protomaps نیز از همین گلیف‌های محلی استفاده
+ * می‌کند تا برچسب‌ها و نوشته‌های روی نقشه (نام شهرها، جاده‌ها، رودها و
+ * مکان‌ها) کاملاً آفلاین و بدون وابستگی به سرویس فونت بیرونی نمایش داده
+ * شوند (requirement #8 — نوشته‌های روی نقشه آفلاین).
  */
 /*
  * ساخت URL با الحاق رشته انجام می‌شود چون سازندهٔ URL مرورگر، آکولادهای
@@ -25,6 +27,19 @@ const localGlyphs = new URL('fonts/', document.baseURI).href + '{fontstack}/{ran
  */
 const libertyStyleLocal = {
   ...libertyStyle,
+  glyphs: localGlyphs,
+  sprite: new URL('sprites/ofm', document.baseURI).href,
+};
+
+/*
+ * سبک پیش‌فرض نقشه آفلاین (requirement #8): گلیف‌ها و sprite آن به منابع
+ * محلی همین اپ اشاره می‌کنند (فونت Noto Sans در مسیر fonts/ و آیکن‌های POI
+ * در sprites/ofm) تا برچسب‌های نقشه حتی در حالت کاملاً بدون اینترنت رندر
+ * شوند. برای سبک‌های JSON بارگذاری‌شده (sidecar) مقدار خودِ فایل حفظ
+ * می‌شود.
+ */
+const defaultOfflineStyleLocal = {
+  ...defaultOfflineStyle,
   glyphs: localGlyphs,
   sprite: new URL('sprites/ofm', document.baseURI).href,
 };
@@ -79,49 +94,61 @@ export default () => {
         const response = await fetch('api/offline-maps', { signal: controller.signal });
         if (!response.ok) return;
         const maps = await response.json();
-        const styles = await Promise.all((Array.isArray(maps) ? maps : []).map(async (offlineMap) => {
-          try {
-            let style = defaultOfflineStyle;
-            if (offlineMap.styleAvailable) {
-              const styleResponse = await fetch(
-                `api/offline-maps/${encodeURIComponent(offlineMap.id)}/style`,
-                { signal: controller.signal },
-              );
-              if (styleResponse.ok) {
-                try {
-                  style = await styleResponse.json();
-                } catch {
-                  // Fall back to the built-in Protomaps V4 style if the sidecar
-                  // was uploaded incompletely or is not valid JSON.
-                  style = defaultOfflineStyle;
+        const styles = await Promise.all(
+          (Array.isArray(maps) ? maps : []).map(async (offlineMap) => {
+            try {
+              let style = defaultOfflineStyleLocal;
+              if (offlineMap.styleAvailable) {
+                const styleResponse = await fetch(
+                  `api/offline-maps/${encodeURIComponent(offlineMap.id)}/style`,
+                  { signal: controller.signal },
+                );
+                if (styleResponse.ok) {
+                  try {
+                    style = await styleResponse.json();
+                  } catch {
+                    // Fall back to the built-in Protomaps V4 style if the sidecar
+                    // was uploaded incompletely or is not valid JSON.
+                    style = defaultOfflineStyleLocal;
+                  }
                 }
               }
-            }
-            const archiveUrl = `pmtiles://${new URL(`api/offline-maps/${encodeURIComponent(offlineMap.name)}`, document.baseURI).href}`;
-            const replaceTokens = (value) => {
-              if (typeof value === 'string') return value.replaceAll('$PMTILES_URL', archiveUrl);
-              if (Array.isArray(value)) return value.map(replaceTokens);
-              if (value && typeof value === 'object') {
-                return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, replaceTokens(child)]));
+              const archiveUrl = `pmtiles://${new URL(`api/offline-maps/${encodeURIComponent(offlineMap.name)}`, document.baseURI).href}`;
+              const replaceTokens = (value) => {
+                if (typeof value === 'string') return value.replaceAll('$PMTILES_URL', archiveUrl);
+                if (Array.isArray(value)) return value.map(replaceTokens);
+                if (value && typeof value === 'object') {
+                  return Object.fromEntries(
+                    Object.entries(value).map(([key, child]) => [key, replaceTokens(child)]),
+                  );
+                }
+                return value;
+              };
+              const localStyle = replaceTokens(style);
+              /*
+               * اگر سبک sidecar آدرس گلیف/sprite نداشته باشد، منابع محلی اپ
+               * جایگزین می‌شود تا برچسب‌های متنی آن سبک هم رندر شوند.
+               */
+              if (!style.glyphs) {
+                localStyle.glyphs = localGlyphs;
               }
-              return value;
-            };
-            const localStyle = replaceTokens(style);
-            // Keep sidecar glyph/sprite URLs intact. The built-in Protomaps
-            // fallback intentionally has no symbol layers, so it remains fully
-            // offline without depending on an unbundled font service.
-            return {
-              id: `offline:${offlineMap.id}`,
-              title: offlineMap.title || `آفلاین - ${offlineMap.id}`,
-              style: localStyle,
-              available: true,
-              offline: true,
-            };
-          } catch (error) {
-            if (error.name !== 'AbortError') console.warn('Unable to load offline map style', error);
-            return null;
-          }
-        }));
+              if (!style.sprite) {
+                localStyle.sprite = new URL('sprites/ofm', document.baseURI).href;
+              }
+              return {
+                id: `offline:${offlineMap.id}`,
+                title: offlineMap.title || `آفلاین - ${offlineMap.id}`,
+                style: localStyle,
+                available: true,
+                offline: true,
+              };
+            } catch (error) {
+              if (error.name !== 'AbortError')
+                console.warn('Unable to load offline map style', error);
+              return null;
+            }
+          }),
+        );
         if (!controller.signal.aborted) setOfflineStyles(styles.filter(Boolean));
       } catch (error) {
         if (error.name !== 'AbortError') console.warn('Unable to list offline maps', error);

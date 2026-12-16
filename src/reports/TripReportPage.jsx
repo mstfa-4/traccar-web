@@ -19,7 +19,7 @@ import {
   formatDistance,
   formatSpeed,
   formatVolume,
-  formatTime,
+  formatDeviceTime,
   formatNumericHours,
 } from '../common/util/formatter';
 import ReportFilter from './components/ReportFilter';
@@ -212,7 +212,11 @@ const TripReportPage = () => {
         return t(value ? 'positionBusiness' : 'reportPrivate');
       case 'startTime':
       case 'endTime':
-        return formatTime(value, 'minutes');
+        /*
+         * شروع/پایان سفر از ساعت موقعیت‌ها (ساعت دیواری تهران ذخیره‌شده)
+         * محاسبه می‌شود و بدون آفست اضافی نمایش داده می‌شود.
+         */
+        return formatDeviceTime(value, 'minutes');
       case 'startOdometer':
       case 'endOdometer':
       case 'distance':

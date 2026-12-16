@@ -34,7 +34,7 @@ import { useAsyncTask, useCatch } from '../reactHelper';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import ReportFilter from '../reports/components/ReportFilter';
 import exportExcel from '../common/util/exportExcel';
-import { formatTime } from '../common/util/formatter';
+import { formatDeviceTime, formatTime } from '../common/util/formatter';
 import {
   useTablePagination,
   RowNumberHeaderCell,
@@ -66,42 +66,45 @@ const DataCollectionPage = () => {
   const reportItems = reportResult || [];
   const pagination = useTablePagination(reportItems);
 
-  useAsyncTask(async ({ signal }) => {
-    if (!primaryAdministrator) {
-      setLoading(false);
-      return;
-    }
-    try {
-      const [settingsResponse, protocolsResponse] = await Promise.all([
-        fetchOrThrow('api/server/data-collection', { signal }),
-        fetchOrThrow('api/protocols', { signal }),
-      ]);
-      const [settings, availableProtocols] = await Promise.all([
-        settingsResponse.json(),
-        protocolsResponse.json(),
-      ]);
-      const protocolList = Array.isArray(availableProtocols) ? availableProtocols : [];
-      const protocolNames = protocolList.map((item) => item.protocol).filter(Boolean);
-      setProtocolOptions(protocolList);
-      setEnabled(Boolean(settings.enabled));
-      setIntervalMinutes(String(settings.intervalMinutes ?? 5));
-      setSelectedProtocols(
-        Array.isArray(settings.protocols)
-          ? settings.protocols.filter((protocol) => protocolNames.includes(protocol))
-          : protocolNames,
-      );
-      setGt06Profiles(
-        Array.isArray(settings.gt06Profiles)
-          ? settings.gt06Profiles.map((profile) => ({
-            model: String(profile.model || ''),
-            command: String(profile.command || 'DWXX#'),
-          }))
-          : [],
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [primaryAdministrator]);
+  useAsyncTask(
+    async ({ signal }) => {
+      if (!primaryAdministrator) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const [settingsResponse, protocolsResponse] = await Promise.all([
+          fetchOrThrow('api/server/data-collection', { signal }),
+          fetchOrThrow('api/protocols', { signal }),
+        ]);
+        const [settings, availableProtocols] = await Promise.all([
+          settingsResponse.json(),
+          protocolsResponse.json(),
+        ]);
+        const protocolList = Array.isArray(availableProtocols) ? availableProtocols : [];
+        const protocolNames = protocolList.map((item) => item.protocol).filter(Boolean);
+        setProtocolOptions(protocolList);
+        setEnabled(Boolean(settings.enabled));
+        setIntervalMinutes(String(settings.intervalMinutes ?? 5));
+        setSelectedProtocols(
+          Array.isArray(settings.protocols)
+            ? settings.protocols.filter((protocol) => protocolNames.includes(protocol))
+            : protocolNames,
+        );
+        setGt06Profiles(
+          Array.isArray(settings.gt06Profiles)
+            ? settings.gt06Profiles.map((profile) => ({
+                model: String(profile.model || ''),
+                command: String(profile.command || 'DWXX#'),
+              }))
+            : [],
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [primaryAdministrator],
+  );
 
   const handleSave = useCatch(async () => {
     if (!primaryAdministrator) return;
@@ -136,29 +139,34 @@ const DataCollectionPage = () => {
     }
   });
 
-  const onShowReport = useCallback(async ({ deviceIds, from, to }) => {
-    const deviceId = deviceIds?.[0];
-    if (!deviceId) return;
-    setReportLoading(true);
-    setReportError('');
-    setReportResult(null);
-    setReportCapability(null);
-    try {
-      const capabilityQuery = new URLSearchParams({ deviceId: String(deviceId) });
-      const capabilityResponse = await fetchOrThrow(
-        `api/server/data-collection/capability?${capabilityQuery.toString()}`,
-      );
-      setReportCapability(await capabilityResponse.json());
-      const query = new URLSearchParams({ deviceId: String(deviceId), from, to });
-      const response = await fetchOrThrow(`api/server/data-collection/report?${query.toString()}`);
-      const records = await response.json();
-      setReportResult(Array.isArray(records) ? records : []);
-    } catch (requestError) {
-      setReportError(requestError?.message || t('dataCollectionReportError'));
-    } finally {
-      setReportLoading(false);
-    }
-  }, [t]);
+  const onShowReport = useCallback(
+    async ({ deviceIds, from, to }) => {
+      const deviceId = deviceIds?.[0];
+      if (!deviceId) return;
+      setReportLoading(true);
+      setReportError('');
+      setReportResult(null);
+      setReportCapability(null);
+      try {
+        const capabilityQuery = new URLSearchParams({ deviceId: String(deviceId) });
+        const capabilityResponse = await fetchOrThrow(
+          `api/server/data-collection/capability?${capabilityQuery.toString()}`,
+        );
+        setReportCapability(await capabilityResponse.json());
+        const query = new URLSearchParams({ deviceId: String(deviceId), from, to });
+        const response = await fetchOrThrow(
+          `api/server/data-collection/report?${query.toString()}`,
+        );
+        const records = await response.json();
+        setReportResult(Array.isArray(records) ? records : []);
+      } catch (requestError) {
+        setReportError(requestError?.message || t('dataCollectionReportError'));
+      } finally {
+        setReportLoading(false);
+      }
+    },
+    [t],
+  );
 
   const formatGsmLevel = (value) => {
     if (value === null || value === undefined || value === '') return '-';
@@ -176,9 +184,14 @@ const DataCollectionPage = () => {
       case 'requestedAt':
       case 'sentAt':
       case 'responseAt':
-      case 'fixTime':
       case 'serverTime':
         return formatTime(value, 'seconds');
+      case 'fixTime':
+        /*
+         * ساعت دستگاه (ساعت دیواری تهران ذخیره‌شده) بدون آفست اضافی
+         * نمایش داده می‌شود.
+         */
+        return formatDeviceTime(value, 'seconds');
       case 'latitude':
       case 'longitude':
         return Number(value).toFixed(6);
@@ -230,11 +243,16 @@ const DataCollectionPage = () => {
       exportColumns.forEach(([key, label]) => {
         row[t(label)] = formatReportValue(request, key);
       });
-      row[t('dataCollectionResponseStatus')] = request.locationReceived && request.statusReceived
-        ? t('dataCollectionLocationAndStatusReceived')
-        : request.locationReceived ? t('dataCollectionLocationReceived')
-          : request.statusReceived ? t('dataCollectionStatusReceived')
-            : request.sent ? t('dataCollectionNoResponse') : t('dataCollectionWaitingToSend');
+      row[t('dataCollectionResponseStatus')] =
+        request.locationReceived && request.statusReceived
+          ? t('dataCollectionLocationAndStatusReceived')
+          : request.locationReceived
+            ? t('dataCollectionLocationReceived')
+            : request.statusReceived
+              ? t('dataCollectionStatusReceived')
+              : request.sent
+                ? t('dataCollectionNoResponse')
+                : t('dataCollectionWaitingToSend');
       row[t('dataCollectionProtocol')] = request.protocol || '-';
       row[t('dataCollectionDeviceModel')] = request.deviceModel || '-';
       row[t('dataCollectionCommand')] = request.command || '-';
@@ -258,7 +276,7 @@ const DataCollectionPage = () => {
                 {t('dataCollectionDescription')}
               </Typography>
               <FormControlLabel
-                control={(
+                control={
                   <Switch
                     checked={enabled}
                     onChange={(event) => {
@@ -267,7 +285,7 @@ const DataCollectionPage = () => {
                     }}
                     disabled={loading || saving}
                   />
-                )}
+                }
                 label={t('dataCollectionEnabled')}
                 sx={{ mt: 1, mx: 0 }}
               />
@@ -315,7 +333,9 @@ const DataCollectionPage = () => {
                   disableCloseOnSelect
                   limitTags={3}
                   options={protocolOptions}
-                  value={protocolOptions.filter((item) => selectedProtocols.includes(item.protocol))}
+                  value={protocolOptions.filter((item) =>
+                    selectedProtocols.includes(item.protocol),
+                  )}
                   getOptionLabel={(option) => option.protocol || ''}
                   isOptionEqualToValue={(option, value) => option.protocol === value.protocol}
                   onChange={(_, values) => {
@@ -375,9 +395,11 @@ const DataCollectionPage = () => {
                       label={t('dataCollectionGt06Model')}
                       value={profile.model}
                       onChange={(event) => {
-                        setGt06Profiles((previous) => previous.map((item, itemIndex) => (
-                          itemIndex === index ? { ...item, model: event.target.value } : item
-                        )));
+                        setGt06Profiles((previous) =>
+                          previous.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, model: event.target.value } : item,
+                          ),
+                        );
                         setSaved(false);
                       }}
                       disabled={loading || saving}
@@ -389,9 +411,11 @@ const DataCollectionPage = () => {
                       label={t('dataCollectionGt06Command')}
                       value={profile.command}
                       onChange={(event) => {
-                        setGt06Profiles((previous) => previous.map((item, itemIndex) => (
-                          itemIndex === index ? { ...item, command: event.target.value } : item
-                        )));
+                        setGt06Profiles((previous) =>
+                          previous.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, command: event.target.value } : item,
+                          ),
+                        );
                         setSaved(false);
                       }}
                       disabled={loading || saving}
@@ -401,7 +425,9 @@ const DataCollectionPage = () => {
                     <IconButton
                       aria-label={t('sharedRemove')}
                       onClick={() => {
-                        setGt06Profiles((previous) => previous.filter((_, itemIndex) => itemIndex !== index));
+                        setGt06Profiles((previous) =>
+                          previous.filter((_, itemIndex) => itemIndex !== index),
+                        );
                         setSaved(false);
                       }}
                       disabled={loading || saving}
@@ -450,17 +476,25 @@ const DataCollectionPage = () => {
             {reportError && <Alert severity="error">{reportError}</Alert>}
             {reportCapability && reportCapability.supported === true && (
               <Alert severity="success">
-                {reportCapability.source === 'gt06Profile' || reportCapability.source === 'gt06CommandSender'
+                {reportCapability.source === 'gt06Profile' ||
+                reportCapability.source === 'gt06CommandSender'
                   ? t('dataCollectionGt06CapabilitySupported')
                   : t('dataCollectionCapabilitySupported')}
               </Alert>
             )}
             {reportCapability && reportCapability.supported === false && (
               <Alert severity="warning">
-                {reportCapability.source === 'gt06Profile' || reportCapability.source === 'gt06CommandSender'
-                  ? t('dataCollectionGt06CapabilityUnsupported').replace('{model}', reportCapability.deviceModel || 'نامشخص')
+                {reportCapability.source === 'gt06Profile' ||
+                reportCapability.source === 'gt06CommandSender'
+                  ? t('dataCollectionGt06CapabilityUnsupported').replace(
+                      '{model}',
+                      reportCapability.deviceModel || 'نامشخص',
+                    )
                   : reportCapability.protocol
-                    ? t('dataCollectionCapabilityUnsupported').replace('{protocol}', reportCapability.protocol)
+                    ? t('dataCollectionCapabilityUnsupported').replace(
+                        '{protocol}',
+                        reportCapability.protocol,
+                      )
                     : t('dataCollectionCapabilityUnsupportedGeneric')}
               </Alert>
             )}
@@ -498,41 +532,62 @@ const DataCollectionPage = () => {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {pagination.pageItems.length ? pagination.pageItems.map((position, index) => (
-                        <TableRow key={`data-collection-${position.id}`}>
-                          <RowNumberCell value={pagination.rowNumber(index)} />
-                          <TableCell>{position.requestedAt ? formatTime(position.requestedAt, 'seconds') : '—'}</TableCell>
-                          <TableCell>{position.sentAt ? formatTime(position.sentAt, 'seconds') : '—'}</TableCell>
-                          <TableCell>
-                            <Chip
-                              size="small"
-                              color={position.responded ? 'success' : position.sent ? 'warning' : 'default'}
-                              variant="outlined"
-                              label={position.locationReceived && position.statusReceived
-                                ? t('dataCollectionLocationAndStatusReceived')
-                                : position.locationReceived ? t('dataCollectionLocationReceived')
-                                  : position.statusReceived ? t('dataCollectionStatusReceived')
-                                    : position.responded ? t('dataCollectionResponseReceived')
-                                      : position.sent ? t('dataCollectionNoResponse') : t('dataCollectionWaitingToSend')}
-                            />
-                          </TableCell>
-                          <TableCell>{formatReportValue(position, 'responseAt')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'fixTime')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'serverTime')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'latitude')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'longitude')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'speed')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'ignition')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'distance')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'totalDistance')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'course')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'altitude')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'gsm')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'gprs')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'batteryLevel')}</TableCell>
-                          <TableCell>{formatReportValue(position, 'powerLevel')}</TableCell>
-                        </TableRow>
-                      )) : (
+                      {pagination.pageItems.length ? (
+                        pagination.pageItems.map((position, index) => (
+                          <TableRow key={`data-collection-${position.id}`}>
+                            <RowNumberCell value={pagination.rowNumber(index)} />
+                            <TableCell>
+                              {position.requestedAt
+                                ? formatTime(position.requestedAt, 'seconds')
+                                : '—'}
+                            </TableCell>
+                            <TableCell>
+                              {position.sentAt ? formatTime(position.sentAt, 'seconds') : '—'}
+                            </TableCell>
+                            <TableCell>
+                              <Chip
+                                size="small"
+                                color={
+                                  position.responded
+                                    ? 'success'
+                                    : position.sent
+                                      ? 'warning'
+                                      : 'default'
+                                }
+                                variant="outlined"
+                                label={
+                                  position.locationReceived && position.statusReceived
+                                    ? t('dataCollectionLocationAndStatusReceived')
+                                    : position.locationReceived
+                                      ? t('dataCollectionLocationReceived')
+                                      : position.statusReceived
+                                        ? t('dataCollectionStatusReceived')
+                                        : position.responded
+                                          ? t('dataCollectionResponseReceived')
+                                          : position.sent
+                                            ? t('dataCollectionNoResponse')
+                                            : t('dataCollectionWaitingToSend')
+                                }
+                              />
+                            </TableCell>
+                            <TableCell>{formatReportValue(position, 'responseAt')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'fixTime')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'serverTime')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'latitude')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'longitude')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'speed')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'ignition')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'distance')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'totalDistance')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'course')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'altitude')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'gsm')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'gprs')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'batteryLevel')}</TableCell>
+                            <TableCell>{formatReportValue(position, 'powerLevel')}</TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
                         <TableRow>
                           <TableCell colSpan={19} align="center">
                             <Typography color="text.secondary" sx={{ py: 2 }}>

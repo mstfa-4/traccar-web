@@ -21,8 +21,11 @@ import {
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { makeStyles } from 'tss-react/mui';
+import CloseIcon from '@mui/icons-material/Close';
+import ViewColumnIcon from '@mui/icons-material/ViewColumn';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
 import CheckIcon from '@mui/icons-material/Check';
+import DeleteIcon from '@mui/icons-material/Delete';
 import MapIcon from '@mui/icons-material/Map';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -34,9 +37,18 @@ import fetchOrThrow from '../common/util/fetchOrThrow';
 import { useCatch } from '../reactHelper';
 
 /*
- * هر اعلان یک ردیف جدول با ستون‌های درخواستی دارد (requirement #3):
- * IMEI — مدل ردیاب — تلفن — نام خودرو — کدینگ — گروه — موضوع
- * (قطع ارتباط بیش از ۲۴ ساعت) — آخرین ارتباط.
+ * جدول اعلانات (اعلانات جدید و تاریخچه اعلانات):
+ *
+ *  - ستون «ردیف» پیش از ستون IMEI قرار دارد.
+ *  - ستون «زمان اطلاع‌رسانی» (زمان صدور اعلان روی سرور) پس از ستون
+ *    «آخرین ارتباط» نمایش داده می‌شود.
+ *  - به‌صورت پیش‌فرض فقط ستون‌های اصلی نمایش داده می‌شوند:
+ *    ردیف — کدینگ — آخرین ارتباط — زمان اطلاع‌رسانی — عملیات.
+ *    با دکمه «نمایش همه ستون‌ها» ستون‌های مخفی هم نمایش داده می‌شوند:
+ *    ردیف — IMEI — مدل ردیاب — تلفن — نام خودرو — کدینگ — گروه — موضوع —
+ *    آخرین ارتباط — زمان اطلاع‌رسانی — عملیات.
+ *  - در «تاریخچه اعلانات» هر ردیف دکمه حذف دارد تا آن اعلان حذف شود.
+ *  - در هدر اعلانات دکمه بستن (ضربدر) برای بستن پنجره وجود دارد.
  *
  * مشخصات زنده دستگاه (مدل/تلفن/کدینگ/گروه) از لیست دستگاه‌های کاربر خوانده
  * می‌شود؛ اگر دستگاه حذف یا ویرایش شده باشد، مقادیر عکس‌برداری‌شده در لحظه
@@ -65,11 +77,24 @@ const useStyles = makeStyles()((theme) => ({
     background: `linear-gradient(125deg, ${alpha(theme.palette.primary.main, 0.14)}, ${alpha(theme.palette.background.paper, 0.96)} 64%, ${alpha(theme.palette.secondary.main, 0.06)})`,
     boxShadow: `0 9px 28px ${alpha(theme.palette.primary.main, 0.08)}`,
   },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.5),
+  },
   title: {
     fontWeight: 900,
     fontSize: '0.96rem',
     letterSpacing: '-0.02em',
     color: theme.palette.text.primary,
+    mr: 1,
+  },
+  toolbar: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: theme.spacing(0.75),
+    margin: theme.spacing(0.7, 1.1, 0),
   },
   scroll: {
     flex: 1,
@@ -81,7 +106,7 @@ const useStyles = makeStyles()((theme) => ({
     width: '100%',
     margin: '0 auto',
     padding: theme.spacing(0.85, 1.1, 1.5),
-    maxWidth: 1040,
+    maxWidth: 1160,
   },
   table: {
     '& .MuiTableHead-root': {
@@ -145,6 +170,12 @@ const useStyles = makeStyles()((theme) => ({
       backgroundColor: alpha(theme.palette.primary.main, 0.1),
     },
   },
+  deleteButton: {
+    color: theme.palette.error.main,
+    '&:hover': {
+      backgroundColor: alpha(theme.palette.error.main, 0.1),
+    },
+  },
   empty: {
     color: theme.palette.text.secondary,
     textAlign: 'center',
@@ -168,6 +199,7 @@ const AlertsPage = ({ open = false, onClose }) => {
   const canMarkAllRead = useUiPermission('alerts.markAllRead', 'actions');
 
   const [tab, setTab] = useState(0);
+  const [showAllColumns, setShowAllColumns] = useState(false);
   const [newAlerts, setNewAlerts] = useState([]);
   const [historyAlerts, setHistoryAlerts] = useState([]);
   const [timestamp, setTimestamp] = useState(0);
@@ -190,12 +222,12 @@ const AlertsPage = ({ open = false, onClose }) => {
   }, [timestamp, open]);
 
   /*
-   * علامت‌گذاری اعلان‌ها با مقاوم‌سازی شبکه‌ای (requirement #4):
+   * علامت‌گذاری و حذف اعلان‌ها با مقاوم‌سازی شبکه‌ای:
    *  ۱) آدرس به‌صورت مطلق از document.baseURI ساخته می‌شود؛
    *  ۲) خطاهای شبکه‌ای گذرا یک بار با فاصله کوتاه دوباره تلاش می‌شوند؛
    *  ۳) پاسخ‌های ناموفق سرور با کد وضعیت و پیام متنی نمایش داده می‌شوند.
    */
-  const postAlertRequest = async (path) => {
+  const postAlertRequest = async (path, method = 'POST') => {
     const url = new URL(path, document.baseURI).href;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       if (attempt > 0) {
@@ -204,7 +236,7 @@ const AlertsPage = ({ open = false, onClose }) => {
       }
       let response;
       try {
-        response = await fetch(url, { method: 'POST', credentials: 'same-origin' });
+        response = await fetch(url, { method, credentials: 'same-origin' });
       } catch {
         // خطای شبکه‌ای؛ در تلاش بعدی دوباره درخواست می‌شود
         continue;
@@ -214,7 +246,7 @@ const AlertsPage = ({ open = false, onClose }) => {
       }
       const detail = (await response.text()).trim();
       throw new Error(
-        `${t('alertMarkRequestFailed')} (HTTP ${response.status})${
+        `${method === 'DELETE' ? t('alertDeleteFailed') : t('alertMarkRequestFailed')} (HTTP ${response.status})${
           detail && !detail.startsWith('<') ? ` — ${detail.slice(0, 140)}` : ''
         }`,
       );
@@ -229,6 +261,16 @@ const AlertsPage = ({ open = false, onClose }) => {
 
   const markAllRead = useCatch(async () => {
     await postAlertRequest('api/alerts/readall');
+    setTimestamp(Date.now());
+  });
+
+  /*
+   * حذف یک اعلان از تاریخچه (requirement #6): هر ردیف اعلان در تاریخچه
+   * دکمه حذف دارد؛ پس از تأیید کاربر، اعلان در سرور حذف و جدول تازه می‌شود.
+   */
+  const deleteAlert = useCatch(async (alert) => {
+    if (!window.confirm(t('sharedRemoveConfirm'))) return;
+    await postAlertRequest(`api/alerts/${alert.id}`, 'DELETE');
     setTimestamp(Date.now());
   });
 
@@ -265,50 +307,77 @@ const AlertsPage = ({ open = false, onClose }) => {
 
   const rows = tab === 0 ? newAlerts : historyAlerts;
 
+  /*
+   * ترتیب کامل ستون‌ها (requirement #6):
+   * ردیف — IMEI — مدل ردیاب — تلفن — نام خودرو — کدینگ — گروه — موضوع —
+   * آخرین ارتباط — زمان اطلاع‌رسانی — عملیات.
+   * پیش‌فرض فقط ستون‌های اصلی: ردیف — کدینگ — آخرین ارتباط —
+   * زمان اطلاع‌رسانی — عملیات.
+   */
   const columns = useMemo(
     () => [
+      { key: 'rowNumber', label: t('sharedRowNumber'), primary: true },
       { key: 'imei', label: t('deviceImei') },
       { key: 'model', label: t('dashboardModel') },
       { key: 'phone', label: t('sharedPhone') },
       { key: 'name', label: t('dashboardVehicleName') },
-      { key: 'coding', label: t('deviceCoding') },
+      { key: 'coding', label: t('deviceCoding'), primary: true },
       { key: 'group', label: t('deviceGroup') },
       { key: 'subject', label: t('notificationSubject') },
-      { key: 'lastConnection', label: t('alertLastContactShort') },
+      { key: 'lastConnection', label: t('alertLastContactShort'), primary: true },
+      { key: 'notifyTime', label: t('alertNotifyTime'), primary: true },
     ],
     [t],
   );
 
-  const renderRow = (alert, unread) => {
-    const device = devices[alert.deviceId];
-    const imei = alert.deviceUniqueId || device?.uniqueId || '—';
-    const vehicleName = alert.deviceName || device?.name || '—';
-    const lastUpdate = alert.deviceLastUpdate ? formatTime(alert.deviceLastUpdate, 'minutes') : '—';
+  const visibleColumns = showAllColumns ? columns : columns.filter((column) => column.primary);
+
+  const rowValues = useCallback(
+    (alert) => {
+      const device = devices[alert.deviceId];
+      return {
+        rowNumber: null,
+        imei: alert.deviceUniqueId || device?.uniqueId || '—',
+        model: device?.model || '—',
+        phone: device?.phone || '—',
+        name: alert.deviceName || device?.name || '—',
+        coding: device?.attributes?.coding || '—',
+        group: (device?.groupId && groups[device.groupId]?.name) || '—',
+        subject: alertSubject(alert),
+        /*
+         * deviceLastUpdate و creationTime زمان‌های سروری هستند (لحظه‌های
+         * واقعی UTC) و با تبدیل منطقه زمانی تهران نمایش داده می‌شوند.
+         */
+        lastConnection: alert.deviceLastUpdate
+          ? formatTime(alert.deviceLastUpdate, 'minutes')
+          : '—',
+        notifyTime: alert.creationTime ? formatTime(alert.creationTime, 'minutes') : '—',
+      };
+    },
+    [devices, groups, alertSubject],
+  );
+
+  const renderRow = (alert, unread, index) => {
+    const values = rowValues(alert);
     const readTime = alert.readTime ? formatTime(alert.readTime, 'minutes') : '';
-    const values = {
-      imei,
-      model: device?.model || '—',
-      phone: device?.phone || '—',
-      name: vehicleName,
-      coding: device?.attributes?.coding || '—',
-      group: (device?.groupId && groups[device.groupId]?.name) || '—',
-      subject: alertSubject(alert),
-      lastConnection: lastUpdate,
-    };
     return (
       <TableRow key={alert.id} className={cx(unread ? classes.rowUnread : classes.rowRead)}>
-        {columns.map((column) => (
+        {visibleColumns.map((column) => (
           <TableCell
             key={column.key}
             className={cx(
               column.key === 'imei' || column.key === 'phone' ? classes.ltrCell : '',
-              column.key === 'lastConnection' ? classes.mutedCell : '',
+              column.key === 'rowNumber' ||
+                column.key === 'lastConnection' ||
+                column.key === 'notifyTime'
+                ? classes.mutedCell
+                : '',
               column.key === 'subject' ? classes.subjectCell : '',
               values[column.key] === '—' ? classes.emptyCell : '',
             )}
             align={column.key === 'imei' || column.key === 'phone' ? 'left' : 'right'}
           >
-            {values[column.key]}
+            {column.key === 'rowNumber' ? index + 1 : values[column.key]}
           </TableCell>
         ))}
         <TableCell padding="checkbox" align="left">
@@ -348,6 +417,18 @@ const AlertsPage = ({ open = false, onClose }) => {
                 </Typography>
               </Tooltip>
             )}
+            {/* حذف اعلان — فقط در تاریخچه اعلانات */}
+            {!unread && (
+              <Tooltip title={t('alertDelete')}>
+                <IconButton
+                  size="small"
+                  className={classes.deleteButton}
+                  onClick={() => deleteAlert(alert)}
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
           </Box>
         </TableCell>
       </TableRow>
@@ -370,7 +451,7 @@ const AlertsPage = ({ open = false, onClose }) => {
           padding: '0 12px calc(104px + env(safe-area-inset-bottom, 0px))',
         },
         '& .MuiDialog-paper': {
-          width: 'min(960px, calc(100vw - 24px))',
+          width: 'min(1060px, calc(100vw - 24px))',
           height: 'min(62dvh, 560px)',
           maxHeight: 'calc(100dvh - 128px - env(safe-area-inset-bottom, 0px))',
           m: 0,
@@ -384,17 +465,25 @@ const AlertsPage = ({ open = false, onClose }) => {
           <Typography id="alerts-dialog-title" className={classes.title}>
             {t('alertsTitle')}
           </Typography>
-          {tab === 0 && unreadCount > 0 && canMarkAllRead && (
-            <Button
-              size="small"
-              variant="contained"
-              startIcon={<DoneAllIcon />}
-              onClick={markAllRead}
-              sx={{ borderRadius: 2.5, fontWeight: 800, px: 1.5 }}
-            >
-              {t('alertMarkAllRead')}
-            </Button>
-          )}
+          <div className={classes.headerActions}>
+            {tab === 0 && unreadCount > 0 && canMarkAllRead && (
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<DoneAllIcon />}
+                onClick={markAllRead}
+                sx={{ borderRadius: 2.5, fontWeight: 800, px: 1.5 }}
+              >
+                {t('alertMarkAllRead')}
+              </Button>
+            )}
+            {/* بستن پنجره اعلانات (requirement #6) */}
+            <Tooltip title={t('sharedClose')}>
+              <IconButton size="small" onClick={onClose}>
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </div>
         </Paper>
         <Tabs
           value={tab}
@@ -439,6 +528,18 @@ const AlertsPage = ({ open = false, onClose }) => {
           />
           <Tab label={t('alertsHistory')} />
         </Tabs>
+        {/* نمایش/پنهان‌سازی ستون‌های جدول (requirement #6) */}
+        <div className={classes.toolbar}>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<ViewColumnIcon />}
+            onClick={() => setShowAllColumns((value) => !value)}
+            sx={{ borderRadius: 2.5, fontWeight: 800 }}
+          >
+            {showAllColumns ? t('alertsShowMainColumns') : t('alertsShowAllColumns')}
+          </Button>
+        </div>
         <Box className={classes.scroll}>
           <Box className={classes.tableWrap}>
             {rows.length ? (
@@ -450,7 +551,7 @@ const AlertsPage = ({ open = false, onClose }) => {
                 <Table size="small" stickyHeader className={classes.table}>
                   <TableHead>
                     <TableRow>
-                      {columns.map((column) => (
+                      {visibleColumns.map((column) => (
                         <TableCell
                           key={column.key}
                           align={column.key === 'imei' || column.key === 'phone' ? 'left' : 'right'}
@@ -461,7 +562,9 @@ const AlertsPage = ({ open = false, onClose }) => {
                       <TableCell padding="checkbox" />
                     </TableRow>
                   </TableHead>
-                  <TableBody>{rows.map((alert) => renderRow(alert, tab === 0))}</TableBody>
+                  <TableBody>
+                    {rows.map((alert, index) => renderRow(alert, tab === 0, index))}
+                  </TableBody>
                 </Table>
               </TableContainer>
             ) : (

@@ -32,9 +32,13 @@ const ServerProvider = ({ children }) => {
 
     /*
      * اعمال فاوآیکن اختصاصی فقط پس از اطمینان از وجود واقعی فایل:
-     * اگر ویژگی ui.favicon روی سرور مقداری داشته باشد که فایل متناظرش در
-     * پوشه override سرور وجود ندارد (مثلاً فایل حذف شده باشد)، درخواست
-     * /override/... با 404 پاسخ می‌داد و تب مرورگر بدون آیکن می‌ماند.
+     *
+     * فایل فاوآیکن روی سرور در پوشه override ذخیره می‌شود، اما مسیر
+     * /override/... در استقرار پشت nginx/CDN به سرو استاتیک nginx می‌رود و
+     * با 404 پاسخ می‌داد (requirement #7). فایل از همین مسیر عمومی
+     * api/server/file/{name} خوانده می‌شود که — مثل همه‌ی فراخوانی‌های
+     * API — همیشه به برنامه پراکسی می‌شود و فاوآیکن واقعاً به کار می‌رود.
+     *
      * تصویر ابتدا پیش‌بارگذاری می‌شود و فقط در صورت موفقیت، href تغییر
      * می‌کند؛ در غیر این صورت فاوآیکن پیش‌فرض برنامه حفظ می‌شود.
      */
@@ -47,7 +51,7 @@ const ServerProvider = ({ children }) => {
     if (selectedFavicon) {
       const extension = selectedFavicon.toLowerCase().split('.').pop();
       const type = extension === 'ico' ? 'image/x-icon' : 'image/png';
-      const href = `/override/${encodeURIComponent(selectedFavicon)}?v=${Date.now()}`;
+      const href = `api/server/file/${encodeURIComponent(selectedFavicon)}?v=${Date.now()}`;
       const probe = new Image();
       probe.onload = () => applyFavicon(href, type);
       probe.onerror = () => {

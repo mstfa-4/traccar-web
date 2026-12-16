@@ -44,20 +44,34 @@ export const formatEnergy = (value, t) =>
 export const formatConsumption = (value, t) =>
   `${value.toFixed(2)} ${t('sharedLiterPerHourAbbreviation')}`;
 
-export const formatTime = (value, format) => {
+/*
+ * نمایش زمان‌های منبع «دستگاه» (fixTime / deviceTime):
+ *
+ * ردیاب‌های این سامانه ساعت محلی تهران را ارسال می‌کنند و سرور آن را بدون
+ * تبدیل منطقه‌ای به‌صورت UTC ذخیره می‌کند؛ یعنی مقدار ذخیره‌شده «خودِ ساعت
+ * دیواری تهران» است. اگر این مقدار با formatTime (که +03:30 اعمال می‌کند)
+ * نمایش داده شود، آفست تهران دو بار اضافه می‌شود و ساعت ۳:۳۰ جلوتر از
+ * ساعت اصلی نمایش داده می‌شود — همان خطایی که در پیشخوان، نقشه، صفحه
+ * موقعیت، گزارش ترکیبی و بازپخش دیده می‌شد.
+ *
+ * زمان‌های منبع «سرور» (serverTime / lastUpdate / زمان اعلان‌ها) لحظه‌های
+ * واقعی UTC هستند و باید همچنان با formatTime (تبدیل به تهران) نمایش
+ * داده شوند.
+ */
+const formatWithTimeZone = (value, format, timeZone) => {
   if (value) {
     const d = dayjs(value).toDate();
     const dateConfig = {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-      timeZone: DISPLAY_TIME_ZONE,
+      timeZone,
     };
     const minuteConfig = {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
-      timeZone: DISPLAY_TIME_ZONE,
+      timeZone,
     };
     const secondConfig = { ...minuteConfig, second: '2-digit' };
     switch (format) {
@@ -73,6 +87,25 @@ export const formatTime = (value, format) => {
   }
   return '';
 };
+
+export const formatTime = (value, format) => formatWithTimeZone(value, format, DISPLAY_TIME_ZONE);
+
+/*
+ * زمان‌های ارسالی خود دستگاه (fixTime / deviceTime و زمان‌های گزارش که از
+ * fixTime محاسبه می‌شوند: شروع/پایان سفر، توقف، خلاصه، عملکرد و رخدادهای
+ * مبتنی بر موقعیت). مقدار ذخیره‌شده همان ساعت دیواری تهران است، پس فیلدهای
+ * همان لحظه بدون هیچ آفست اضافی نمایش داده می‌شوند.
+ */
+export const formatDeviceTime = (value, format) => formatWithTimeZone(value, format, 'UTC');
+
+/*
+ * زمان رخدادها: رخدادهای مبتنی بر موقعیت (با positionId) از ساعت دستگاه و
+ * رخدادهای سروری (مانند آنلاین/آفلاین شدن) از ساعت سرور ساخته می‌شوند.
+ */
+export const formatEventTime = (event, format = 'seconds') =>
+  event?.positionId
+    ? formatDeviceTime(event.eventTime, format)
+    : formatTime(event?.eventTime, format);
 
 export const formatStatus = (value, t) => t(prefixString('deviceStatus', value));
 

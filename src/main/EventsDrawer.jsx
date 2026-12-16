@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { formatNotificationTitle, formatTime } from '../common/util/formatter';
+import { formatNotificationTitle, formatEventTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { eventsActions } from '../store';
 
@@ -69,7 +69,7 @@ const EventsDrawer = ({ open, onClose }) => {
           >
             <ListItemText
               primary={`${devices[event.deviceId]?.name} • ${formatType(event)}`}
-              secondary={formatTime(event.eventTime, 'seconds')}
+              secondary={formatEventTime(event, 'seconds')}
             />
             <IconButton
               size="small"

@@ -24,7 +24,7 @@ import useReportStyles from './common/useReportStyles';
 import TableShimmer from '../common/components/TableShimmer';
 import MapCamera from '../map/MapCamera';
 import MapGeofence from '../map/MapGeofence';
-import { formatTime } from '../common/util/formatter';
+import { formatEventTime } from '../common/util/formatter';
 import { prefixString } from '../common/util/stringUtils';
 import { useAttributePreference } from '../common/util/preferences';
 import MapMarkers from '../map/MapMarkers';
@@ -115,7 +115,7 @@ const CombinedReportPage = () => {
       return {
         [t('sharedRowNumber')]: index + 1,
         [t('sharedDevice')]: devices[item.deviceId]?.name || item.deviceId,
-        [t('positionFixTime')]: formatTime(event.eventTime, 'seconds'),
+        [t('positionFixTime')]: formatEventTime(event, 'seconds'),
         [t('sharedType')]: t(prefixString('event', event.type)),
         [t('positionAddress')]: position?.address || '',
         [t('commandData')]: formatEventData(event, {
@@ -134,7 +134,11 @@ const CombinedReportPage = () => {
     const value = event[key];
     switch (key) {
       case 'eventTime':
-        return formatTime(value, 'seconds');
+        /*
+         * رخدادهای مبتنی بر موقعیت (با positionId) از ساعت دستگاه و
+         * رخدادهای سروری از ساعت سرور ساخته می‌شوند.
+         */
+        return formatEventTime(event, 'seconds');
       case 'type':
         return t(prefixString('event', value));
       case 'address': {

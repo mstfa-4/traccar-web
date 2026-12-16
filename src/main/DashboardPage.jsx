@@ -69,6 +69,7 @@ import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import {
   formatDeviceStatus,
+  formatDeviceTime,
   formatDistance,
   formatDuration,
   formatSpeed,
@@ -1026,11 +1027,11 @@ const DashboardPage = () => {
               key: 'lastPosition',
               label: t('deviceLastPositionTime'),
               /*
-               * زمان ثبت موقعیت مانند بقیه فیلدها مستقیماً به وقت تهران
-               * نمایش داده می‌شود؛ تابع formatTime خودش بر اساس منطقه
-               * زمانی Asia/Tehran (+03:30) قالب‌بندی می‌کند.
+               * fixTime از ساعت خود دستگاه می‌آید (ساعت دیواری تهران که
+               * به‌صورت UTC ذخیره شده)؛ با formatDeviceTime بدون آفست اضافی
+               * و دقیقاً به وقت تهران نمایش داده می‌شود.
                */
-              value: position?.fixTime ? formatTime(position.fixTime, 'minutes') : '—',
+              value: position?.fixTime ? formatDeviceTime(position.fixTime, 'minutes') : '—',
               icon: <LocationOnIcon fontSize="small" />,
             },
             {

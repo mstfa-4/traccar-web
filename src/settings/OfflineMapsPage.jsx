@@ -34,6 +34,62 @@ const formatSize = (bytes) => {
 };
 
 /*
+ * ارقام فارسی برای نمایش پیشرفت و سرعت بارگذاری (هماهنگ با سایر اجزای برنامه).
+ */
+const persianDigits = (value) => String(value).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+const formatSizeFa = (bytes) => persianDigits(formatSize(bytes));
+
+const formatSpeedFa = (bytesPerSecond) => {
+  if (!Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return '—';
+  return `${formatSizeFa(bytesPerSecond)}/ثانیه`;
+};
+
+/*
+ * «تقریباً مانده» به فارسی: X دقیقه و Y ثانیه / X ثانیه
+ */
+const formatEtaFa = (seconds) => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '—';
+  const totalSeconds = Math.round(seconds);
+  if (totalSeconds < 60) {
+    return `${persianDigits(totalSeconds)} ثانیه`;
+  }
+  const minutes = Math.floor(totalSeconds / 60);
+  const rest = totalSeconds % 60;
+  return rest
+    ? `${persianDigits(minutes)} دقیقه و ${persianDigits(rest)} ثانیه`
+    : `${persianDigits(minutes)} دقیقه`;
+};
+
+/*
+ * محاسبه‌ی «سرعت لحظه‌ای» با میانگین متحرک نمایی (EMA):
+ * هر بار که قطعه‌ی جدیدی بالا رفت، سرعت بر اساس فاصله‌ی زمانی از آخرین
+ * نمونه بازمحاسبه می‌شود؛ نوسان‌های ناگهانی نرم می‌شوند تا عدد نمایش‌داده‌شده
+ * خوانا و پایدار بماند (requirement #8 — نمایش سرعت بارگذاری).
+ */
+const createSpeedTracker = () => {
+  let lastTime = null;
+  let lastBytes = 0;
+  let speed = 0;
+  return (uploadedBytes) => {
+    const now = Date.now();
+    if (lastTime === null) {
+      lastTime = now;
+      lastBytes = uploadedBytes;
+      return 0;
+    }
+    const elapsedSeconds = (now - lastTime) / 1000;
+    if (elapsedSeconds >= 0.2 && uploadedBytes > lastBytes) {
+      const instant = (uploadedBytes - lastBytes) / elapsedSeconds;
+      speed = speed === 0 ? instant : speed * 0.3 + instant * 0.7;
+      lastTime = now;
+      lastBytes = uploadedBytes;
+    }
+    return speed;
+  };
+};
+
+/*
  * بارگذاری قطعه‌ای فایل‌های بزرگ PMTiles:
  *
  * علت خطای 413 (Content Too Large): استقرار پشت پراکسی معکوس (مثل nginx)
@@ -181,11 +237,20 @@ const OfflineMapsPage = () => {
     setUploadProgress(null);
     try {
       if (/\.pmtiles$/i.test(name)) {
+        /*
+         * سرعت و زمان باقیمانده در حین بارگذاری محاسبه و نمایش داده
+         * می‌شود (requirement #8 — نمایش سرعت بارگذاری).
+         */
+        const trackSpeed = createSpeedTracker();
         await uploadPmtilesChunked(name, file, (uploaded) => {
+          const speed = trackSpeed(uploaded);
+          const remaining = speed > 0 ? (file.size - uploaded) / speed : null;
           setUploadProgress({
             uploaded,
             total: file.size,
             percent: Math.min(100, Math.round((uploaded / file.size) * 100)),
+            speed,
+            eta: remaining,
           });
         });
       } else {
@@ -277,8 +342,10 @@ const OfflineMapsPage = () => {
           >
             <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.9 }}>
               فایل‌های PMTiles روی دیسک سرور نگهداری و با درخواست‌های محدوده‌ای (HTTP Range) به نقشه
-              ارائه می‌شوند. برای بسته‌های Protomaps V4، در نبود فایل سبک اختصاصی، سبک پیش‌فرض داخلی
-              به‌صورت خودکار اعمال می‌شود. برای سایر قالب‌ها می‌توانید فایل سبک JSON هم‌نام بارگذاری
+              ارائه می‌شوند. برای بسته‌های Protomaps V4 (مانند بسته‌های روزانه‌ی
+              build.protomaps.com)، در نبود فایل سبک اختصاصی، سبک پیش‌فرض داخلی اعمال می‌شود که شامل
+              نوشته‌ها و برچسب‌های روی نقشه (نام شهرها و روستاها، نام جاده‌ها، نام رودها و دریاچه‌ها
+              و مکان‌های مهم) نیز هست. برای سایر قالب‌ها می‌توانید فایل سبک JSON هم‌نام بارگذاری
               کنید و نشانی منبع برداری آن را برابر <b>$PMTILES_URL</b> قرار دهید.
             </Typography>
             {loading ? (
@@ -306,7 +373,7 @@ const OfflineMapsPage = () => {
                   >
                     <ListItemText
                       primary={map.name}
-                      secondary={`${formatSize(map.size)} · ${map.styleAvailable ? 'فایل سبک اختصاصی متصل است و در انتخاب‌گر نقشه نمایش داده می‌شود' : 'با سبک پیش‌فرض Protomaps در انتخاب‌گر نقشه نمایش داده می‌شود'}`}
+                      secondary={`${formatSize(map.size)} · ${map.styleAvailable ? 'فایل سبک اختصاصی متصل است و در انتخاب‌گر نقشه نمایش داده می‌شود' : 'با سبک پیش‌فرض Protomaps (شامل برچسب‌ها و نوشته‌های نقشه) در انتخاب‌گر نقشه نمایش داده می‌شود'}`}
                       primaryTypographyProps={{ fontWeight: 800, sx: { overflowWrap: 'anywhere' } }}
                     />
                   </ListItem>
@@ -328,9 +395,10 @@ const OfflineMapsPage = () => {
                 }
               >
                 <Typography variant="body2" color="text.secondary">
-                  فایل PMTiles را بارگذاری کنید؛ برای بسته‌های Protomaps V4 سبک پیش‌فرض داخلی
-                  به‌صورت خودکار اعمال می‌شود. برای قالب‌های دیگر، فایل سبک JSON هم‌نام را نیز
-                  انتخاب کنید؛ نمونه: <b>tehran.pmtiles</b> و <b>tehran.json</b>.
+                  فایل PMTiles را بارگذاری کنید؛ برای بسته‌های Protomaps V4 سبک پیش‌فرض داخلی شامل
+                  برچسب‌ها و نوشته‌های روی نقشه به‌صورت خودکار اعمال می‌شود. برای قالب‌های دیگر،
+                  فایل سبک JSON هم‌نام را نیز انتخاب کنید؛ نمونه: <b>tehran.pmtiles</b> و{' '}
+                  <b>tehran.json</b>.
                 </Typography>
                 <Button
                   component="label"
@@ -353,7 +421,14 @@ const OfflineMapsPage = () => {
                   <Stack spacing={0.5} sx={{ width: '100%' }}>
                     <LinearProgress variant="determinate" value={uploadProgress.percent} />
                     <Typography variant="caption" color="text.secondary">
-                      {`در حال بارگذاری قطعه‌ای… ${formatSize(uploadProgress.uploaded)} از ${formatSize(uploadProgress.total)} (${uploadProgress.percent}٪)`}
+                      {`در حال بارگذاری… ${formatSizeFa(uploadProgress.uploaded)} از ${formatSizeFa(
+                        uploadProgress.total,
+                      )} (${persianDigits(uploadProgress.percent)}٪)`}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {`سرعت: ${formatSpeedFa(uploadProgress.speed)} — زمان باقیمانده تقریبی: ${formatEtaFa(
+                        uploadProgress.eta,
+                      )}`}
                     </Typography>
                   </Stack>
                 )}
