@@ -5,7 +5,7 @@ import os
 import shutil
 from PIL import Image, ImageDraw
 
-WEB = '/home/z/my-project/work/gps-web'
+WEB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUB = os.path.join(WEB, 'public')
 os.makedirs(PUB, exist_ok=True)
 os.makedirs(os.path.join(PUB, 'fonts-ui'), exist_ok=True)

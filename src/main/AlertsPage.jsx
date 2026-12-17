@@ -9,10 +9,11 @@ import {
   Tab,
   Table,
   TableBody,
-  TableCell,
   TableContainer,
+  TableFooter,
   TableHead,
   TableRow,
+  TableCell,
   Tabs,
   Tooltip,
   Typography,
@@ -35,6 +36,7 @@ import { formatTime } from '../common/util/formatter';
 import { useUiPermission } from '../common/util/uiPermissions';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { useCatch } from '../reactHelper';
+import { useTablePagination, PaginationFooterRow } from '../common/components/TablePagination';
 
 /*
  * جدول اعلانات (اعلانات جدید و تاریخچه اعلانات):
@@ -308,6 +310,16 @@ const AlertsPage = ({ open = false, onClose }) => {
   const rows = tab === 0 ? newAlerts : historyAlerts;
 
   /*
+   * صفحه‌بندی جدول اعلانات (requirement جدید): حداکثر ۱۰ رکورد در هر صفحه
+   * نمایش داده می‌شود و باقی رکوردها در صفحات بعدی (شماره‌گذاری‌شده) در دسترس
+   * هستند. اندازه صفحه برای هر دو سربرگ (جدید و تاریخچه) روی ۱۰ ثابت است و
+   * شماره ردیف‌ها پیوسته در کل داده — و نه فقط صفحهٔ جاری — محاسبه می‌شود.
+   */
+  const pageSize = 10;
+  const pagination = useTablePagination(rows, { defaultPageSize: pageSize });
+  const paginationRows = pagination.pageItems;
+
+  /*
    * ترتیب کامل ستون‌ها (requirement #6):
    * ردیف — IMEI — مدل ردیاب — تلفن — نام خودرو — کدینگ — گروه — موضوع —
    * آخرین ارتباط — زمان اطلاع‌رسانی — عملیات.
@@ -377,7 +389,7 @@ const AlertsPage = ({ open = false, onClose }) => {
             )}
             align={column.key === 'imei' || column.key === 'phone' ? 'left' : 'right'}
           >
-            {column.key === 'rowNumber' ? index + 1 : values[column.key]}
+            {column.key === 'rowNumber' ? pagination.rowNumber(index) : values[column.key]}
           </TableCell>
         ))}
         <TableCell padding="checkbox" align="left">
@@ -563,8 +575,20 @@ const AlertsPage = ({ open = false, onClose }) => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {rows.map((alert, index) => renderRow(alert, tab === 0, index))}
+                    {paginationRows.map((alert, index) => renderRow(alert, tab === 0, index))}
                   </TableBody>
+                  {rows.length > pageSize && (
+                    <TableFooter>
+                      <PaginationFooterRow
+                        page={pagination.page}
+                        totalPages={pagination.totalPages}
+                        pageSize={pageSize}
+                        total={pagination.total}
+                        onPageChange={pagination.setPage}
+                        colSpan={visibleColumns.length + 1}
+                      />
+                    </TableFooter>
+                  )}
                 </Table>
               </TableContainer>
             ) : (

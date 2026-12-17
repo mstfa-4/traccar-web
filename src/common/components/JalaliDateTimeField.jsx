@@ -137,6 +137,12 @@ const digitsToDate = (digits, withTime, base) => {
  * اعمال زمان ثابت روی مقدار انتخاب‌شده (requirement #4): وقتی hideTime فعال باشد
  * بخش انتخاب «زمان ساعت» از رابط کاربری حذف می‌شود و زمان به‌صورت خودکار برابر
  * fixedTime (مثلاً 00:00 برای «از» و 23:59 برای «تا») قرار می‌گیرد.
+ *
+ * نکته صحت: عملیات روی فیلدهای «ساعت دیواری تهران» انجام می‌شود
+ * (tehranShiftedDate)، نه فیلدهای محلی مرورگر؛ در غیر این صورت اگر منطقه
+ * زمانی مرورگر کاربر با تهران بسیار متفاوت باشد، ساعت ثابت می‌توانست
+ * مقدار را به روز تقویمی بعدی/قبلی منتقل کند (خطای جابه‌جایی یک‌روزه فیلد
+ * «تا» در مرورگرهای خارج از تهران).
  */
 const applyFixedTimeOfDay = (value, fixedTime) => {
   if (!value || Number.isNaN(value.getTime())) {
@@ -145,7 +151,7 @@ const applyFixedTimeOfDay = (value, fixedTime) => {
   const [hh, mm] = String(fixedTime)
     .split(':')
     .map((part) => Math.min(Number(part) || 0, 59));
-  const shifted = new Date(value.getTime());
+  const shifted = tehranShiftedDate(value);
   shifted.setHours(Math.min(hh, 23), mm, 0, 0);
   return instantFromShiftedDate(shifted);
 };
@@ -293,7 +299,9 @@ const JalaliDateTimeField = ({
     if (digits.length >= 4) {
       const hh = Math.min(Number(digits.slice(0, 2)), 23);
       const mm = Math.min(Number(digits.slice(2, 4)), 59);
-      const shifted = new Date(date.getTime());
+      // مثل applyFixedTimeOfDay: ساعت روی فیلدهای «ساعت دیواری تهران» اعمال
+      // می‌شود تا در مرورگرهای با منطقه زمانی متفاوت، تاریخ جابه‌جا نشود.
+      const shifted = tehranShiftedDate(date);
       shifted.setHours(hh, mm, 0, 0);
       return instantFromShiftedDate(shifted);
     }

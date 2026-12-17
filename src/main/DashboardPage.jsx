@@ -63,7 +63,6 @@ import Battery20Icon from '@mui/icons-material/Battery20';
 import BatteryChargingFullIcon from '@mui/icons-material/BatteryChargingFull';
 import BatteryCharging60Icon from '@mui/icons-material/BatteryCharging60';
 import BatteryCharging20Icon from '@mui/icons-material/BatteryCharging20';
-import dayjs from 'dayjs';
 import { devicesActions, groupsActions, sessionActions } from '../store';
 import { useAsyncTask } from '../reactHelper';
 import { useTranslation } from '../common/components/LocalizationProvider';
@@ -81,7 +80,7 @@ import { useAdministrator, useRestriction } from '../common/util/permissions';
 import { useFirstEnabledReport } from '../common/util/reportPermissions';
 import { useUiPermission } from '../common/util/uiPermissions';
 import { useAttributePreference } from '../common/util/preferences';
-import { tehranStartOfDay } from '../common/util/tehranTime';
+import { tehranDayStartAsUtc, tehranNowAsUtc } from '../common/util/tehranTime';
 import { PaginationFooterRow, useTablePagination } from '../common/components/TablePagination';
 import BottomMenu from '../common/components/BottomMenu';
 import useFeatures from '../common/util/useFeatures';
@@ -804,9 +803,15 @@ const DashboardPage = () => {
        * مرز «روز» برای گزارش عملکرد روزانه دقیقاً نیمه‌شب تهران در نظر
        * گرفته می‌شود (مستقل از منطقه زمانی مرورگر کاربر) تا همه فیلدهای
        * «مدت زمان ... روز» با تقویم تهران هم‌خوان باشند.
+       *
+       * مهم: مرزها در «فضای ذخیره‌سازی fixTime» فرستاده می‌شوند — ساعت دیواری
+       * تهران به‌صورت UTC خام — چون fixTime ردیاب‌ها بدون تبدیل منطقه‌ای
+       * ذخیره می‌شود. اگر لحظهٔ واقعی UTC فرستاده شود پنجره ۳:۳۰ ساعت عقب
+       * می‌افتد و «عملکرد امروز» داده‌های عصر دیروز را داخل امروز می‌شمارد
+       * و داده‌های عصر امروز را جا می‌اندازد.
        */
-      const to = dayjs().toISOString();
-      const from = tehranStartOfDay().toISOString();
+      const to = tehranNowAsUtc().toISOString();
+      const from = tehranDayStartAsUtc().toISOString();
       try {
         const query = new URLSearchParams({ from, to });
         query.append('deviceId', device.id);

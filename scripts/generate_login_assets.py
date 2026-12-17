@@ -15,7 +15,7 @@ import random
 
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = '/home/z/my-project/traccar-web/src/resources/images'
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'resources', 'images')
 os.makedirs(OUT, exist_ok=True)
 
 random.seed(42)

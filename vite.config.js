@@ -2,7 +2,6 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import svgr from 'vite-plugin-svgr';
 import { VitePWA } from 'vite-plugin-pwa';
-import { viteStaticCopy } from 'vite-plugin-static-copy';
 
 export default defineConfig(() => ({
   base: './',
@@ -155,14 +154,9 @@ export default defineConfig(() => ({
         ],
       },
     }),
-    viteStaticCopy({
-      targets: [
-        {
-          src: 'node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js',
-          dest: '',
-          rename: { stripBase: true },
-        },
-      ],
-    }),
+    /*
+     * کپی فایل افزونه RTL حذف شد: maplibre 6.18 شکل‌دهی فارسی/عربی را
+     * به‌صورت داخلی انجام می‌دهد و setRTLTextPlugin دیگر فراخوانی نمی‌شود.
+     */
   ],
 }));

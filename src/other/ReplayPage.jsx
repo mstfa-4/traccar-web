@@ -33,7 +33,7 @@ import MapRoutePath from '../map/MapRoutePath';
 import MapRoutePoints from '../map/MapRoutePoints';
 import MapPositionMarkers from '../map/MapPositionMarkers';
 import { formatDeviceTime } from '../common/util/formatter';
-import ReportFilter from '../reports/components/ReportFilter';
+import ReportFilter, { toServerRange } from '../reports/components/ReportFilter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useCatchCallback } from '../reactHelper';
 import { saveAs } from 'file-saver';
@@ -461,10 +461,16 @@ const ReplayPage = () => {
   );
 
   const handleDownload = () => {
+    /*
+     * مرزهای URL لحظه‌های واقعی UTC هستند؛ برای جست‌وجوی سروری باید به فضای
+     * ذخیره‌سازی fixTime (ساعت دیواری تهران به‌صورت UTC خام) تبدیل شوند تا
+     * خروجی KML دقیقاً همان رکوردهای نمایش‌داده‌شده در بازپخش را داشته باشد.
+     */
+    const [serverFrom, serverTo] = toServerRange(from, to);
     const query = new URLSearchParams({
       deviceId: selectedDeviceId,
-      from,
-      to,
+      from: serverFrom,
+      to: serverTo,
       reportType: 'replay',
     });
     window.location.assign(`api/positions/kml?${query.toString()}`);

@@ -5,10 +5,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import dayjs from 'dayjs';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import {
+  tehranDayEndAsUtc,
+  tehranDayStartAsUtc,
   tehranEndOfDay,
   tehranStartOfDay,
   tehranWallTime,
   tehranTimeToInstant,
+  wallAsUtc,
 } from '../../common/util/tehranTime';
 import useReportStyles from '../common/useReportStyles';
 import SplitButton from '../../common/components/SplitButton';
@@ -48,9 +51,35 @@ export const normalizeFixedRange = (fromValue, toValue) => {
       : getPeriodRange()[0],
     validTo
       ? new Date(
-          tehranTimeToInstant(toWall.year, toWall.month, toWall.day, 23, 59, 59),
+          tehranTimeToInstant(toWall.year, toWall.month, toWall.day, 23, 59, 59) + 999,
         ).toISOString()
       : getPeriodRange()[1],
+  ];
+};
+
+/*
+ * تبدیل بازه «از/تا» (لحظه‌های واقعی UTC) به فضای ذخیره‌سازی fixTime در
+ * پایگاه داده (ساعت دیواری تهران به‌صورت UTC خام) پیش از ارسال به سرور.
+ *
+ * علت: fixTime ردیاب‌ها بدون تبدیل منطقه‌ای ذخیره می‌شود؛ اگر مرزها با
+ * لحظهٔ واقعی فرستاده شوند پنجره ۳:۳۰ ساعت عقب‌تر می‌افتد (داده عصر دیروز
+ * داخل امروز و داده عصر امروز بیرون آن) — علت خطای «عملکرد امروز» پیشخوان
+ * و عملکرد نادرست فیلد «تا» در بازپخش. توضیح کامل در tehranTime.js.
+ */
+export const toServerRange = (fromValue, toValue) => {
+  const from = fromValue ? new Date(fromValue) : null;
+  const to = toValue ? new Date(toValue) : null;
+  const validFrom = from && !Number.isNaN(from.getTime());
+  const validTo = to && !Number.isNaN(to.getTime());
+  const fromWall = validFrom ? tehranWallTime(from) : null;
+  const toWall = validTo ? tehranWallTime(to) : null;
+  return [
+    validFrom
+      ? wallAsUtc(fromWall.year, fromWall.month, fromWall.day, 0, 0, 0, 0).toISOString()
+      : tehranDayStartAsUtc().toISOString(),
+    validTo
+      ? wallAsUtc(toWall.year, toWall.month, toWall.day, 23, 59, 59, 999).toISOString()
+      : tehranDayEndAsUtc().toISOString(),
   ];
 };
 
@@ -162,12 +191,16 @@ const ReportFilter = ({
 
   useEffect(() => {
     if (from && to) {
-      const [normalizedFrom, normalizedTo] = normalizeFixedRange(from, to);
+      /*
+       * مرزها در فضای ذخیره‌سازی fixTime (ساعت دیواری تهران به‌صورت UTC) به
+       * سرور فرستاده می‌شوند تا پنجره دقیقاً همان روز تقویم تهران باشد.
+       */
+      const [serverFrom, serverTo] = toServerRange(from, to);
       onShow({
         deviceIds: deviceIds.filter((it) => it !== 'all'),
         groupIds,
-        from: normalizedFrom,
-        to: normalizedTo,
+        from: serverFrom,
+        to: serverTo,
       });
     }
   }, [deviceIds, groupIds, from, to, onShow]);
@@ -186,15 +219,21 @@ const ReportFilter = ({
       case 'csv':
       case 'gpx':
       case 'kml':
-      case 'kmz':
+      case 'kmz': {
+        /*
+         * خروجی‌ها هم باید در همان فضای fixTime جست‌وجو کنند تا با نمایش
+         * گزارش (همان رکوردها) هم‌خوان بمانند.
+         */
+        const [serverFrom, serverTo] = toServerRange(from, to);
         onExport({
           deviceIds: deviceIds.filter((it) => it !== 'all'),
           groupIds,
-          from,
-          to,
+          from: serverFrom,
+          to: serverTo,
           format: type,
         });
         break;
+      }
       case 'print':
         window.print();
         break;

@@ -99,10 +99,13 @@ def edt_2d(grid):
 
 
 class GlyphRenderer:
-    def __init__(self, font_path, size=24):
+    def __init__(self, font_path, fallback_path=None):
         self.face = freetype.Face(font_path)
-        self.size = size
-        self.face.set_char_size(size * 64)
+        self.fallback = freetype.Face(fallback_path) if fallback_path else None
+        self.size = 24
+        self.face.set_char_size(self.size * 64)
+        if self.fallback:
+            self.fallback.set_char_size(self.size * 64)
 
     def render(self, cp):
         """Return (coverage 2D uint8, bitmap_left, bitmap_top, advance_px) or None."""
@@ -111,6 +114,14 @@ class GlyphRenderer:
         except Exception:
             return None
         slot = self.face.glyph
+        if slot.bitmap.rows == 0 or slot.bitmap.width == 0:
+            # گلیف خالی در فونت اصلی؛ اگر فونت پشتیبان گلیفی دارد از همان استفاده می‌شود
+            if self.fallback is not None:
+                try:
+                    self.fallback.load_char(chr(cp), freetype.FT_LOAD_RENDER)
+                except Exception:
+                    return None
+                slot = self.fallback.glyph
         bmp = slot.bitmap
         rows, width = bmp.rows, bmp.width
         adv = int(round(slot.advance.x / 64.0))
@@ -179,7 +190,10 @@ def generate_stack(renderer, stack_name, out_dir):
         end = begin + 255
         parts = []
         for cp in range(begin, end + 1):
-            if renderer.face.get_char_index(chr(cp)) == 0:
+            # گلیف فقط وقتی ساخته می‌شود که فونت اصلی یا فونت پشتیبان آن را داشته باشد
+            if renderer.face.get_char_index(chr(cp)) == 0 and (
+                    renderer.fallback is None
+                    or renderer.fallback.get_char_index(chr(cp)) == 0):
                 continue
             g = renderer.glyph_pbf(cp)
             if g is not None:
@@ -203,21 +217,29 @@ def main():
 
     dejavu = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     dejavu_bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    vazir = "/home/z/my-project/gps-web/node_modules/vazirmatn/fonts/ttf/Vazirmatn-Regular.ttf"
+    vazir_bold = "/home/z/my-project/gps-web/node_modules/vazirmatn/fonts/ttf/Vazirmatn-Bold.ttf"
+    for path in (vazir, vazir_bold):
+        if not os.path.isfile(path):
+            print(f"WARNING: Vazirmatn not found at {path}; falling back to DejaVu only")
+            vazir, vazir_bold = dejavu, dejavu_bold
 
-    # fontstack name -> font file used to render the glyphs
-    # «Open Sans Regular,Arial Unicode MS Regular» همان پشته‌ای است که برنامه
-    # برای برچسب‌ها درخواست می‌کند (findFonts). پشته‌های Noto برای لایه‌های
-    # سبک باندل‌شدهٔ liberty لازم هستند. فونت مبدأ DejaVu Sans است که پوشش
-    # کامل لاتین + عربی/فارسی + Presentation Forms را دارد.
+    # fontstack name -> فایل فونت اصلی رندر گلیف‌ها
+    # فونت اصلی Vazirmatn است: طراحي اخص فارسی با اتصالات و فرم‌های درست حروف
+    # (Presentation Forms پوشش کامل دارد) و پوشش کامل لاتین؛ در نتیجه برچسب‌های
+    # فارسی نقشه به‌جای گلیف‌های عربی فشردهٔ DejaVu با شکل‌های فارسیِ درست و
+    # خوانا رندر می‌شوند — رفع «شکسته و جدا جدا دیده شدن» نوشته‌های فارسی روی
+    # نقشه آفلاین. برای کدموینت‌های بسیار نادر که در Vazirmatn نباشند، همان
+    # گلیف DejaVu در PBF نوشته می‌شود (پشتیبان گلیف).
     stacks = {
-        "Open Sans Regular,Arial Unicode MS Regular": dejavu,
-        "Noto Sans Regular": dejavu,
-        "Noto Sans Bold": dejavu_bold,
-        "Noto Sans Italic": dejavu,
+        "Open Sans Regular,Arial Unicode MS Regular": (vazir, dejavu),
+        "Noto Sans Regular": (vazir, dejavu),
+        "Noto Sans Bold": (vazir_bold, dejavu_bold),
+        "Noto Sans Italic": (vazir, dejavu),
     }
 
-    for name, font in stacks.items():
-        renderer = GlyphRenderer(font)
+    for name, (primary, fallback) in stacks.items():
+        renderer = GlyphRenderer(primary, fallback)
         n, size = generate_stack(renderer, name, out_dir)
         print(f"stack '{name}': {n} glyphs, {size/1024:.0f} KiB")
         del renderer.face  # free freetype face

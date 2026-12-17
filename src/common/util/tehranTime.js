@@ -123,3 +123,57 @@ export const tehranEndOfDay = (value = new Date()) => {
   const wall = tehranWallTime(value);
   return new Date(tehranTimeToInstant(wall.year, wall.month, wall.day, 23, 59, 59) + 999);
 };
+
+/*
+ * ---------------------------------------------------------------------------
+ * رمزگذاری بازه‌های پرس‌وجوی سروری (رفع شیفت ۳:۵۰ ساعتی گزارش‌ها):
+ *
+ * ساعت fixTime ردیاب‌ها در پایگاه داده «ساعت دیواری تهران» است که بدون تبدیل
+ * منطقه‌ای و به‌صورت شبه‌UTC ذخیره شده (مستندشده در formatter.js). در مقابل،
+ * tehranTimeToInstant لحظهٔ «واقعی» UTC برمی‌گرداند (با کسر ۳:۳۰). اگر مرزهای
+ * «از/تا» با لحظهٔ واقعی به سرور فرستاده شوند، پنجره‌ی جست‌وجو ۳:۳۰ ساعت
+ * عقب می‌افتد: داده‌های عصر دیروز (۲۰:۳۰ به بعد) وارد «امروز» می‌شوند و
+ * داده‌های بعدازظهر امروز (۲۰:۳۰ به بعد) از آن حذف می‌شوند — علت نادرستی
+ * «عملکرد امروز» در پیشخوان و ناکارآمدی فیلد «تا» در بازپخش.
+ *
+ * راه‌حل: مرزها باید در همان فضای ذخیره‌سازی fixTime فرستاده شوند؛ یعنی
+ * «ساعت دیواری تهران به‌صورت UTC خام» (بدون هیچ آفست). توابع زیر همین تبدیل
+ * را انجام می‌دهند و خروجی ISO آن‌ها مستقیماً در پرس‌وجوهای سروری به کار
+ * می‌رود (ReportFilter و پیشخوان).
+ */
+export const wallAsUtc = (year, month, day, hour = 0, minute = 0, second = 0, ms = 0) =>
+  new Date(Date.UTC(year, month - 1, day, hour, minute, second, ms));
+
+/*
+ * شروع «روز» به وقت تهران در فضای شبه‌UTC (۰۰:۰۰ دیواری). ورودی می‌تواند
+ * ISO لحظهٔ واقعی یا خودِ مقدار شبه‌UTC باشد.
+ */
+export const tehranDayStartAsUtc = (value = new Date()) => {
+  const wall = tehranWallTime(value);
+  return wallAsUtc(wall.year, wall.month, wall.day, 0, 0, 0, 0);
+};
+
+/*
+ * پایان «روز» به وقت تهران در فضای شبه‌UTC (۲۳:۵۹:۵۹.۹۹۹ دیواری).
+ */
+export const tehranDayEndAsUtc = (value = new Date()) => {
+  const wall = tehranWallTime(value);
+  return wallAsUtc(wall.year, wall.month, wall.day, 23, 59, 59, 999);
+};
+
+/*
+ * «اکنون» به وقت تهران در فضای شبه‌UTC؛ برای مرز پایانی پرس‌وجوهای «تا
+ * همین لحظه» (مثل عملکرد امروزِ پیشخوان).
+ */
+export const tehranNowAsUtc = (value = new Date()) => {
+  const wall = tehranWallTime(value);
+  return wallAsUtc(
+    wall.year,
+    wall.month,
+    wall.day,
+    wall.hour,
+    wall.minute,
+    wall.second,
+    value instanceof Date ? value.getMilliseconds() : new Date(value).getMilliseconds(),
+  );
+};

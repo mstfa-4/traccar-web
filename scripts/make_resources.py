@@ -7,7 +7,8 @@ import wave
 import struct
 import math
 
-WEB = '/home/z/my-project/work/gps-web'
+# مسیر پروژه نسبت به محل همین اسکریپت (scripts/..) تا در هر محیط کاری کار کند
+WEB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(WEB, 'src', 'resources')
 IMG = os.path.join(RES, 'images', 'data')
 os.makedirs(IMG, exist_ok=True)

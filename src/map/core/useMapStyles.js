@@ -126,15 +126,22 @@ export default () => {
               };
               const localStyle = replaceTokens(style);
               /*
-               * اگر سبک sidecar آدرس گلیف/sprite نداشته باشد، منابع محلی اپ
-               * جایگزین می‌شود تا برچسب‌های متنی آن سبک هم رندر شوند.
+               * نشانی‌های نسبی glyphs/sprite در سبک‌های بارگذاری‌شده (sidecar)
+               * برای maplibre نامعتبرند (خطای «must be absolute») و کل سبک را از
+               * کار می‌اندازند؛ بنابراین همیشه به نشانی مطلقِ همین اپ نرمال
+               * می‌شوند — چه غایب باشند چه نسبی.
                */
-              if (!style.glyphs) {
-                localStyle.glyphs = localGlyphs;
-              }
-              if (!style.sprite) {
-                localStyle.sprite = new URL('sprites/ofm', document.baseURI).href;
-              }
+              const absolute = (value, fallback) => {
+                if (!value || !/^https?:|^[a-z]+:\/\//i.test(value)) {
+                  return fallback;
+                }
+                return value;
+              };
+              localStyle.glyphs = absolute(style.glyphs, localGlyphs);
+              localStyle.sprite = absolute(
+                style.sprite,
+                new URL('sprites/ofm', document.baseURI).href,
+              );
               return {
                 id: `offline:${offlineMap.id}`,
                 title: offlineMap.title || `آفلاین - ${offlineMap.id}`,
