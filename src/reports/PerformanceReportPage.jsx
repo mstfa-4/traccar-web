@@ -27,7 +27,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import {
   formatDistance,
   formatSpeed,
-  formatDeviceTime,
+  formatTime,
   formatNumericHours,
 } from '../common/util/formatter';
 import ReportFilter from './components/ReportFilter';
@@ -129,11 +129,7 @@ const PerformanceReportPage = () => {
         return devices[item.deviceId]?.name ?? item.deviceId;
       case 'startTime':
       case 'endTime':
-        /*
-         * مبدأ زمانی گزارش عملکرد، ساعت موقعیت‌ها (ساعت دیواری تهران
-         * ذخیره‌شده) است و بدون آفست اضافی نمایش داده می‌شود.
-         */
-        return formatDeviceTime(item[key], 'date');
+        return formatTime(item[key], 'date');
       case 'movingDuration':
       case 'idleDuration':
       case 'powerOnDuration':
@@ -187,6 +183,7 @@ const PerformanceReportPage = () => {
               ['performancePowerOnDuration', 'performancePowerOnCalculation'],
               ['performanceStopDuration', 'performanceStopCalculation'],
               ['performanceNoDataDuration', 'performanceNoDataCalculation'],
+              ['performanceEdgeInterval', 'performanceEdgeIntervalCalculation'],
             ].map(([labelKey, descriptionKey]) => (
               <ListItem key={labelKey} disableGutters alignItems="flex-start" sx={{ py: 0.9 }}>
                 <ListItemText

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
-import { formatDeviceTime, formatNumericHours } from '../common/util/formatter';
+import { formatNumericHours, formatTime } from '../common/util/formatter';
 import ReportFilter, { updateReportParams } from './components/ReportFilter';
 import ReportExportButton from './components/ReportExportButton';
 import { useTranslation } from '../common/components/LocalizationProvider';
@@ -94,11 +94,7 @@ const GeofenceReportPage = () => {
         return geofences[item.geofenceId]?.name || item.geofenceId;
       case 'startTime':
       case 'endTime':
-        /*
-         * مبدأ زمانی ورود/خروج حصار جغرافیایی، ساعت موقعیت‌ها (ساعت
-         * دیواری تهران ذخیره‌شده) است و بدون آفست اضافی نمایش داده می‌شود.
-         */
-        return formatDeviceTime(item[key], 'minutes');
+        return formatTime(item[key], 'minutes');
       case 'duration':
         return formatNumericHours(Date.parse(item.endTime) - Date.parse(item.startTime), t);
       default:

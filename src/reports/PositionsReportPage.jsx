@@ -35,7 +35,7 @@ import { useRestriction } from '../common/util/permissions';
 import CollectionActions from '../settings/components/CollectionActions';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import exportExcel from '../common/util/exportExcel';
-import { formatDeviceTime, formatTime } from '../common/util/formatter';
+import { formatTime } from '../common/util/formatter';
 import { useSelector } from 'react-redux';
 import SelectField from '../common/components/SelectField';
 import {
@@ -136,19 +136,8 @@ const PositionsReportPage = () => {
       };
       columns.forEach((key) => {
         const value = item[key] ?? item.attributes?.[key];
-        /*
-         * زمان‌های دستگاه (fixTime / deviceTime) ساعت دیواری تهران ذخیره‌شده
-         * هستند و بدون آفست اضافی نمایش داده می‌شوند؛ serverTime ساعت واقعی
-         * سرور است و با تبدیل تهران نمایش داده می‌شود.
-         */
         row[positionAttributes[key]?.name || key] =
-          value == null
-            ? ''
-            : /time/i.test(key) && value
-              ? key === 'serverTime'
-                ? formatTime(value, 'seconds')
-                : formatDeviceTime(value, 'seconds')
-              : value;
+          value == null ? '' : /time/i.test(key) && value ? formatTime(value, 'seconds') : value;
       });
       return row;
     });

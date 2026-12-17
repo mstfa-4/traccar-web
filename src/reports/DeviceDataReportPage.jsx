@@ -31,7 +31,6 @@ import {
   formatPercentage,
   formatSpeed,
   formatTime,
-  formatDeviceTime,
 } from '../common/util/formatter';
 import { useAttributePreference, usePreference } from '../common/util/preferences';
 import {
@@ -94,8 +93,12 @@ const parseBoolean = (value) => {
   }
   if (typeof value === 'string') {
     const normalized = value.trim().toLowerCase();
-    const trueValues = ['true', '1', 'on', 'yes', 'y', 'بلی', 'بله', 'روشن', 'active', 'enabled'];
-    const falseValues = ['false', '0', 'off', 'no', 'n', 'خیر', 'خاموش', 'inactive', 'disabled'];
+    const trueValues = [
+      'true', '1', 'on', 'yes', 'y', 'بلی', 'بله', 'روشن', 'active', 'enabled',
+    ];
+    const falseValues = [
+      'false', '0', 'off', 'no', 'n', 'خیر', 'خاموش', 'inactive', 'disabled',
+    ];
     if (trueValues.includes(normalized)) {
       return true;
     }
@@ -234,20 +237,13 @@ const collapseDuplicateFixTimes = (positions) => {
     const merged = { ...earlier, ...latest };
 
     // Keep the most recent known GPS values if a later status-only packet omits them.
-    [
-      'latitude',
-      'longitude',
-      'speed',
-      'course',
-      'altitude',
-      'accuracy',
-      'valid',
-      'deviceTime',
-    ].forEach((field) => {
-      if (merged[field] == null) {
-        merged[field] = earlier[field];
-      }
-    });
+    ['latitude', 'longitude', 'speed', 'course', 'altitude', 'accuracy', 'valid', 'deviceTime'].forEach(
+      (field) => {
+        if (merged[field] == null) {
+          merged[field] = earlier[field];
+        }
+      },
+    );
     merged.attributes = { ...(earlier.attributes || {}), ...(latest.attributes || {}) };
     grouped.set(key, merged);
   });
@@ -304,16 +300,13 @@ const DeviceDataReportPage = () => {
       case 'deviceName':
         return devices[position.deviceId]?.name || String(position.deviceId);
       case 'fixTime':
-        /*
-         * زمان موقعیت، ساعت خود دستگاه است (ساعت دیواری تهران ذخیره‌شده)
-         * و بدون آفست اضافی نمایش داده می‌شود.
-         */
-        return position.fixTime ? formatDeviceTime(position.fixTime, 'seconds') : '—';
       case 'serverTime':
-        return position.serverTime ? formatTime(position.serverTime, 'seconds') : '—';
+        return position[key] ? formatTime(position[key], 'seconds') : '—';
       case 'latitude':
       case 'longitude':
-        return position[key] != null ? formatCoordinate(key, position[key], coordinateFormat) : '—';
+        return position[key] != null
+          ? formatCoordinate(key, position[key], coordinateFormat)
+          : '—';
       case 'speed':
         return position.speed != null ? formatSpeed(position.speed, speedUnit, t) : '—';
       case 'ignition': {
@@ -328,15 +321,13 @@ const DeviceDataReportPage = () => {
       case 'course':
         return position.course != null ? `${formatNumber(position.course, 0)}°` : '—';
       case 'altitude':
-        return position.altitude != null ? formatAltitude(position.altitude, altitudeUnit, t) : '—';
+        return position.altitude != null
+          ? formatAltitude(position.altitude, altitudeUnit, t)
+          : '—';
       case 'gsm':
       case 'gprs': {
         const attribute = getAttributeEntry(position, attributeAliases[key]);
-        return attribute
-          ? key === 'gsm'
-            ? formatGsmSignal(attribute.value)
-            : String(attribute.value)
-          : '—';
+        return attribute ? (key === 'gsm' ? formatGsmSignal(attribute.value) : String(attribute.value)) : '—';
       }
       case 'batteryLevel': {
         const batteryLevel = getBatteryLevel(position);
@@ -360,9 +351,7 @@ const DeviceDataReportPage = () => {
     });
     const title = t('reportDeviceData');
     const selectedDevice = exportRange?.deviceId != null ? devices[exportRange.deviceId] : null;
-    const deviceName = sanitizeFilenamePart(
-      selectedDevice?.name || displayValue(items[0], 'deviceName'),
-    );
+    const deviceName = sanitizeFilenamePart(selectedDevice?.name || displayValue(items[0], 'deviceName'));
     const fromDate = formatFilenameDate(exportRange?.from);
     const toDate = formatFilenameDate(exportRange?.to);
     const fileName = `${deviceName || 'device'} - ${fromDate} - ${toDate}.xlsx`;

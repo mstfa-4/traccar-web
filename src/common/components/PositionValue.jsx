@@ -14,7 +14,6 @@ import {
   formatPercentage,
   formatSpeed,
   formatTime,
-  formatDeviceTime,
   formatTemperature,
   formatVoltage,
   formatVolume,
@@ -50,11 +49,6 @@ const PositionValue = ({ position, property, attribute }) => {
     switch (key) {
       case 'fixTime':
       case 'deviceTime':
-        /*
-         * ساعت دستگاه (ساعت دیواری تهران ذخیره‌شده) بدون آفست اضافی
-         * نمایش داده می‌شود — کارت موقعیت روی نقشه و صفحه /position/###.
-         */
-        return formatDeviceTime(value, 'seconds');
       case 'serverTime':
         return formatTime(value, 'seconds');
       case 'latitude':

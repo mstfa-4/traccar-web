@@ -27,12 +27,11 @@ import StopCircleIcon from '@mui/icons-material/StopCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { useTheme } from '@mui/material/styles';
 import MapView, { map, useMapReady } from '../map/core/MapView';
 import MapRoutePath from '../map/MapRoutePath';
 import MapRoutePoints from '../map/MapRoutePoints';
 import MapPositionMarkers from '../map/MapPositionMarkers';
-import { formatDeviceTime } from '../common/util/formatter';
+import { formatTime } from '../common/util/formatter';
 import ReportFilter from '../reports/components/ReportFilter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useCatchCallback } from '../reactHelper';
@@ -122,12 +121,6 @@ const VIDEO_QUALITIES = {
 
 const ReplayPage = () => {
   const t = useTranslation();
-  const theme = useTheme();
-  /*
-   * پس‌زمینه ویدئوی خروجی از تم فعال کاربر گرفته می‌شود (در تم تیره،
-   * حاشیه‌های ویدئو تیره می‌شود).
-   */
-  const videoBackground = theme.palette.background.default;
   const { classes } = useStyles();
   const navigate = useNavigate();
   const timerRef = useRef();
@@ -242,223 +235,200 @@ const ReplayPage = () => {
 
   const handleCancelRecording = () => recordingControlRef.current.cancel?.();
 
-  const handleExportMp4 = useCatchCallback(
-    async (quality) => {
-      setExportError('');
-      if (!mapReady || !positions.length || !selectedDeviceId) {
-        setExportError('ابتدا مسیر بازپخش را بارگذاری کنید.');
-        return;
-      }
+  const handleExportMp4 = useCatchCallback(async (quality) => {
+    setExportError('');
+    if (!mapReady || !positions.length || !selectedDeviceId) {
+      setExportError('ابتدا مسیر بازپخش را بارگذاری کنید.');
+      return;
+    }
 
-      if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) {
-        setExportError('مرورگر فعلی API ضبط ویدئو را پشتیبانی نمی‌کند.');
-        return;
-      }
-      const mimeType = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4'].find(
-        (type) => MediaRecorder.isTypeSupported(type),
-      );
-      if (!mimeType) {
-        setExportError(
-          'مرورگر فعلی ضبط MP4 با کدک H.264 را پشتیبانی نمی‌کند. از مرورگر سازگار با ضبط MP4 استفاده کنید.',
-        );
-        return;
-      }
+    if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) {
+      setExportError('مرورگر فعلی API ضبط ویدئو را پشتیبانی نمی‌کند.');
+      return;
+    }
+    const mimeType = [
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+    ].find((type) => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) {
+      setExportError('مرورگر فعلی ضبط MP4 با کدک H.264 را پشتیبانی نمی‌کند. از مرورگر سازگار با ضبط MP4 استفاده کنید.');
+      return;
+    }
 
-      const selectedQuality = VIDEO_QUALITIES[quality] ? quality : '480p';
-      const qualitySettings = VIDEO_QUALITIES[selectedQuality];
-      const source = map.getCanvas();
-      if (!source || !source.width || !source.height) {
-        setExportError('بوم نقشه هنوز آماده ضبط نیست؛ چند لحظه بعد دوباره تلاش کنید.');
-        return;
-      }
+    const selectedQuality = VIDEO_QUALITIES[quality] ? quality : '480p';
+    const qualitySettings = VIDEO_QUALITIES[selectedQuality];
+    const source = map.getCanvas();
+    if (!source || !source.width || !source.height) {
+      setExportError('بوم نقشه هنوز آماده ضبط نیست؛ چند لحظه بعد دوباره تلاش کنید.');
+      return;
+    }
 
-      const startIndex = Math.max(0, Math.min(Number(exportRange[0]) || 0, positions.length - 1));
-      const endIndex = Math.max(
-        startIndex,
-        Math.min(Number(exportRange[1]) || 0, positions.length - 1),
-      );
+    const startIndex = Math.max(0, Math.min(Number(exportRange[0]) || 0, positions.length - 1));
+    const endIndex = Math.max(startIndex, Math.min(Number(exportRange[1]) || 0, positions.length - 1));
 
-      setPlaying(false);
-      setFilterOpen(false);
-      setIndex(startIndex);
+    setPlaying(false);
+    setFilterOpen(false);
+    setIndex(startIndex);
 
-      const canvas = document.createElement('canvas');
-      canvas.width = qualitySettings.width;
-      canvas.height = qualitySettings.height;
-      const context = canvas.getContext('2d', { alpha: false });
-      if (!context) {
-        setExportError('ساخت تصویر خروجی ویدئو ناموفق بود.');
-        return;
-      }
-      context.imageSmoothingEnabled = true;
-      context.imageSmoothingQuality = 'high';
+    const canvas = document.createElement('canvas');
+    canvas.width = qualitySettings.width;
+    canvas.height = qualitySettings.height;
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) {
+      setExportError('ساخت تصویر خروجی ویدئو ناموفق بود.');
+      return;
+    }
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
 
-      if (typeof canvas.captureStream !== 'function') {
-        setExportError('مرورگر فعلی امکان ضبط بوم ویدئو را پشتیبانی نمی‌کند.');
-        return;
-      }
-      const stream = canvas.captureStream(30);
-      const canvasTrack = stream.getVideoTracks()[0];
-      const chunks = [];
-      let recorder;
-      try {
-        recorder = new MediaRecorder(stream, {
-          mimeType,
-          videoBitsPerSecond: qualitySettings.bitrate,
-        });
-      } catch (error) {
-        stream.getTracks().forEach((track) => track.stop());
-        setExportError(error?.message || 'مرورگر نتوانست فایل MP4 ایجاد کند.');
-        return;
-      }
-
-      let stopRequested = false;
-      let cancelRequested = false;
-      let wakePlayback = null;
-      const playbackSpeed = speed;
-      const delay = (milliseconds) =>
-        new Promise((resolve) => {
-          const timeout = window.setTimeout(() => {
-            wakePlayback = null;
-            resolve();
-          }, milliseconds);
-          wakePlayback = () => {
-            window.clearTimeout(timeout);
-            wakePlayback = null;
-            resolve();
-          };
-        });
-
-      recordingControlRef.current = {
-        stop: () => {
-          stopRequested = true;
-          wakePlayback?.();
-        },
-        cancel: () => {
-          cancelRequested = true;
-          stopRequested = true;
-          wakePlayback?.();
-        },
-      };
-
-      const completed = new Promise((resolve, reject) => {
-        recorder.ondataavailable = (event) => {
-          if (event.data?.size) chunks.push(event.data);
-        };
-        recorder.onerror = (event) => reject(event.error || new Error('Video recording failed'));
-        recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+    if (typeof canvas.captureStream !== 'function') {
+      setExportError('مرورگر فعلی امکان ضبط بوم ویدئو را پشتیبانی نمی‌کند.');
+      return;
+    }
+    const stream = canvas.captureStream(30);
+    const canvasTrack = stream.getVideoTracks()[0];
+    const chunks = [];
+    let recorder;
+    try {
+      recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: qualitySettings.bitrate,
       });
-      // Attach a handler immediately; the awaited promise still rejects in the main try block.
-      completed.catch(() => {});
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      setExportError(error?.message || 'مرورگر نتوانست فایل MP4 ایجاد کند.');
+      return;
+    }
 
-      // Copy the WebGL canvas while MapLibre is emitting its render event. Reading
-      // it from an unrelated animation frame can capture an already-cleared buffer;
-      // this becomes especially visible with larger 720p/1080p destination canvases.
-      const renderFrame = () => {
-        try {
-          const mapCanvas = map.getCanvas();
-          /*
-           * پس‌زمینه دوربین ویدئو با پس‌زمینه صفحه در تم فعال کاربر هماهنگ
-           * است (در تم‌های تیره، حاشیه‌های ویدئو تیره می‌شود).
-           */
-          context.fillStyle = videoBackground;
-          context.fillRect(0, 0, canvas.width, canvas.height);
-          if (mapCanvas.width && mapCanvas.height) {
-            const scale = Math.min(
-              canvas.width / mapCanvas.width,
-              canvas.height / mapCanvas.height,
-            );
-            const width = mapCanvas.width * scale;
-            const height = mapCanvas.height * scale;
-            context.drawImage(
-              mapCanvas,
-              (canvas.width - width) / 2,
-              (canvas.height - height) / 2,
-              width,
-              height,
-            );
-            canvasTrack?.requestFrame?.();
-          }
-        } catch (error) {
-          setExportError(error?.message || 'خواندن تصویر نقشه برای ضبط ناموفق بود.');
-          stopRequested = true;
-        }
+    let stopRequested = false;
+    let cancelRequested = false;
+    let wakePlayback = null;
+    const playbackSpeed = speed;
+    const delay = (milliseconds) => new Promise((resolve) => {
+      const timeout = window.setTimeout(() => {
+        wakePlayback = null;
+        resolve();
+      }, milliseconds);
+      wakePlayback = () => {
+        window.clearTimeout(timeout);
+        wakePlayback = null;
+        resolve();
       };
+    });
 
-      const waitForMapRender = () =>
-        new Promise((resolve) => {
-          let finished = false;
-          const finish = () => {
-            if (finished) return;
-            finished = true;
-            window.clearTimeout(renderTimeout);
-            map.off('render', finish);
-            resolve();
-          };
-          const renderTimeout = window.setTimeout(finish, 1000);
-          map.on('render', finish);
-          map.triggerRepaint();
-        });
+    recordingControlRef.current = {
+      stop: () => {
+        stopRequested = true;
+        wakePlayback?.();
+      },
+      cancel: () => {
+        cancelRequested = true;
+        stopRequested = true;
+        wakePlayback?.();
+      },
+    };
 
-      setRecordingQuality(selectedQuality);
-      setRecording(true);
-      map.on('render', renderFrame);
+    const completed = new Promise((resolve, reject) => {
+      recorder.ondataavailable = (event) => {
+        if (event.data?.size) chunks.push(event.data);
+      };
+      recorder.onerror = (event) => reject(event.error || new Error('Video recording failed'));
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+    });
+    // Attach a handler immediately; the awaited promise still rejects in the main try block.
+    completed.catch(() => {});
+
+    // Copy the WebGL canvas while MapLibre is emitting its render event. Reading
+    // it from an unrelated animation frame can capture an already-cleared buffer;
+    // this becomes especially visible with larger 720p/1080p destination canvases.
+    const renderFrame = () => {
       try {
-        // Allow React to commit the selected marker before capturing the first frame.
+        const mapCanvas = map.getCanvas();
+        context.fillStyle = '#f4f6f8';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        if (mapCanvas.width && mapCanvas.height) {
+          const scale = Math.min(canvas.width / mapCanvas.width, canvas.height / mapCanvas.height);
+          const width = mapCanvas.width * scale;
+          const height = mapCanvas.height * scale;
+          context.drawImage(
+            mapCanvas,
+            (canvas.width - width) / 2,
+            (canvas.height - height) / 2,
+            width,
+            height,
+          );
+          canvasTrack?.requestFrame?.();
+        }
+      } catch (error) {
+        setExportError(error?.message || 'خواندن تصویر نقشه برای ضبط ناموفق بود.');
+        stopRequested = true;
+      }
+    };
+
+    const waitForMapRender = () => new Promise((resolve) => {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(renderTimeout);
+        map.off('render', finish);
+        resolve();
+      };
+      const renderTimeout = window.setTimeout(finish, 1000);
+      map.on('render', finish);
+      map.triggerRepaint();
+    });
+
+    setRecordingQuality(selectedQuality);
+    setRecording(true);
+    map.on('render', renderFrame);
+    try {
+      // Allow React to commit the selected marker before capturing the first frame.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await waitForMapRender();
+      await delay(150);
+      recorder.start(250);
+
+      // Export only the inclusive record interval selected on the replay timeline.
+      for (let positionIndex = startIndex; positionIndex <= endIndex; positionIndex += 1) {
+        if (stopRequested || cancelRequested) break;
+        setIndex(positionIndex);
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         await waitForMapRender();
-        await delay(150);
-        recorder.start(250);
-
-        // Export only the inclusive record interval selected on the replay timeline.
-        for (let positionIndex = startIndex; positionIndex <= endIndex; positionIndex += 1) {
-          if (stopRequested || cancelRequested) break;
-          setIndex(positionIndex);
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-          await waitForMapRender();
-          await delay(500 / playbackSpeed);
-        }
-
-        await delay(150);
-        if (recorder.state !== 'inactive') recorder.stop();
-        const blob = await completed;
-        if (cancelRequested) {
-          return;
-        }
-        if (!blob.size) {
-          throw new Error('ویدئوی خروجی خالی است.');
-        }
-        const safeName = (deviceName || `device-${selectedDeviceId}`).replace(
-          /[^a-z0-9._-]+/gi,
-          '_',
-        );
-        saveAs(
-          blob,
-          `${safeName}-replay-${playbackSpeed}x-${selectedQuality}-records-${startIndex + 1}-${endIndex + 1}.mp4`,
-        );
-        if (!stopRequested) {
-          setIndex(endIndex);
-        }
-      } catch (error) {
-        setExportError(error?.message || 'ساخت فایل MP4 ناموفق بود.');
-        if (recorder.state !== 'inactive') {
-          recorder.stop();
-        }
-      } finally {
-        map.off('render', renderFrame);
-        wakePlayback?.();
-        if (recorder.state !== 'inactive') {
-          recorder.stop();
-        }
-        stream.getTracks().forEach((track) => track.stop());
-        recordingControlRef.current = {};
-        setRecording(false);
+        await delay(500 / playbackSpeed);
       }
-    },
-    [mapReady, positions, selectedDeviceId, deviceName, speed, exportRange, videoBackground],
-  );
+
+      await delay(150);
+      if (recorder.state !== 'inactive') recorder.stop();
+      const blob = await completed;
+      if (cancelRequested) {
+        return;
+      }
+      if (!blob.size) {
+        throw new Error('ویدئوی خروجی خالی است.');
+      }
+      const safeName = (deviceName || `device-${selectedDeviceId}`).replace(/[^a-z0-9._-]+/gi, '_');
+      saveAs(blob, `${safeName}-replay-${playbackSpeed}x-${selectedQuality}-records-${startIndex + 1}-${endIndex + 1}.mp4`);
+      if (!stopRequested) {
+        setIndex(endIndex);
+      }
+    } catch (error) {
+      setExportError(error?.message || 'ساخت فایل MP4 ناموفق بود.');
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+    } finally {
+      map.off('render', renderFrame);
+      wakePlayback?.();
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+      stream.getTracks().forEach((track) => track.stop());
+      recordingControlRef.current = {};
+      setRecording(false);
+    }
+  }, [mapReady, positions, selectedDeviceId, deviceName, speed, exportRange]);
 
   const handleDownload = () => {
     const query = new URLSearchParams({
@@ -486,30 +456,19 @@ const ReplayPage = () => {
           />
         )}
       </MapView>
-      {exportError && (
-        <Alert
-          severity="error"
-          onClose={() => setExportError('')}
-          sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16, maxWidth: 420 }}
-        >
-          {exportError}
-        </Alert>
-      )}
-      {recording && (
-        <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>
-          در حال تهیه ویدئوی MP4 با وضوح {recordingQuality}، رکوردهای {exportRange[0] + 1} تا{' '}
-          {exportRange[1] + 1} و سرعت {speed}x…
-        </Alert>
-      )}
+      {exportError && <Alert severity="error" onClose={() => setExportError('')} sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16, maxWidth: 420 }}>{exportError}</Alert>}
+      {recording && <Alert severity="info" sx={{ position: 'fixed', zIndex: 5, top: 16, right: 16 }}>در حال تهیه ویدئوی MP4 با وضوح {recordingQuality}، رکوردهای {exportRange[0] + 1} تا {exportRange[1] + 1} و سرعت {speed}x…</Alert>}
       <Dialog open={qualityDialogOpen} onClose={() => setQualityDialogOpen(false)}>
         <DialogTitle>انتخاب کیفیت ویدئوی MP4</DialogTitle>
         <DialogContent>
-          <RadioGroup
-            value={exportQuality}
-            onChange={(event) => setExportQuality(event.target.value)}
-          >
+          <RadioGroup value={exportQuality} onChange={(event) => setExportQuality(event.target.value)}>
             {Object.keys(VIDEO_QUALITIES).map((quality) => (
-              <FormControlLabel key={quality} value={quality} control={<Radio />} label={quality} />
+              <FormControlLabel
+                key={quality}
+                value={quality}
+                control={<Radio />}
+                label={quality}
+              />
             ))}
           </RadioGroup>
         </DialogContent>
@@ -532,12 +491,7 @@ const ReplayPage = () => {
       <div className={classes.sidebar}>
         <Paper elevation={3} square>
           <Toolbar>
-            <IconButton
-              edge="start"
-              sx={{ mr: 2 }}
-              onClick={() => navigate(-1)}
-              disabled={recording}
-            >
+            <IconButton edge="start" sx={{ mr: 2 }} onClick={() => navigate(-1)} disabled={recording}>
               <BackIcon />
             </IconButton>
             <Typography variant="h6" className={classes.title}>
@@ -558,19 +512,11 @@ const ReplayPage = () => {
                     </IconButton>
                   </>
                 ) : (
-                  <IconButton
-                    onClick={() => setQualityDialogOpen(true)}
-                    disabled={!mapReady}
-                    title="دریافت ویدئوی MP4 با انتخاب کیفیت"
-                  >
+                  <IconButton onClick={() => setQualityDialogOpen(true)} disabled={!mapReady} title="دریافت ویدئوی MP4 با انتخاب کیفیت">
                     <VideoFileIcon />
                   </IconButton>
                 )}
-                <IconButton
-                  edge="end"
-                  onClick={() => setFilterOpen((open) => !open)}
-                  disabled={recording}
-                >
+                <IconButton edge="end" onClick={() => setFilterOpen((open) => !open)} disabled={recording}>
                   <TuneIcon />
                 </IconButton>
               </>
@@ -614,9 +560,7 @@ const ReplayPage = () => {
                 value={exportRange}
                 disableSwap
                 valueLabelDisplay="auto"
-                getAriaLabel={(thumbIndex) =>
-                  thumbIndex === 0 ? 'رکورد شروع خروجی' : 'رکورد پایان خروجی'
-                }
+                getAriaLabel={(thumbIndex) => (thumbIndex === 0 ? 'رکورد شروع خروجی' : 'رکورد پایان خروجی')}
                 getAriaValueText={(value) => `رکورد ${value + 1}`}
                 disabled={recording || positions.length < 2}
                 onChange={(_, value) => setExportRange(value)}
@@ -662,11 +606,7 @@ const ReplayPage = () => {
                   <FastForwardIcon />
                 </IconButton>
                 <Typography variant="caption">
-                  {/*
-                   * زمان هر نقطه مسیر، ساعت خود دستگاه است (ساعت دیواری تهران
-                   * ذخیره‌شده در پایگاه داده) و بدون آفست اضافی نمایش داده می‌شود.
-                   */}
-                  {positions[index] ? formatDeviceTime(positions[index].fixTime, 'seconds') : ''}
+                  {positions[index] ? formatTime(positions[index].fixTime, 'seconds') : ''}
                 </Typography>
               </div>
             </>

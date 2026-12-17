@@ -474,7 +474,7 @@ const ServerPage = () => {
                     alt="favicon preview"
                     src={
                       item.attributes?.['ui.favicon']
-                        ? `api/server/file/${encodeURIComponent(item.attributes['ui.favicon'])}?v=${faviconVersion}`
+                        ? `/override/${encodeURIComponent(item.attributes['ui.favicon'])}?v=${faviconVersion}`
                         : '/favicon.ico'
                     }
                     sx={{

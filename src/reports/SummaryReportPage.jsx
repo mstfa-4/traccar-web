@@ -18,7 +18,7 @@ import {
   formatDistance,
   formatSpeed,
   formatVolume,
-  formatDeviceTime,
+  formatTime,
   formatNumericHours,
 } from '../common/util/formatter';
 import ReportFilter, { updateReportParams } from './components/ReportFilter';
@@ -131,11 +131,7 @@ const SummaryReportPage = () => {
       case 'deviceId':
         return devices[value]?.name || value;
       case 'startTime':
-        /*
-         * تاریخ شروع دوره از ساعت موقعیت‌ها (ساعت دیواری تهران
-         * ذخیره‌شده) محاسبه می‌شود و بدون آفست اضافی نمایش داده می‌شود.
-         */
-        return formatDeviceTime(value, 'date');
+        return formatTime(value, 'date');
       case 'startOdometer':
       case 'endOdometer':
       case 'distance':

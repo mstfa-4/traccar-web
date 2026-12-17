@@ -17,7 +17,7 @@ import {
   formatAddress,
   formatDistance,
   formatVolume,
-  formatDeviceTime,
+  formatTime,
   formatNumericHours,
 } from '../common/util/formatter';
 import ReportFilter from './components/ReportFilter';
@@ -131,11 +131,7 @@ const StopReportPage = () => {
         return devices[value]?.name || value;
       case 'startTime':
       case 'endTime':
-        /*
-         * شروع/پایان توقف از ساعت موقعیت‌ها (ساعت دیواری تهران
-         * ذخیره‌شده) محاسبه می‌شود و بدون آفست اضافی نمایش داده می‌شود.
-         */
-        return formatDeviceTime(value, 'minutes');
+        return formatTime(value, 'minutes');
       case 'startOdometer':
         return formatDistance(value, distanceUnit, t);
       case 'duration':
@@ -161,7 +157,7 @@ const StopReportPage = () => {
     latitude: selectedItem.latitude,
     longitude: selectedItem.longitude,
     image: `${mapIconKey(devices[selectedItem.deviceId]?.category)}-neutral`,
-    title: formatDeviceTime(selectedItem.startTime, 'seconds'),
+    title: formatTime(selectedItem.startTime, 'seconds'),
   };
 
   return (

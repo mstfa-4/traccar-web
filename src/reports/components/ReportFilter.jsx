@@ -4,12 +4,6 @@ import { Button, TextField, Typography } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import dayjs from 'dayjs';
 import { useTranslation } from '../../common/components/LocalizationProvider';
-import {
-  tehranEndOfDay,
-  tehranStartOfDay,
-  tehranWallTime,
-  tehranTimeToInstant,
-} from '../../common/util/tehranTime';
 import useReportStyles from '../common/useReportStyles';
 import SplitButton from '../../common/components/SplitButton';
 import SelectField from '../../common/components/SelectField';
@@ -20,36 +14,34 @@ import { useUiPermission } from '../../common/util/uiPermissions';
 import { deviceEquality } from '../../common/util/deviceEquality';
 import { reportsActions } from '../../store';
 
-/*
- * بازه پیش‌فرض «از/تا» (requirement #4): کل روز امروز به وقت تهران؛ زمان در
- * «از» ۰۰:۰۰ و در «تا» ۲۳:۵۹ (ساعت دیواری تهران) قرار می‌گیرد. مرز روز
- * مستقل از منطقه زمانی مرورگر، دقیقاً بر اساس تقویم تهران محاسبه می‌شود.
- */
-const getPeriodRange = () => [tehranStartOfDay().toISOString(), tehranEndOfDay().toISOString()];
+const getPeriodRange = (period) => {
+  const now = dayjs();
+  if (period === 'custom') {
+    /*
+     * بازه پیش‌فرض «از/تا» (requirement #4): کل روز امروز؛ زمان در «از» ۰۰:۰۰
+     * و در «تا» ۲۳:۵۹ قرار می‌گیرد و بخش انتخاب «زمان ساعت» نمایش داده نمی‌شود.
+     */
+    return [
+      now.startOf('day').toISOString(),
+      now.hour(23).minute(59).second(0).millisecond(0).toISOString(),
+    ];
+  }
+  return [now.startOf(period).toISOString(), now.endOf(period).toISOString()];
+};
 
 /*
  * نرمال‌سازی مقادیر «از/تا» با زمان ثابت: در «از» ساعت 00:00 و در «تا» ساعت 23:59
- * «به وقت تهران» اعمال می‌شود تا همیشه یک بازه کامل روز گزارش گرفته شود
- * (requirement #4). ورودی‌ها لحظه‌های UTC هستند و مرز روز در تقویم تهران
- * محاسبه می‌شود.
+ * اعمال می‌شود تا همیشه یک بازه کامل روز گزارش گرفته شود (requirement #4).
  */
 export const normalizeFixedRange = (fromValue, toValue) => {
-  const from = fromValue ? new Date(fromValue) : null;
-  const to = toValue ? new Date(toValue) : null;
-  const validFrom = from && !Number.isNaN(from.getTime());
-  const validTo = to && !Number.isNaN(to.getTime());
-  const fromWall = validFrom ? tehranWallTime(from) : null;
-  const toWall = validTo ? tehranWallTime(to) : null;
+  const from = dayjs(fromValue);
+  const to = dayjs(toValue);
   return [
-    validFrom
-      ? new Date(
-          tehranTimeToInstant(fromWall.year, fromWall.month, fromWall.day, 0, 0, 0),
-        ).toISOString()
+    from.isValid()
+      ? from.hour(0).minute(0).second(0).millisecond(0).toISOString()
       : getPeriodRange()[0],
-    validTo
-      ? new Date(
-          tehranTimeToInstant(toWall.year, toWall.month, toWall.day, 23, 59, 59),
-        ).toISOString()
+    to.isValid()
+      ? to.hour(23).minute(59).second(0).millisecond(0).toISOString()
       : getPeriodRange()[1],
   ];
 };
@@ -111,7 +103,7 @@ const ReportFilter = ({
    */
   const period = 'custom';
   const [range, setRange] = useState(() =>
-    from && to ? normalizeFixedRange(from, to) : getPeriodRange(),
+    from && to ? normalizeFixedRange(from, to) : getPeriodRange(period),
   );
   const [selectedOption, setSelectedOption] = useState('json');
 
@@ -127,12 +119,7 @@ const ReportFilter = ({
     if (deviceType === 'single' && !deviceIds.length) {
       return true;
     }
-    if (
-      deviceType === 'multiple' &&
-      !allowEmptySelection &&
-      !deviceIds.length &&
-      !groupIds.length
-    ) {
+    if (deviceType === 'multiple' && !allowEmptySelection && !deviceIds.length && !groupIds.length) {
       return true;
     }
     if (selectedOption === 'schedule' && (!description || !calendarId)) {
