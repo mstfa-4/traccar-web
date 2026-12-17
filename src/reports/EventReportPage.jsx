@@ -13,7 +13,7 @@ import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
-import { formatAddress, formatTime } from '../common/util/formatter';
+import { formatAddress, formatDeviceTime, formatEventTime } from '../common/util/formatter';
 import ReportFilter, { updateReportParams } from './components/ReportFilter';
 import ReportExportButton from './components/ReportExportButton';
 import { prefixString, unprefixString } from '../common/util/stringUtils';
@@ -196,7 +196,11 @@ const EventReportPage = () => {
       case 'deviceId':
         return devices[value]?.name || value;
       case 'eventTime':
-        return formatTime(value, 'seconds');
+        /*
+         * رخدادهای مبتنی بر موقعیت (با positionId) از ساعت دستگاه و
+         * رخدادهای سروری از ساعت سرور ساخته می‌شوند.
+         */
+        return formatEventTime(item, 'seconds');
       case 'type':
         return t(prefixString('event', value));
       case 'geofenceId':
@@ -250,7 +254,7 @@ const EventReportPage = () => {
                         latitude: position.latitude,
                         longitude: position.longitude,
                         image: eventIconKey(selectedItem.type),
-                        title: formatTime(position.fixTime, 'seconds'),
+                        title: formatDeviceTime(position.fixTime, 'seconds'),
                       },
                     ]}
                     showTitles

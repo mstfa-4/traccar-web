@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { map } from './core/MapView';
 import MapMarkers, { useIconScale } from './MapMarkers';
-import { formatTime, getDeviceStatusColor } from '../common/util/formatter';
+import { formatDeviceTime, getDeviceStatusColor } from '../common/util/formatter';
 import { resolveDeviceStatus } from '../main/deviceCategories';
 import { mapIconKey } from './core/preloadImages';
 import { useAttributePreference } from '../common/util/preferences';
@@ -90,7 +90,11 @@ const MapPositionMarkers = ({
     // During replay the marker must retain the color of that historical fix,
     // even when its device is the currently selected device.
     const colorKey = historicalStatus ? color : selected ? 'info' : color;
-    const titles = { name: device.name, fixTime: formatTime(position.fixTime, 'seconds') };
+    /*
+     * عنوان هر نشانگر روی نقشه (در گزارش‌ها و بازپخش) زمان نقطه است؛
+     * ساعت خود دستگاه است و بدون آفست اضافی نمایش داده می‌شود.
+     */
+    const titles = { name: device.name, fixTime: formatDeviceTime(position.fixTime, 'seconds') };
     const customIcon = deviceIcons[device.id];
     return {
       id: position.id,

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import dayjs from 'dayjs';
 import {
   Box,
   Button,
@@ -22,6 +21,7 @@ import {
   toGregorian,
   toJalaali,
 } from '../util/jalaali';
+import { instantFromShiftedDate, tehranShiftedDate } from '../util/tehranTime';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -45,18 +45,23 @@ const normalizeDigits = (text) =>
     .join('')
     .replace(/\D/g, '');
 
+/*
+ * نمایش مقدار: تاریخ/ساعت همیشه «به وقت تهران» نمایش داده می‌شود؛ حتی اگر
+ * منطقه زمانی مرورگر کاربر چیز دیگری باشد. tehranShiftedDate تاریخی می‌سازد
+ * که فیلدهای محلی آن برابر ساعت دیواری تهران است.
+ */
 const valueToText = (value, withTime) => {
   if (!value) {
     return '';
   }
-  const d = dayjs(value);
-  if (!d.isValid()) {
+  const d = tehranShiftedDate(value);
+  if (Number.isNaN(d.getTime())) {
     return '';
   }
-  const j = toJalaali(d.toDate());
+  const j = toJalaali(d);
   let text = `${j.jy}/${pad(j.jm)}/${pad(j.jd)}`;
   if (withTime) {
-    text += ` ${pad(d.hour())}:${pad(d.minute())}`;
+    text += ` ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
   return text;
 };
@@ -101,6 +106,9 @@ const maskTimeDigits = (digits) => {
   return text;
 };
 
+/*
+ * تبدیل ارقام واردشده (تاریخ جلالی + ساعت دیواری تهران) به لحظه UTC.
+ */
 const digitsToDate = (digits, withTime, base) => {
   const jy = Number(digits.slice(0, 4));
   const jm = Number(digits.slice(4, 6));
@@ -116,12 +124,13 @@ const digitsToDate = (digits, withTime, base) => {
       hh = Math.min(Number(digits.slice(8, 10)), 23);
       mm = digits.length >= 12 ? Math.min(Number(digits.slice(10, 12)), 59) : 0;
     } else {
-      hh = base.hour();
-      mm = base.minute();
+      // ساعت واردشده‌ای وجود ندارد؛ ساعت فعلی «به وقت تهران» حفظ می‌شود.
+      hh = base.getHours();
+      mm = base.getMinutes();
     }
   }
-  const selected = dayjs(new Date(g.gy, g.gm - 1, g.gd, hh, mm, 0));
-  return selected.isValid() ? selected : null;
+  const selected = instantFromShiftedDate(new Date(g.gy, g.gm - 1, g.gd, hh, mm, 0));
+  return Number.isNaN(selected.getTime()) ? null : selected;
 };
 
 /*
@@ -130,13 +139,15 @@ const digitsToDate = (digits, withTime, base) => {
  * fixedTime (مثلاً 00:00 برای «از» و 23:59 برای «تا») قرار می‌گیرد.
  */
 const applyFixedTimeOfDay = (value, fixedTime) => {
-  if (!value || !value.isValid()) {
+  if (!value || Number.isNaN(value.getTime())) {
     return value;
   }
   const [hh, mm] = String(fixedTime)
     .split(':')
     .map((part) => Math.min(Number(part) || 0, 59));
-  return value.hour(Math.min(hh, 23)).minute(mm).second(0).millisecond(0);
+  const shifted = new Date(value.getTime());
+  shifted.setHours(Math.min(hh, 23), mm, 0, 0);
+  return instantFromShiftedDate(shifted);
 };
 
 const JalaliDateTimeField = ({
@@ -178,18 +189,8 @@ const JalaliDateTimeField = ({
     let digits = normalizeDigits(current);
     const previous = previousTextRef.current;
     previousTextRef.current = current;
-    /*
-     * حذف جداکننده (/ یا :) از انتهای متن قبلی باید یک رقم هم حذف کند تا
-     * پاک‌کردن طبیعی به نظر برسد؛ اما جای‌گذاری کامل تاریخ در یک رویداد
-     * (paste یا auto-fill) نباید رقم آخر را از دست بدهد. شرط prefix فقط
-     * حذفِ واقعیِ انتهای متن قبلی را تشخیص می‌دهد و جای‌گذاری کامل را
-     * از این قاعده مستثنا می‌کند.
-     */
-    if (
-      previous.startsWith(current) &&
-      current.length < previous.length &&
-      digits.length === normalizeDigits(previous).length
-    ) {
+    // when a separator character (/, :, space) is deleted, drop the last digit instead
+    if (current.length < previous.length && digits.length === normalizeDigits(previous).length) {
       digits = digits.slice(0, -1);
     }
     digits = digits.slice(0, withTimeUI ? 12 : 8);
@@ -200,7 +201,10 @@ const JalaliDateTimeField = ({
       return;
     }
     if (digits.length >= 8) {
-      const base = value && dayjs(value).isValid() ? dayjs(value) : dayjs();
+      const base =
+        value && !Number.isNaN(new Date(value).getTime())
+          ? tehranShiftedDate(value)
+          : tehranShiftedDate(new Date());
       const selected = digitsToDate(digits, withTimeUI, base);
       if (selected) {
         onChange(applyFixedTimeOfDay(selected, fixedTime).toISOString());
@@ -225,7 +229,10 @@ const JalaliDateTimeField = ({
   };
 
   const openPicker = (event) => {
-    const base = value && dayjs(value).isValid() ? dayjs(value).toDate() : new Date();
+    const base =
+      value && !Number.isNaN(new Date(value).getTime())
+        ? tehranShiftedDate(value)
+        : tehranShiftedDate(new Date());
     const j = toJalaali(base);
     setView({ jy: j.jy, jm: j.jm });
     setPickerTime(withTimeUI ? `${pad(base.getHours())}:${pad(base.getMinutes())}` : '');
@@ -240,9 +247,12 @@ const JalaliDateTimeField = ({
 
   const applyPickerTime = (jd) => {
     const g = toGregorian(view.jy, view.jm, jd);
-    const base = value && dayjs(value).isValid() ? dayjs(value) : dayjs();
-    let hh = base.hour();
-    let mm = base.minute();
+    const base =
+      value && !Number.isNaN(new Date(value).getTime())
+        ? tehranShiftedDate(value)
+        : tehranShiftedDate(new Date());
+    let hh = base.getHours();
+    let mm = base.getMinutes();
     if (withTime) {
       if (!withTimeUI) {
         // زمان ثابت بر اساس ویژگی fixedTime (requirement #4)
@@ -261,8 +271,8 @@ const JalaliDateTimeField = ({
         }
       }
     }
-    const selected = dayjs(new Date(g.gy, g.gm - 1, g.gd, hh, mm, 0));
-    return selected.isValid() ? selected : null;
+    const selected = instantFromShiftedDate(new Date(g.gy, g.gm - 1, g.gd, hh, mm, 0));
+    return Number.isNaN(selected.getTime()) ? null : selected;
   };
 
   /*
@@ -273,7 +283,7 @@ const JalaliDateTimeField = ({
    *    می‌کرد و کاربر متوجه نمی‌شد چرا زمان انتخاب‌شده تغییر کرد.
    */
   const withPickedTime = (date) => {
-    if (!date || !date.isValid()) {
+    if (!date || Number.isNaN(date.getTime())) {
       return date;
     }
     if (!withTimeUI) {
@@ -283,18 +293,21 @@ const JalaliDateTimeField = ({
     if (digits.length >= 4) {
       const hh = Math.min(Number(digits.slice(0, 2)), 23);
       const mm = Math.min(Number(digits.slice(2, 4)), 59);
-      return date.hour(hh).minute(mm).second(0).millisecond(0);
+      const shifted = new Date(date.getTime());
+      shifted.setHours(hh, mm, 0, 0);
+      return instantFromShiftedDate(shifted);
     }
     return date;
   };
 
   const commitValue = (selected) => {
-    if (!selected || !selected.isValid()) {
+    const asDate = selected instanceof Date ? selected : selected?.toDate?.();
+    if (!asDate || Number.isNaN(asDate.getTime())) {
       return;
     }
-    onChange(selected.toISOString());
-    setText(valueToText(selected.toISOString(), withTimeUI));
-    previousTextRef.current = valueToText(selected.toISOString(), withTimeUI);
+    onChange(asDate.toISOString());
+    setText(valueToText(asDate.toISOString(), withTimeUI));
+    previousTextRef.current = valueToText(asDate.toISOString(), withTimeUI);
     closePicker();
   };
 
@@ -303,18 +316,25 @@ const JalaliDateTimeField = ({
   };
 
   const selectToday = () => {
-    const now = dayjs();
-    const j = toJalaali(now.toDate());
+    const nowShifted = tehranShiftedDate(new Date());
+    const j = toJalaali(nowShifted);
     setView({ jy: j.jy, jm: j.jm });
     const g = toGregorian(j.jy, j.jm, j.jd);
     // «امروز» فقط تاریخ را عوض می‌کند و ساعتِ واردشده (یا fixedTime) حفظ می‌شود.
-    commitValue(withPickedTime(dayjs(new Date(g.gy, g.gm - 1, g.gd))));
+    commitValue(
+      withPickedTime(
+        instantFromShiftedDate(
+          new Date(g.gy, g.gm - 1, g.gd, nowShifted.getHours(), nowShifted.getMinutes()),
+        ),
+      ),
+    );
   };
 
   const selectNow = () => {
-    const now = dayjs();
+    const now = new Date();
     if (withTimeUI) {
-      setPickerTime(`${pad(now.hour())}:${pad(now.minute())}`);
+      const nowShifted = tehranShiftedDate(now);
+      setPickerTime(`${pad(nowShifted.getHours())}:${pad(nowShifted.getMinutes())}`);
     }
     // «اکنون» یعنی تاریخ و ساعت فعلی؛ fixedTime فقط برای فیلدهای بدون ساعت معنا دارد.
     commitValue(withTime ? now : applyFixedTimeOfDay(now, fixedTime));
@@ -348,8 +368,10 @@ const JalaliDateTimeField = ({
     }
 
     const currentJalaali =
-      value && dayjs(value).isValid() ? toJalaali(dayjs(value).toDate()) : null;
-    const todayJalaali = toJalaali(new Date());
+      value && !Number.isNaN(new Date(value).getTime())
+        ? toJalaali(tehranShiftedDate(value))
+        : null;
+    const todayJalaali = toJalaali(tehranShiftedDate(new Date()));
 
     return (
       <Box dir="rtl" sx={{ p: 1.5, width: 270 }}>

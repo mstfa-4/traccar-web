@@ -13,7 +13,6 @@ export const demoServer = (server) => {
   const user = {
     id: 1,
     name: 'Demo',
-    administrator: true,
     attributes: {},
   };
   server.middlewares.use((request, response, next) => {
@@ -21,11 +20,6 @@ export const demoServer = (server) => {
     if (!url.pathname.startsWith('/api/')) return next();
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    if (request.method === 'POST' && url.pathname === '/api/session') {
-      response.setHeader('Content-Type', 'application/json');
-      response.end(JSON.stringify(user));
-      return;
-    }
     if (request.method !== 'GET') {
       response.writeHead(403).end('This demo is read-only.');
       return;
@@ -66,28 +60,6 @@ export const demoServer = (server) => {
       case '/api/calendars':
         data = [];
         break;
-      case '/api/alerts': {
-        const read = url.searchParams.get('read');
-        const items = [];
-        for (let i = 1; i <= 26; i += 1) {
-          const isRead = i <= 23;
-          if (read !== null && String(isRead) !== read) {
-            continue;
-          }
-          items.push({
-            id: i,
-            deviceId: (i % 5) + 1,
-            deviceName: `دستگاه آزمایشی ${i}`,
-            deviceUniqueId: `demo-${(i % 5) + 1}`,
-            deviceLastUpdate: new Date(Date.now() - i * 3600000).toISOString(),
-            creationTime: new Date(Date.now() - i * 3600000 - 7200000).toISOString(),
-            readTime: isRead ? new Date(Date.now() - i * 1800000).toISOString() : null,
-            read: isRead,
-          });
-        }
-        data = items;
-        break;
-      }
       default:
         if (/^\/api\/events\/\d+$/.test(url.pathname)) {
           const id = Number(url.pathname.split('/').at(-1));

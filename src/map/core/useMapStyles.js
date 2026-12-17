@@ -7,8 +7,10 @@ import defaultOfflineStyle from './defaultOfflineStyle.json';
 
 /*
  * مسیر گلیف‌های سبک‌های برداری موجود در اپ در همین دامنه نگه داشته می‌شود.
- * سبک پیش‌فرض نقشه آفلاین Protomaps عمداً لایه متنی ندارد تا برای نمایش
- * نقشه به سرویس فونت یا منبع بیرونی نیاز نداشته باشد.
+ * سبک پیش‌فرض نقشه آفلاین Protomaps نیز از همین گلیف‌های محلی استفاده
+ * می‌کند تا برچسب‌ها و نوشته‌های روی نقشه (نام شهرها، جاده‌ها، رودها و
+ * مکان‌ها) کاملاً آفلاین و بدون وابستگی به سرویس فونت بیرونی نمایش داده
+ * شوند (requirement #8 — نوشته‌های روی نقشه آفلاین).
  */
 /*
  * ساخت URL با الحاق رشته انجام می‌شود چون سازندهٔ URL مرورگر، آکولادهای
@@ -16,7 +18,6 @@ import defaultOfflineStyle from './defaultOfflineStyle.json';
  * دیگر پیدا نمی‌کند.
  */
 const localGlyphs = new URL('fonts/', document.baseURI).href + '{fontstack}/{range}.pbf';
-const localSprite = new URL('sprites/ofm', document.baseURI).href;
 
 /*
  * سبک «آزادی» (liberty) به‌صورت باندل‌شده در خود اپ قرار گرفته است؛ فونت‌ها
@@ -26,6 +27,19 @@ const localSprite = new URL('sprites/ofm', document.baseURI).href;
  */
 const libertyStyleLocal = {
   ...libertyStyle,
+  glyphs: localGlyphs,
+  sprite: new URL('sprites/ofm', document.baseURI).href,
+};
+
+/*
+ * سبک پیش‌فرض نقشه آفلاین (requirement #8): گلیف‌ها و sprite آن به منابع
+ * محلی همین اپ اشاره می‌کنند (فونت Noto Sans در مسیر fonts/ و آیکن‌های POI
+ * در sprites/ofm) تا برچسب‌های نقشه حتی در حالت کاملاً بدون اینترنت رندر
+ * شوند. برای سبک‌های JSON بارگذاری‌شده (sidecar) مقدار خودِ فایل حفظ
+ * می‌شود.
+ */
+const defaultOfflineStyleLocal = {
+  ...defaultOfflineStyle,
   glyphs: localGlyphs,
   sprite: new URL('sprites/ofm', document.baseURI).href,
 };
@@ -83,7 +97,7 @@ export default () => {
         const styles = await Promise.all(
           (Array.isArray(maps) ? maps : []).map(async (offlineMap) => {
             try {
-              let style = defaultOfflineStyle;
+              let style = defaultOfflineStyleLocal;
               if (offlineMap.styleAvailable) {
                 const styleResponse = await fetch(
                   `api/offline-maps/${encodeURIComponent(offlineMap.id)}/style`,
@@ -95,7 +109,7 @@ export default () => {
                   } catch {
                     // Fall back to the built-in Protomaps V4 style if the sidecar
                     // was uploaded incompletely or is not valid JSON.
-                    style = defaultOfflineStyle;
+                    style = defaultOfflineStyleLocal;
                   }
                 }
               }
@@ -112,52 +126,14 @@ export default () => {
               };
               const localStyle = replaceTokens(style);
               /*
-               * فونت‌های لوکال (که شامل شکل‌های اتصالی حروف فارسی/عربی هستند)
-               * همیشه برای نقشه آفلاین استفاده می‌شوند تا برچسب‌های فارسی
-               * به‌درستی و کاملاً آفلاین رندر شوند. نام پشته‌های فونتی که به
-               * صورت لوکال موجود نیستند به نزدیک‌ترین پشتهٔ لوکال نگاشت
-               * می‌شوند تا سبک‌های جانبی نیز همیشه قابل نمایش بمانند. فونت و
-               * اسپرایت نیز همیشه به آدرس مطلق منابع لوکال همین اپ اشاره
-               * می‌کنند (نسخهٔ ۶ maplibre آدرس نسبی را نمی‌پذیرد) و آیکن‌ها هم
-               * لوکال می‌مانند.
+               * اگر سبک sidecar آدرس گلیف/sprite نداشته باشد، منابع محلی اپ
+               * جایگزین می‌شود تا برچسب‌های متنی آن سبک هم رندر شوند.
                */
-              localStyle.glyphs = localGlyphs;
-              localStyle.sprite = localSprite;
-              if (Array.isArray(localStyle.layers)) {
-                const normalizeFont = (font) => {
-                  if (typeof font !== 'string') {
-                    return 'Noto Sans Regular';
-                  }
-                  if (
-                    [
-                      'Noto Sans Regular',
-                      'Noto Sans Bold',
-                      'Noto Sans Italic',
-                      'Open Sans Regular,Arial Unicode MS Regular',
-                    ].includes(font)
-                  ) {
-                    return font;
-                  }
-                  if (/italic/i.test(font)) {
-                    return 'Noto Sans Italic';
-                  }
-                  if (/bold|medium|semibold|black/i.test(font)) {
-                    return 'Noto Sans Bold';
-                  }
-                  return 'Noto Sans Regular';
-                };
-                localStyle.layers = localStyle.layers.map((layer) => {
-                  if (layer?.type === 'symbol' && Array.isArray(layer.layout?.['text-font'])) {
-                    return {
-                      ...layer,
-                      layout: {
-                        ...layer.layout,
-                        'text-font': layer.layout['text-font'].map(normalizeFont),
-                      },
-                    };
-                  }
-                  return layer;
-                });
+              if (!style.glyphs) {
+                localStyle.glyphs = localGlyphs;
+              }
+              if (!style.sprite) {
+                localStyle.sprite = new URL('sprites/ofm', document.baseURI).href;
               }
               return {
                 id: `offline:${offlineMap.id}`,

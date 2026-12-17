@@ -59,23 +59,24 @@ export default defineConfig(() => ({
       includeAssets: [
         'favicon.ico',
         'apple-touch-icon-180x180.png',
-        '**/*.{png,gif,jpg,jpeg,webp,svg}',
       ],
       workbox: {
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/\/api(\/|$)/],
-        // Every shipped asset, including all raster images and animations, is
-        // precached at install time so repeat visits never re-download them
-        // (requirement #4).
+        /*
+         * فقط دارایی‌های سبکِ کد (JS/CSS/HTML/فونت) در زمان نصب سرویس‌ورکر
+         * پیش‌کش می‌شوند؛ تصاویر و انیمیشن‌های سنگین از مسیر نصب حذف شدند
+         * تا «نخستین بارگذاری» بعد از هر انتشار سریع باشد (پیش‌کشِ همه‌ی
+         * فایل‌ها یعنی دانلود اجباری همه‌ی آنها در اولین بازدید — علت کندی
+         * نسبت به نسخه‌ی پایه). قابلیت آفلاین حفظ می‌شود: تصاویر پس از
+         * نخستین نمایش با سیاست CacheFirst در کش سرویس‌ورکر می‌مانند
+         * (بخش runtimeCaching پایین).
+         */
         globPatterns: [
           '**/*.{js,css,html,woff,woff2,mp3}',
-          '**/*.{png,gif,jpg,jpeg,webp,svg,ico}',
         ],
-        // Large images (GIF animations, backgrounds) are excluded from the
-        // precache manifest size guard and served Cache-First from the
-        // service worker cache afterwards.
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {
             // فایل‌های گلیف فونت نقشه (pbf لوکال) بعد از اولین دریافت، همیشه
@@ -155,7 +156,13 @@ export default defineConfig(() => ({
       },
     }),
     viteStaticCopy({
-      targets: [],
+      targets: [
+        {
+          src: 'node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js',
+          dest: '',
+          rename: { stripBase: true },
+        },
+      ],
     }),
   ],
 }));

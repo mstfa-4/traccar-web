@@ -15,7 +15,12 @@ const useStyles = makeStyles()(() => ({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0b1220',
+    /*
+     * پس‌زمینه اسپلش از متغیر تم برنامه خوانده می‌شود تا با تم انتخابی
+     * (روشن/تیره) هماهنگ باشد؛ مقدار پیش‌فرض فقط برای لحظه‌ی پیش از
+     * بارگذاری تم است.
+     */
+    backgroundColor: 'var(--app-bg-color, #0b1220)',
     overflow: 'hidden',
   },
   /*
