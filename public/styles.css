@@ -26,14 +26,32 @@
   font-weight: 700;
   font-style: normal;
   font-display: swap;
-}
 
 html, body {
-  margin: 0;
-  padding: 0;
+  height: 100%;
   font-family: Vazirmatn, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
 }
 
-* {
-  -webkit-tap-highlight-color: transparent;
+body {
+  margin: 0;
+  padding: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: black;
+  }
+}
+
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+@media print {
+  * {
+    height: auto !important;
+    overflow: visible !important;
+  }
 }
