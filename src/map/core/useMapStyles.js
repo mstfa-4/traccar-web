@@ -171,21 +171,26 @@ export default () => {
               // برای labelهای فارسی/عربی صفر می‌شود تا اتصال حروف حفظ شود.
               const localStyle = normalizeRtlLetterSpacing(replaceTokens(style));
               /*
-               * نشانی‌های نسبی glyphs/sprite در سبک‌های بارگذاری‌شده (sidecar)
-               * برای maplibre نامعتبرند (خطای «must be absolute») و کل سبک را از
-               * کار می‌اندازند؛ بنابراین همیشه به نشانی مطلقِ همین اپ نرمال
-               * می‌شوند — چه غایب باشند چه نسبی.
+               * سبک JSON خروجی Protomaps معمولاً glyphs را به یک URL مطلق
+               * روی protomaps.github.io متصل می‌کند. نگه‌داشتن آن URL باعث
+               * می‌شود glyphهای محلی Vazirmatn که برای شکل‌دهی فارسی ساخته
+               * شده‌اند دور زده شوند. برای تمام نقشه‌های آفلاین، glyphs را
+               * بدون استثنا به فونت‌استک محلی همین برنامه متصل می‌کنیم.
+               * نام فونت‌استک‌های Noto Sans موجود در سبک Protomaps در پوشه
+               * public/fonts قرار دارند.
                */
+              localStyle.glyphs = localGlyphs;
+
+              /* Sprite می‌تواند برای سبک‌های سفارشی URL مطلق معتبر داشته باشد. */
               const absolute = (value, fallback) => {
                 if (!value || !/^https?:|^[a-z]+:\/\//i.test(value)) {
                   return fallback;
                 }
                 return value;
               };
-              localStyle.glyphs = absolute(style.glyphs, localGlyphs);
               localStyle.sprite = absolute(
                 style.sprite,
-                new URL('sprites/ofm', document.baseURI).href,
+                new URL('sprites/pmtiles', document.baseURI).href,
               );
               return {
                 id: `offline:${offlineMap.id}`,
