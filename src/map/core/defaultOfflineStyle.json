@@ -48,12 +48,6 @@
           "#e7f0f3",
           "sand",
           "#f0e9d7",
-          "barren",
-          "#eee8d9",
-          "urban_area",
-          "#eae7e1",
-          "scrub",
-          "#e0ead6",
           "#e8e7d9"
         ]
       }
@@ -87,33 +81,9 @@
           "#cfe3ed",
           "residential",
           "#eeeae4",
-          "pedestrian",
-          "#eae6df",
-          "dam",
-          "#dee3e3",
           "#e8e5dc"
         ],
         "fill-opacity": 0.8
-      }
-    },
-    {
-      "id": "landuse_runway",
-      "type": "fill",
-      "source": "protomaps",
-      "source-layer": "landuse",
-      "filter": ["in", ["get", "kind"], ["literal", ["runway", "taxiway"]]],
-      "paint": {
-        "fill-color": "#dcd6cb"
-      }
-    },
-    {
-      "id": "landuse_pier",
-      "type": "fill",
-      "source": "protomaps",
-      "source-layer": "landuse",
-      "filter": ["==", ["get", "kind"], "pier"],
-      "paint": {
-        "fill-color": "#ddd7cc"
       }
     },
     {
@@ -121,43 +91,8 @@
       "type": "fill",
       "source": "protomaps",
       "source-layer": "water",
-      "filter": ["==", ["geometry-type"], "Polygon"],
       "paint": {
         "fill-color": "#b8d9e8"
-      }
-    },
-    {
-      "id": "water_river",
-      "type": "line",
-      "source": "protomaps",
-      "source-layer": "water",
-      "minzoom": 9,
-      "filter": ["==", ["get", "kind"], "river"],
-      "paint": {
-        "line-color": "#a8cfdf",
-        "line-width": [
-          "interpolate",
-          ["exponential", 1.6],
-          ["zoom"],
-          9,
-          0,
-          9.5,
-          1,
-          18,
-          12
-        ]
-      }
-    },
-    {
-      "id": "water_stream",
-      "type": "line",
-      "source": "protomaps",
-      "source-layer": "water",
-      "minzoom": 14,
-      "filter": ["==", ["get", "kind"], "stream"],
-      "paint": {
-        "line-color": "#aecfe0",
-        "line-width": 0.5
       }
     },
     {
@@ -166,7 +101,6 @@
       "source": "protomaps",
       "source-layer": "buildings",
       "minzoom": 13,
-      "filter": ["in", ["get", "kind"], ["literal", ["building", "building_part"]]],
       "paint": {
         "fill-color": "#e2ddd5",
         "fill-outline-color": "#d2ccc3"
@@ -193,17 +127,6 @@
         "line-color": "#b3a8a2",
         "line-width": 0.8,
         "line-dasharray": [3, 2]
-      }
-    },
-    {
-      "id": "roads_pier",
-      "type": "line",
-      "source": "protomaps",
-      "source-layer": "roads",
-      "filter": ["==", ["get", "kind_detail"], "pier"],
-      "paint": {
-        "line-color": "#d6cfc2",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.5, 20, 14]
       }
     },
     {
@@ -296,20 +219,6 @@
       }
     },
     {
-      "id": "roads_oneway",
-      "type": "symbol",
-      "source": "protomaps",
-      "source-layer": "roads",
-      "minzoom": 16,
-      "filter": ["==", ["get", "oneway"], "yes"],
-      "layout": {
-        "symbol-placement": "line",
-        "icon-image": "arrow",
-        "icon-rotate": 90,
-        "symbol-spacing": 100
-      }
-    },
-    {
       "id": "water_ocean_label",
       "type": "symbol",
       "source": "protomaps",
@@ -319,10 +228,7 @@
         "symbol-placement": "point",
         "text-font": ["Noto Sans Italic"],
         "text-field": ["coalesce", ["get", "name:fa"], ["get", "name"], ["get", "name:latin"], ["get", "pgf:name"]],
-        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 10, 15],
-        "text-transform": "uppercase",
-        "text-letter-spacing": 0.1,
-        "text-max-width": 9
+        "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 10, 15]
       },
       "paint": {
         "text-color": "#5a86c9",
@@ -364,26 +270,6 @@
       "paint": {
         "text-color": "#728dd4",
         "text-halo-color": "#e6f2f8",
-        "text-halo-width": 1.2
-      }
-    },
-    {
-      "id": "earth_label_islands",
-      "type": "symbol",
-      "source": "protomaps",
-      "source-layer": "earth",
-      "filter": ["==", ["get", "kind"], "island"],
-      "layout": {
-        "symbol-placement": "point",
-        "text-font": ["Noto Sans Italic"],
-        "text-field": ["coalesce", ["get", "name:fa"], ["get", "name"], ["get", "name:latin"], ["get", "pgf:name"]],
-        "text-size": 10,
-        "text-letter-spacing": 0.1,
-        "text-max-width": 8
-      },
-      "paint": {
-        "text-color": "#8f8f8f",
-        "text-halo-color": "#f4f3ef",
         "text-halo-width": 1.2
       }
     },
@@ -474,7 +360,6 @@
       "minzoom": 10,
       "filter": ["in", ["get", "kind"], ["literal", ["neighbourhood", "suburb", "quarter"]]],
       "layout": {
-        "symbol-sort-key": ["coalesce", ["get", "sort_key"], ["get", "min_zoom"]],
         "text-font": ["Noto Sans Regular"],
         "text-field": ["coalesce", ["get", "name:fa"], ["get", "name"], ["get", "name:latin"], ["get", "pgf:name"]],
         "text-size": ["interpolate", ["linear"], ["zoom"], 10, 10, 14, 14]
@@ -492,12 +377,11 @@
       "source-layer": "places",
       "filter": ["in", ["get", "kind"], ["literal", ["locality", "city", "town", "village", "hamlet"]]],
       "layout": {
-        "symbol-sort-key": ["coalesce", ["get", "sort_key"], ["get", "min_zoom"]],
         "text-font": ["case", ["<=", ["get", "population_rank"], 9], ["literal", ["Noto Sans Bold"]], ["literal", ["Noto Sans Regular"]]],
         "text-field": ["coalesce", ["get", "name:fa"], ["get", "name"], ["get", "name:latin"], ["get", "pgf:name"]],
         "text-size": [
           "interpolate",
-          "linear",
+          ["linear"],
           ["zoom"],
           4,
           ["case", ["<", ["get", "population_rank"], 11], 11, 14],
@@ -555,9 +439,9 @@
       "type": "symbol",
       "source": "protomaps",
       "source-layer": "pois",
-      "filter": ["all", ["has", "name"], [">=", ["zoom"], ["+", ["coalesce", ["get", "min_zoom"], 13], 0]]],
+      "minzoom": 13,
+      "filter": ["has", "name"],
       "layout": {
-        "symbol-sort-key": ["get", "min_zoom"],
         "icon-image": [
           "match",
           ["get", "kind"],
@@ -565,18 +449,14 @@
           "garden", "garden",
           "forest", "park",
           "nature_reserve", "park",
-          "wetland", "wetland",
           "beach", "swimming",
           "peak", "mountain",
           "volcano", "volcano",
           "aerodrome", "airport",
-          "airfield", "airfield",
           "heliport", "heliport",
           "station", "railway",
           "halt", "railway",
-          "railway", "railway",
           "subway", "railway_metro",
-          "tram_stop", "railway_metro",
           "bus_stop", "bus",
           "bus_station", "bus",
           "ferry_terminal", "ferry",
@@ -588,10 +468,9 @@
           "clinic", "doctors",
           "doctors", "doctors",
           "dentist", "dentist",
-          "veterinary", "doctors",
+          "veterinary", "veterinary",
           "pharmacy", "pharmacy",
           "police", "police",
-          "prison", "prison",
           "fire_station", "fire_station",
           "post", "post",
           "post_box", "post",
@@ -611,7 +490,6 @@
           "theatre", "theatre",
           "cinema", "cinema",
           "nightclub", "music",
-          "music", "music",
           "art_gallery", "art_gallery",
           "artwork", "art_gallery",
           "attraction", "attraction",
@@ -629,10 +507,10 @@
           "zoo", "zoo",
           "aquarium", "aquarium",
           "stadium", "stadium",
-          "sports_centre", "stadium",
-          "fitness_centre", "pitch",
+          "sports_centre", "soccer",
+          "fitness_centre", "soccer",
           "golf_course", "golf",
-          "pitch", "pitch",
+          "pitch", "soccer",
           "soccer", "soccer",
           "tennis", "tennis",
           "basketball", "basketball",
@@ -651,13 +529,12 @@
           "nightclub_bar", "beer",
           "ice_cream", "ice_cream",
           "bakery", "bakery",
-          "sushi", "sushi",
-          "seafood", "sushi",
           "supermarket", "grocery",
           "convenience", "grocery",
           "grocery", "grocery",
           "marketplace", "grocery",
           "butcher", "butcher",
+          "seafood", "butcher",
           "alcohol_shop", "alcohol_shop",
           "wine_shop", "alcohol_shop",
           "hotel", "lodging",
@@ -694,11 +571,6 @@
           "electronics", "shop",
           "hardware", "shop",
           "books", "library",
-          "embassy", "embassy",
-          "commercial", "commercial",
-          "industry", "industry",
-          "ski", "skiing",
-          "aerialway", "aerialway",
           "wheelchair", "wheelchair",
           "danger", "danger",
           "entrance", "entrance",
@@ -712,8 +584,7 @@
         "text-field": ["coalesce", ["get", "name:fa"], ["get", "name"], ["get", "name:latin"], ["get", "pgf:name"]],
         "text-size": ["interpolate", ["linear"], ["zoom"], 13, 9.5, 15, 10.5, 18, 13],
         "text-anchor": "top",
-        "text-offset": [0, 0.7],
-        "text-max-width": 8
+        "text-offset": [0, 0.7]
       },
       "paint": {
         "text-color": "#3f3f3f",

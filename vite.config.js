@@ -155,10 +155,8 @@ export default defineConfig(() => ({
       },
     }),
     /*
-     * افزونه‌ی RTL در پوشه‌ی public نگهداری نمی‌شود: فایل
-     * src/map/vendor/mapbox-gl-rtl-text.js مستقیماً داخل worker سفارشی
-     * (src/map/core/maplibreWorker.js) وارد و در باندل آن قرار می‌گیرد؛
-     * این روش در worker ماژولی (ESM) کار می‌کند و کاملاً آفلاین است.
+     * کپی فایل افزونه RTL حذف شد: maplibre 6.18 شکل‌دهی فارسی/عربی را
+     * به‌صورت داخلی انجام می‌دهد و setRTLTextPlugin دیگر فراخوانی نمی‌شود.
      */
   ],
 }));

@@ -86,22 +86,10 @@ export const tehranTimeToInstant = (year, month, day, hour = 0, minute = 0, seco
 /*
  * شیء Dateای که فیلدهای «محلی» آن برابر ساعت دیواری تهران است؛ مناسب برای
  * توابعی مثل toJalaali که از getFullYear/getMonth/getDate می‌خوانند.
- *
- * نکته صحت: آفستِ مرورگر باید در فرمول لحاظ شود. «لحظه + آفست تهران» فقط
- * در مرورگرهایی که UTC هستند فیلدهای محلی درستی می‌دهد؛ در مرورگری که خودش
- * در تهران است نتیجه ۳:۳۰ ساعت جلوتر از ساعت دیواری تهران می‌افتد و برای
- * مقادیر پایان روز (۲۳:۵۹) تاریخ به روز بعد می‌لغزد — علتِ خطای فیلد «تا»
- * در صفحه بازپخش که یک روز جلوتر نمایش داده می‌شد.
- *
- * فرمول صحیح: شیفت = لحظه + (آفست تهران + getTimezoneOffset مرورگر).
- * getTimezoneOffset دقیقه‌های غرب UTC را برمی‌گرداند (در تهران ۲۱۰+ و در
- * UTC صفر)؛ با این جمع، فیلدهای محلی نتیجه در «هر» منطقه‌ی زمانی مرورگر
- * دقیقاً برابر ساعت دیواری تهران می‌شود.
  */
 export const tehranShiftedDate = (value) => {
   const instant = value instanceof Date ? value.getTime() : new Date(value).getTime();
-  const browserOffsetMinutes = new Date(instant).getTimezoneOffset();
-  return new Date(instant + (tehranOffsetMinutes(instant) + browserOffsetMinutes) * 60000);
+  return new Date(instant + tehranOffsetMinutes(instant) * 60000);
 };
 
 /*
