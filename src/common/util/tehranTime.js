@@ -86,10 +86,19 @@ export const tehranTimeToInstant = (year, month, day, hour = 0, minute = 0, seco
 /*
  * شیء Dateای که فیلدهای «محلی» آن برابر ساعت دیواری تهران است؛ مناسب برای
  * توابعی مثل toJalaali که از getFullYear/getMonth/getDate می‌خوانند.
+ *
+ * نکته صحت (رفع باگ «فیلد تا یک روز جلوتر»): شیء باید مستقیماً از اجزای
+ * ساعت دیواری تهران ساخته شود؛ اگر به‌جای آن با افزودن آفست روی epoch
+ * ساخته می‌شد، فیلدهای محلی آن فقط در مرورگرِ UTC برابر ساعت تهران می‌ماند.
+ * در مرورگر کاربر ایرانی (Asia/Tehran, +03:30) هر مقدار ۲۳:۵۹ («تا») پس از
+ * همین تبدیل به ۰۳:۲۹ روز بعد می‌افتاد و فیلد یک روز جلوتر را نشان می‌داد
+ * (مثلاً انتخاب 1405/09/26 → نمایش 1405/09/27). ساخت از اجزای دیواری، این
+ * تابع را در هر منطقه زمانی دقیقاً وارونِ instantFromShiftedDate می‌کند.
  */
 export const tehranShiftedDate = (value) => {
   const instant = value instanceof Date ? value.getTime() : new Date(value).getTime();
-  return new Date(instant + tehranOffsetMinutes(instant) * 60000);
+  const wall = tehranWallTime(Number.isFinite(instant) ? instant : Date.now());
+  return new Date(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second);
 };
 
 /*

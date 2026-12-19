@@ -1,6 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import * as maplibregl from 'maplibre-gl';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+// worker سفارشی: worker رسمی maplibre + افزونه شکل‌دهی متن راست‌به‌چپ (فارسی/عربی)
+import maplibreWorkerUrl from './maplibreWorker.js?worker&url';
 import { googleProtocol } from 'maplibre-google-maps';
 import { Protocol } from 'pmtiles';
 import { useRef, useLayoutEffect, useEffect, useState, useMemo } from 'react';
@@ -36,11 +37,16 @@ let ready = false;
 const readyListeners = new Set();
 
 /*
- * توجه: شکل‌دهی و ترتیب راست‌به‌چپ متن‌های فارسی/عربی در نسخه maplibre 6.18
- * «داخلی» پیاده‌سازی شده است (applyArabicShaping و bidi داخلی worker) و بدون
- * هیچ افزونه‌ای کار می‌کند. افزونهٔ «mapbox-gl-rtl-text» علاوه بر اضافه بودن،
- * متدهایش را به‌صورت Promise ثبت می‌کند که maplibre نادیده می‌گیرد؛ بنابراین
- * فراخوانی setRTLTextPlugin حذف شد تا فایل ۱۳۳ کیلوبایتی آن بارگذاری نشود.
+ * توجه: شکل‌دهی و ترتیب راست‌به‌چپ متن‌های فارسی/عربی در maplibre 6.18
+ * «داخلی» نیست؛ worker رسمی maplibre همچنان افزونهٔ «RTL text plugin» را
+ * می‌خواهد (registerRTLTextPlugin/applyArabicShaping در خود فایل worker
+ * موجود است اما پیاده‌سازی آن خالی از افزونه است). بدون افزونه، حروف فارسی
+ * به شکل «جدا و شکسته» رسم می‌شوند (همان باگ گزارش‌شده روی نقشه آفلاین).
+ * راه‌حل: worker سفارشی src/map/core/maplibreWorker.js که worker رسمی و سپس
+ * افزونهٔ باندل‌شدهٔ src/map/vendor/mapbox-gl-rtl-text.js (نسخهٔ همگام asm.js)
+ * را داخل همان worker اجرا می‌کند؛ بنابراین شکل‌دهی فارسی کاملاً آفلاین و
+ * بدون وابستگی به CDN بیرونی است و setRTLTextPlugin (که importScripts در
+ * worker ماژولی ندارد) نیازی نیست.
  */
 
 const addReadyListener = (listener) => {

@@ -33,15 +33,17 @@ const libertyStyleLocal = {
 
 /*
  * سبک پیش‌فرض نقشه آفلاین (requirement #8): گلیف‌ها و sprite آن به منابع
- * محلی همین اپ اشاره می‌کنند (فونت Noto Sans در مسیر fonts/ و آیکن‌های POI
- * در sprites/ofm) تا برچسب‌های نقشه حتی در حالت کاملاً بدون اینترنت رندر
- * شوند. برای سبک‌های JSON بارگذاری‌شده (sidecar) مقدار خودِ فایل حفظ
- * می‌شود.
+ * محلی همین اپ اشاره می‌کنند تا برچسب‌ها و آیکن‌های نقشه حتی در حالت کاملاً
+ * بدون اینترنت رندر شوند. اسپرایت «sprites/pmtiles» همان اسپرایت رسمی
+ * Protomaps v4 است که همهٔ آیکن‌های ارجاع‌شده در سبک کامل آفلاین
+ * (POIها، شیلدهای جاده‌ها و…) را دارد. برای سبک‌های JSON بارگذاری‌شده
+ * (sidecar) مقدار خودِ فایل حفظ می‌شود و در نبود آن اسپرایت عمومی «sprites/ofm»
+ * استفاده می‌شود.
  */
 const defaultOfflineStyleLocal = {
   ...defaultOfflineStyle,
   glyphs: localGlyphs,
-  sprite: new URL('sprites/ofm', document.baseURI).href,
+  sprite: new URL('sprites/pmtiles', document.baseURI).href,
 };
 
 const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme }) => {

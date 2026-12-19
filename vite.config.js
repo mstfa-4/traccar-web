@@ -155,8 +155,8 @@ export default defineConfig(() => ({
       },
     }),
     /*
-     * کپی فایل افزونه RTL حذف شد: maplibre 6.18 شکل‌دهی فارسی/عربی را
-     * به‌صورت داخلی انجام می‌دهد و setRTLTextPlugin دیگر فراخوانی نمی‌شود.
+     * افزونه RTL از داخل worker سفارشی نقشه (src/map/core/maplibreWorker.js)
+     * به‌صورت ماژول باندل می‌شود؛ نیازی به کپی فایل جداگانه در public نیست.
      */
   ],
 }));

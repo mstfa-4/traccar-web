@@ -213,16 +213,20 @@ def generate_stack(renderer, stack_name, out_dir):
 
 
 def main():
-    out_dir = sys.argv[1] if len(sys.argv) > 1 else "/home/z/my-project/work/gps-web/public/fonts"
+    # مسیر ریشهٔ اپ: کنارِ همین اسکریپت (scripts/ داخل ریشهٔ اپ وب)
+    web_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(web_root, "public", "fonts")
 
     dejavu = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     dejavu_bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    vazir = "/home/z/my-project/gps-web/node_modules/vazirmatn/fonts/ttf/Vazirmatn-Regular.ttf"
-    vazir_bold = "/home/z/my-project/gps-web/node_modules/vazirmatn/fonts/ttf/Vazirmatn-Bold.ttf"
+    vazir = os.path.join(web_root, "node_modules", "vazirmatn", "fonts", "ttf", "Vazirmatn-Regular.ttf")
+    vazir_bold = os.path.join(web_root, "node_modules", "vazirmatn", "fonts", "ttf", "Vazirmatn-Bold.ttf")
+    vazir_medium = os.path.join(web_root, "node_modules", "vazirmatn", "fonts", "ttf", "Vazirmatn-Medium.ttf")
     for path in (vazir, vazir_bold):
         if not os.path.isfile(path):
             print(f"WARNING: Vazirmatn not found at {path}; falling back to DejaVu only")
             vazir, vazir_bold = dejavu, dejavu_bold
+    vazir_medium = vazir_medium if os.path.isfile(vazir_medium) else vazir_bold
 
     # fontstack name -> فایل فونت اصلی رندر گلیف‌ها
     # فونت اصلی Vazirmatn است: طراحي اخص فارسی با اتصالات و فرم‌های درست حروف
@@ -234,6 +238,7 @@ def main():
     stacks = {
         "Open Sans Regular,Arial Unicode MS Regular": (vazir, dejavu),
         "Noto Sans Regular": (vazir, dejavu),
+        "Noto Sans Medium": (vazir_medium, dejavu_bold),
         "Noto Sans Bold": (vazir_bold, dejavu_bold),
         "Noto Sans Italic": (vazir, dejavu),
     }

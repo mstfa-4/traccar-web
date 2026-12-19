@@ -12,7 +12,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const WEB = '/home/z/my-project/gps-web';
+// مسیر ریشهٔ اپ از جای اسکریپت استخراج می‌شود تا اسکریپت مستقل از محل کلون کار کند
+const WEB = path.join(__dirname, '..');
 const SPRITE_DIR = path.join(WEB, 'public', 'sprites');
 const SYMBOLS = path.join(WEB, 'node_modules', '@material-symbols', 'svg-600', 'outlined');
 

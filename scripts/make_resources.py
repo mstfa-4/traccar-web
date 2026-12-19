@@ -39,6 +39,8 @@ with open(os.path.join(IMG, 'engine.svg'), 'w') as fh:
     fh.write(engine)
 
 # ------------------------------------------------ logo.png
+SVG_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">\n  <defs>\n    <clipPath id="frame">\n      <rect x="15" y="15" width="226" height="226" rx="56"/>\n    </clipPath>\n  </defs>\n  <g clip-path="url(#frame)">\n    <rect x="15" y="15" width="226" height="226" fill="#0d9488"/>\n    <rect x="15" y="15" width="226" height="103" fill="#0ea5e9"/>\n  </g>\n  <circle cx="128" cy="107.5" r="41" fill="#ffffff"/>\n  <circle cx="128" cy="107.5" r="18.5" fill="#0d9488"/>\n  <path d="M106.5 126.4 L149.5 126.4 L128 165.5 Z" fill="#ffffff"/>\n</svg>\n'
+
 from PIL import Image, ImageDraw
 
 def make_logo(size):
@@ -59,6 +61,9 @@ def make_logo(size):
     return img
 
 make_logo(256).save(os.path.join(RES, 'images', 'logo.png'))
+# logo.svg (همان طرح برای src/login/LogoImage.jsx)
+with open(os.path.join(RES, 'images', 'logo.svg'), 'w') as fh:
+    fh.write(SVG_LOGO)
 print('wrote logo.png, svgs')
 
 # ------------------------------------------------ alarm.mp3 (two-tone beep)
