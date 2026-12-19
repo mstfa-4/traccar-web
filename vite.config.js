@@ -155,8 +155,9 @@ export default defineConfig(() => ({
       },
     }),
     /*
-     * افزونه RTL از داخل worker سفارشی نقشه (src/map/core/maplibreWorker.js)
-     * به‌صورت ماژول باندل می‌شود؛ نیازی به کپی فایل جداگانه در public نیست.
+     * شکل‌دهی فارسی/عربی در maplibre 6.18 داخلی است؛ افزونه RTL و worker
+     * سفارشی حذف شدند (worker سفارشی در build تولیدی با advancedChunks
+     * سازگار نبود و باعث خطای «Worker failed to load» می‌شد).
      */
   ],
 }));

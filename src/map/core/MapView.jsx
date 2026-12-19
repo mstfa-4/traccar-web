@@ -1,7 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import * as maplibregl from 'maplibre-gl';
-// worker سفارشی: worker رسمی maplibre + افزونه شکل‌دهی متن راست‌به‌چپ (فارسی/عربی)
-import maplibreWorkerUrl from './maplibreWorker.js?worker&url';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { googleProtocol } from 'maplibre-google-maps';
 import { Protocol } from 'pmtiles';
 import { useRef, useLayoutEffect, useEffect, useState, useMemo } from 'react';
@@ -37,16 +36,18 @@ let ready = false;
 const readyListeners = new Set();
 
 /*
- * توجه: شکل‌دهی و ترتیب راست‌به‌چپ متن‌های فارسی/عربی در maplibre 6.18
- * «داخلی» نیست؛ worker رسمی maplibre همچنان افزونهٔ «RTL text plugin» را
- * می‌خواهد (registerRTLTextPlugin/applyArabicShaping در خود فایل worker
- * موجود است اما پیاده‌سازی آن خالی از افزونه است). بدون افزونه، حروف فارسی
- * به شکل «جدا و شکسته» رسم می‌شوند (همان باگ گزارش‌شده روی نقشه آفلاین).
- * راه‌حل: worker سفارشی src/map/core/maplibreWorker.js که worker رسمی و سپس
- * افزونهٔ باندل‌شدهٔ src/map/vendor/mapbox-gl-rtl-text.js (نسخهٔ همگام asm.js)
- * را داخل همان worker اجرا می‌کند؛ بنابراین شکل‌دهی فارسی کاملاً آفلاین و
- * بدون وابستگی به CDN بیرونی است و setRTLTextPlugin (که importScripts در
- * worker ماژولی ندارد) نیازی نیست.
+ * شکل‌دهی و ترتیب راست‌به‌چپ متن‌های فارسی/عربی در maplibre 6.18 «داخلی» است:
+ * در خود worker، تابع داخلی applyArabicShaping (تبدیل حروف به کدپوینت‌های
+ * Presentation Forms-A/B) و processBidirectionalText بدون هیچ افزونه‌ای اجرا
+ * می‌شود؛ فقط وقتی افزونهٔ RTL ثبت شده باشد جایگزین پیاده‌سازی داخلی می‌شود.
+ * پس نیازی به setRTLTextPlugin و worker سفارشی نیست — شرط تنها این است که
+ * فایل‌های گلیفِ فونتِ سبک نقشه (public/fonts؛ تولیدشده با
+ * scripts/generate_glyphs.py از فونت Vazirmatn) کدپوینت‌های Presentation
+ * Forms را داشته باشند، در غیر این صورت حروف به شکل جدا رسم می‌شوند.
+ * هشدار: worker را به‌سوی فایل سفارشی حاوی افزونه تغییر ندهید؛ در build
+ * تولیدی، advancedChunks کد worker رسمی را به chunk جدا می‌برد و افزونه قبل
+ * از تعریف قلاب registerRTLTextPlugin اجرا می‌شود (خطای «Worker failed to
+ * load» و رندر نشدن نشانگرها/کاشی‌ها).
  */
 
 const addReadyListener = (listener) => {
