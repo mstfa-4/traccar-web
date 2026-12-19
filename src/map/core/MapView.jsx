@@ -223,12 +223,16 @@ const MapView = ({ children }) => {
     map.setStyle(style.style, { diff: false });
     map.setTransformRequest(style.transformRequest);
     /*
-     * نوشته‌های استایل پایه (نام خیابان‌ها، شهرها و POIها) با هر بارگذاری
-     * استایل کوچک می‌شوند تا متن روی نقشه یکدست کوچک‌تر باشد (requirement #2).
-     * این شنونده فقط لایه‌های همان استایل پایه را پردازش می‌کند؛ لایه‌های خود
+     * کوچک‌سازی متن فقط برای سبک‌های آنلاین حفظ می‌شود. در سبک آفلاین، اندازهٔ
+     * اصلی برچسب‌های شهرها، راه‌ها و POIها باید مطابق خودِ style باقی بماند.
+     * این شنونده فقط لایه‌های همان سبک پایه را پردازش می‌کند؛ لایه‌های خود
      * برنامه پس از رویداد styledata اضافه می‌شوند و مقادیر مستقل دارند.
      */
-    const scaleBaseText = () => scaleMapStyleTextSize(map, 0.8);
+    const scaleBaseText = () => {
+      if (!style.offline) {
+        scaleMapStyleTextSize(map, 0.8);
+      }
+    };
     map.on('style.load', scaleBaseText);
     let timeoutId;
     const waiting = () => {

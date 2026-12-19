@@ -46,6 +46,47 @@ const defaultOfflineStyleLocal = {
   sprite: new URL('sprites/pmtiles', document.baseURI).href,
 };
 
+/*
+ * Tracking بین حروف (text-letter-spacing) برای لاتین مفید است، اما برای خط
+ * پیوستهٔ فارسی/عربی فاصلهٔ مصنوعی بین شکل‌های متصل ایجاد می‌کند. این اصلاح
+ * روی سبک پیش‌فرض و سبک‌های sidecar یکسان اعمال می‌شود و تنظیم لاتین را حفظ
+ * می‌کند. Protomaps برای این عوارض فیلد script/script2/script3 و name:fa دارد.
+ */
+const normalizeRtlLetterSpacing = (style) => {
+  if (!style || !Array.isArray(style.layers)) return style;
+
+  const isRtlFeature = [
+    'any',
+    ['==', ['get', 'script'], 'Arabic'],
+    ['==', ['get', 'script2'], 'Arabic'],
+    ['==', ['get', 'script3'], 'Arabic'],
+    ['has', 'name:fa'],
+  ];
+
+  return {
+    ...style,
+    layers: style.layers.map((layer) => {
+      const layout = layer.layout;
+      const letterSpacing = layout?.['text-letter-spacing'];
+      if (
+        letterSpacing === undefined ||
+        letterSpacing === 0 ||
+        (typeof letterSpacing !== 'number' && !Array.isArray(letterSpacing))
+      ) {
+        return layer;
+      }
+
+      return {
+        ...layer,
+        layout: {
+          ...layout,
+          'text-letter-spacing': ['case', isRtlFeature, 0, letterSpacing],
+        },
+      };
+    }),
+  };
+};
+
 const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme }) => {
   const source = {
     type: 'raster',
@@ -126,7 +167,9 @@ export default () => {
                 }
                 return value;
               };
-              const localStyle = replaceTokens(style);
+              // در همهٔ سبک‌های آفلاین (از جمله sidecar سفارشی) letter-spacing
+              // برای labelهای فارسی/عربی صفر می‌شود تا اتصال حروف حفظ شود.
+              const localStyle = normalizeRtlLetterSpacing(replaceTokens(style));
               /*
                * نشانی‌های نسبی glyphs/sprite در سبک‌های بارگذاری‌شده (sidecar)
                * برای maplibre نامعتبرند (خطای «must be absolute») و کل سبک را از
