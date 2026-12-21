@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Box,
   Button,
+  Chip,
   CircularProgress,
+  Divider,
   IconButton,
   LinearProgress,
   List,
@@ -18,6 +20,10 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import MapIcon from '@mui/icons-material/Map';
 import DownloadIcon from '@mui/icons-material/Download';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
+import PauseCircleIcon from '@mui/icons-material/PauseCircle';
+import PlayCircleIcon from '@mui/icons-material/PlayCircle';
+import ReplayIcon from '@mui/icons-material/Replay';
+import CancelIcon from '@mui/icons-material/Cancel';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
 import SectionCard from './components/SectionCard';
@@ -87,6 +93,205 @@ const createSpeedTracker = () => {
     }
     return speed;
   };
+};
+
+/*
+ * سرعت و میانگین‌گیری در سمت سرور انجام می‌شود (requirement #10 — دریافت مستقیم
+ * توسط سرور به‌صورت کار پس‌زمینه)؛ این توابع فقط نمایش فارسی اعداد هستند.
+ */
+const TERMINAL_JOB_STATUSES = ['completed', 'failed', 'cancelled'];
+
+const JOB_STATUS_LABELS = {
+  queued: 'در صف اجرا',
+  connecting: 'در حال اتصال',
+  downloading: 'در حال دریافت',
+  paused: 'متوقف (مکث)',
+  completed: 'کامل شد',
+  failed: 'ناموفق',
+  cancelled: 'لغو شد',
+};
+
+const JOB_STATUS_COLORS = {
+  queued: 'default',
+  connecting: 'info',
+  downloading: 'info',
+  paused: 'warning',
+  completed: 'success',
+  failed: 'error',
+  cancelled: 'default',
+};
+
+const jobStatusMeta = (status) => ({
+  label: JOB_STATUS_LABELS[status] || status,
+  color: JOB_STATUS_COLORS[status] || 'default',
+});
+
+const isTerminalJob = (job) => TERMINAL_JOB_STATUSES.includes(job.status);
+
+/*
+ * یک کارِ دریافت سرور: نوار پیشرفت، حجم، سرعت و زمان باقیمانده‌ی لحظه‌ای
+ * (requirement #10) به همراه دکمه‌های مکث، ادامه/تلاش دوباره و لغو.
+ */
+const DownloadJobItem = ({ job, actionBusy, onPause, onResume, onCancel, onRemove }) => {
+  const terminal = isTerminalJob(job);
+  const busy = actionBusy === job.id;
+  const active = !terminal;
+  const canPause = ['queued', 'connecting', 'downloading'].includes(job.status);
+  const canResume = job.status === 'paused';
+  const canRetry = job.status === 'failed';
+  const meta = jobStatusMeta(job.status);
+  const knownTotal = Number.isFinite(job.total) && job.total > 0;
+  const percent = knownTotal ? Math.max(0, Math.min(100, Math.round(job.progress))) : 0;
+  const streaming = ['queued', 'connecting', 'downloading'].includes(job.status);
+
+  return (
+    <Box
+      sx={{
+        border: (theme) => `1px solid ${theme.palette.divider}`,
+        borderRadius: 2,
+        p: 1.5,
+        backgroundColor: 'transparent',
+      }}
+    >
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="body2" fontWeight={800} sx={{ overflowWrap: 'anywhere' }}>
+            {job.name}
+          </Typography>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', overflowWrap: 'anywhere' }}
+          >
+            {job.url}
+          </Typography>
+        </Box>
+        {busy && <CircularProgress size={18} sx={{ mx: 0.5 }} />}
+        <Chip
+          size="small"
+          label={meta.label}
+          color={meta.color}
+          variant={terminal ? 'outlined' : 'filled'}
+        />
+      </Stack>
+      <LinearProgress
+        variant={knownTotal || !streaming ? 'determinate' : 'indeterminate'}
+        value={knownTotal || !streaming ? percent : undefined}
+        sx={
+          job.status === 'completed'
+            ? {
+                height: 8,
+                borderRadius: 4,
+                '& .MuiLinearProgress-bar': { backgroundColor: 'success.main' },
+              }
+            : job.status === 'failed'
+              ? {
+                  height: 8,
+                  borderRadius: 4,
+                  '& .MuiLinearProgress-bar': { backgroundColor: 'error.main' },
+                }
+              : { height: 8, borderRadius: 4 }
+        }
+      />
+      <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap" sx={{ mt: 0.75 }}>
+        <Typography variant="caption" color="text.secondary">
+          {knownTotal
+            ? `${formatSizeFa(job.downloaded)} از ${formatSizeFa(job.total)} (${persianDigits(percent)}٪)`
+            : `${formatSizeFa(job.downloaded)} دریافت شده — حجم کل نامشخص`}
+        </Typography>
+        {job.status === 'downloading' && job.speed > 0 && (
+          <Typography variant="caption" color="text.secondary">
+            {`سرعت: ${formatSpeedFa(job.speed)}`}
+          </Typography>
+        )}
+        {job.status === 'downloading' && job.eta > 0 && (
+          <Typography variant="caption" color="text.secondary">
+            {`زمان باقیمانده تقریبی: ${formatEtaFa(job.eta)}`}
+          </Typography>
+        )}
+        {job.status === 'paused' && (
+          <Typography variant="caption" color="text.secondary">
+            با «ادامه»، دریافت از همان نقطه‌ی باقی‌مانده از سرور منبع ادامه می‌یابد.
+          </Typography>
+        )}
+      </Stack>
+      {job.error && (
+        <Typography
+          variant="caption"
+          color="error"
+          sx={{ display: 'block', mt: 0.5, overflowWrap: 'anywhere' }}
+        >
+          {`خطا: ${job.error}`}
+        </Typography>
+      )}
+      {canRetry && job.downloaded > 0 && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+          با «تلاش دوباره»، دریافت از همان نقطه‌ی باقی‌مانده ادامه می‌یابد؛ با «حذف از فهرست» فایل
+          ناقص پاک می‌شود.
+        </Typography>
+      )}
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+        {canPause && (
+          <Button
+            size="small"
+            variant="outlined"
+            color="warning"
+            startIcon={<PauseCircleIcon />}
+            disabled={busy}
+            onClick={() => onPause(job)}
+          >
+            مکث
+          </Button>
+        )}
+        {canResume && (
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<PlayCircleIcon />}
+            disabled={busy}
+            onClick={() => onResume(job)}
+          >
+            ادامه
+          </Button>
+        )}
+        {canRetry && (
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<ReplayIcon />}
+            disabled={busy}
+            onClick={() => onResume(job)}
+          >
+            تلاش دوباره
+          </Button>
+        )}
+        {active && (
+          <Button
+            size="small"
+            variant="outlined"
+            color="error"
+            startIcon={<CancelIcon />}
+            disabled={busy}
+            onClick={() => onCancel(job)}
+          >
+            لغو
+          </Button>
+        )}
+        {terminal && (
+          <Button
+            size="small"
+            variant="outlined"
+            color="error"
+            startIcon={<DeleteIcon />}
+            disabled={busy}
+            onClick={() => onRemove(job)}
+          >
+            حذف از فهرست
+          </Button>
+        )}
+      </Stack>
+    </Box>
+  );
 };
 
 /*
@@ -193,9 +398,19 @@ const OfflineMapsPage = () => {
   const [downloadUrl, setDownloadUrl] = useState('');
   const [downloadName, setDownloadName] = useState('');
   const [uploadProgress, setUploadProgress] = useState(null);
+  const [downloadJobs, setDownloadJobs] = useState([]);
+  const [jobActionBusy, setJobActionBusy] = useState(null);
+  const [submittingJob, setSubmittingJob] = useState(false);
   const isAdministrator = useAdministrator();
   const canManage = useUiPermission('settings.offlineMapsManage', 'actions');
   const managementAllowed = isAdministrator && canManage;
+
+  /*
+   * شناسه‌ی کارهایی که پیش‌تر «کامل شد» دیده‌ایم: با هر پرس‌وجو، فقط
+   * تکمیل‌های تازه باعث نوسازی فهرست نقشه‌ها می‌شوند تا درخواست اضافی
+   * ارسال نشود.
+   */
+  const seenCompletedJobsRef = useRef(new Set());
 
   const loadMaps = useCallback(async (signal) => {
     const response = await fetchOrThrow('api/offline-maps', { signal });
@@ -214,6 +429,50 @@ const OfflineMapsPage = () => {
       });
     return () => controller.abort();
   }, [loadMaps]);
+
+  /*
+   * وضعیت کارهای دریافت سرور: در نخستین بارگذاری صفحه یک‌بار خوانده می‌شود
+   * تا کارهایی که هنگام نبودن کاربر در پس‌زمینه اجرا می‌شدند دیده شوند؛ سپس
+   * تا زمانی که دست‌کم یک کارِ فعال وجود دارد، هر ثانیه به‌روزرسانی می‌شود
+   * (requirement #10 — نمایش لایوِ پیشرفت و سرعت).
+   */
+  const loadJobs = useCallback(
+    async (signal) => {
+      const response = await fetchOrThrow('api/offline-maps/download-jobs', { signal });
+      const list = await response.json();
+      const normalized = Array.isArray(list) ? list : [];
+      const newlyCompleted = normalized.filter(
+        (job) => job.status === 'completed' && !seenCompletedJobsRef.current.has(job.id),
+      );
+      normalized.forEach((job) => {
+        if (isTerminalJob(job)) {
+          seenCompletedJobsRef.current.add(job.id);
+        }
+      });
+      setDownloadJobs(normalized);
+      if (newlyCompleted.length > 0) {
+        loadMaps().catch(() => {}); // نقشه‌ی تازه‌کامل‌شده در فهرست ظاهر شود
+      }
+    },
+    [loadMaps],
+  );
+
+  useEffect(() => {
+    if (!managementAllowed) return undefined;
+    const controller = new AbortController();
+    loadJobs(controller.signal).catch(() => {});
+    return () => controller.abort();
+  }, [managementAllowed, loadJobs]);
+
+  const hasActiveJob = downloadJobs.some((job) => !isTerminalJob(job));
+
+  useEffect(() => {
+    if (!managementAllowed || !hasActiveJob) return undefined;
+    const timer = setInterval(() => {
+      loadJobs().catch(() => {});
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [managementAllowed, hasActiveJob, loadJobs]);
 
   const uploadFile = async (file) => {
     if (!file) return;
@@ -270,7 +529,12 @@ const OfflineMapsPage = () => {
     }
   };
 
-  const downloadMap = async (event) => {
+  /*
+   * افزودن هر لینک و نام فایل یک «کار» مستقل در سرور می‌سازد (requirement
+   * #10): پاسخ بلافاصله برمی‌گردد و دانلود در پس‌زمینه‌ی سرور ادامه می‌یابد؛
+   * بستن صفحه یا ترک آن کار را لغو نمی‌کند.
+   */
+  const submitDownloadJob = async (event) => {
     event.preventDefault();
     if (!downloadUrl.trim() || !downloadName.trim()) {
       setError('نشانی دانلود و نام فایل را وارد کنید.');
@@ -279,23 +543,62 @@ const OfflineMapsPage = () => {
     const filename = downloadName.trim().toLowerCase().endsWith('.pmtiles')
       ? downloadName.trim()
       : `${downloadName.trim()}.pmtiles`;
-    setBusy(true);
+    setSubmittingJob(true);
     setError('');
     setSuccess('');
     try {
-      await fetchOrThrow('api/offline-maps/download', {
+      const response = await fetchOrThrow('api/offline-maps/download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: downloadUrl.trim(), name: filename }),
       });
-      await loadMaps();
-      setSuccess(`نقشه «${filename}» مستقیماً توسط سرور دریافت و ذخیره شد.`);
+      const job = await response.json();
+      setDownloadJobs((previous) => [job, ...previous.filter((item) => item.id !== job.id)]);
+      setSuccess(
+        `کار دریافت «${filename}» در سرور ساخته شد و در پس‌زمینه ادامه می‌یابد؛ می‌توانید این صفحه را ترک کنید.`,
+      );
       setDownloadUrl('');
       setDownloadName('');
-    } catch (downloadError) {
-      setError(downloadError.message || 'دریافت نقشه ناموفق بود.');
+    } catch (submitError) {
+      setError(submitError.message || 'ایجاد کار دریافت ناموفق بود.');
     } finally {
-      setBusy(false);
+      setSubmittingJob(false);
+    }
+  };
+
+  /*
+   * عملیات روی کارها: مکث، ادامه/تلاش دوباره و لغو. پاسخ هر عملیات همان
+   * وضعیت تازه‌ی کار است و بلافاصله در فهرست جایگزین می‌شود.
+   */
+  const runJobAction = async (job, action) => {
+    setJobActionBusy(job.id);
+    setError('');
+    try {
+      const response = await fetchOrThrow(`api/offline-maps/download-jobs/${job.id}/${action}`, {
+        method: 'POST',
+      });
+      const updated = await response.json();
+      setDownloadJobs((previous) =>
+        previous.map((item) => (item.id === updated.id ? updated : item)),
+      );
+    } catch (actionError) {
+      setError(actionError.message || 'انجام عملیات روی کار دریافت ناموفق بود.');
+      loadJobs().catch(() => {});
+    } finally {
+      setJobActionBusy(null);
+    }
+  };
+
+  const removeJob = async (job) => {
+    setJobActionBusy(job.id);
+    setError('');
+    try {
+      await fetchOrThrow(`api/offline-maps/download-jobs/${job.id}`, { method: 'DELETE' });
+      setDownloadJobs((previous) => previous.filter((item) => item.id !== job.id));
+    } catch (removeError) {
+      setError(removeError.message || 'حذف کار دریافت ناموفق بود.');
+    } finally {
+      setJobActionBusy(null);
     }
   };
 
@@ -454,13 +757,18 @@ const OfflineMapsPage = () => {
                   </Stack>
                 }
               >
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.9 }}>
                   نشانی HTTPS فایل PMTiles عمومی را وارد کنید؛ فایل‌های روزانه Protomaps از میزبان
-                  build.protomaps.com دریافت می‌شوند. برای محافظت از سرور، دانلود مستقیم فقط از
-                  میزبان‌های معتبر Protomaps و Source Cooperative پذیرفته می‌شود؛ سایر بسته‌ها را از
-                  رایانه بارگذاری کنید.
+                  build.protomaps.com دریافت می‌شوند. هر درخواست به‌صورت یک «کار» مستقل در سرور اجرا
+                  می‌شود و حتی با بستن مرورگر یا ترک صفحه در پس‌زمینه ادامه می‌یابد؛ پیشرفت، سرعت و
+                  زمان باقیمانده به‌صورت لحظه‌ای نمایش داده می‌شود و هر کار دکمه‌ی مکث، ادامه و لغو
+                  دارد.
                 </Typography>
-                <Box component="form" onSubmit={downloadMap} sx={{ display: 'grid', gap: 1.5 }}>
+                <Box
+                  component="form"
+                  onSubmit={submitDownloadJob}
+                  sx={{ display: 'grid', gap: 1.5 }}
+                >
                   <TextField
                     label="نام فایل (بدون پسوند)"
                     value={downloadName}
@@ -481,11 +789,33 @@ const OfflineMapsPage = () => {
                     type="submit"
                     variant="contained"
                     startIcon={<DownloadIcon />}
-                    disabled={busy}
+                    disabled={submittingJob}
                   >
-                    دریافت و ذخیره در سرور
+                    افزودن به صف دریافت سرور
                   </Button>
                 </Box>
+                {downloadJobs.length > 0 && (
+                  <>
+                    <Divider sx={{ mt: 0.5 }}>
+                      <Typography variant="caption" color="text.secondary">
+                        کارهای دریافت سرور
+                      </Typography>
+                    </Divider>
+                    <Stack spacing={1.5}>
+                      {downloadJobs.map((job) => (
+                        <DownloadJobItem
+                          key={job.id}
+                          job={job}
+                          actionBusy={jobActionBusy}
+                          onPause={(paused) => runJobAction(paused, 'pause')}
+                          onResume={(resumed) => runJobAction(resumed, 'resume')}
+                          onCancel={(cancelled) => runJobAction(cancelled, 'cancel')}
+                          onRemove={removeJob}
+                        />
+                      ))}
+                    </Stack>
+                  </>
+                )}
                 <Typography variant="caption" color="text.secondary">
                   فهرست بسته‌های روزانه Protomaps:{' '}
                   <a href="https://maps.protomaps.com/builds/" target="_blank" rel="noreferrer">
@@ -508,7 +838,12 @@ const OfflineMapsPage = () => {
               بسته‌های منطقه‌ای و جهانی می‌تواند بسیار زیاد باشد.
             </Typography>
           </Paper>
-          {busy && <Alert severity="info">عملیات فایل در حال انجام است؛ صفحه را نبندید.</Alert>}
+          {busy && (
+            <Alert severity="info">
+              عملیات بارگذاری یا حذف فایل در جریان است؛ تا پایان آن این صفحه را نبندید (کارهای
+              «دریافت مستقیم توسط سرور» مستقل از این صفحه در پس‌زمینه ادامه می‌یابند).
+            </Alert>
+          )}
         </Stack>
       </Box>
     </PageLayout>
