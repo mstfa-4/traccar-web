@@ -3,8 +3,18 @@ import react from '@vitejs/plugin-react-swc';
 import svgr from 'vite-plugin-svgr';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/*
+ * شناسهٔ یکتای هر بیلد؛ در نشانی گلیف‌های فونت نقشه (?v=) استفاده می‌شود
+ * تا کش سرویس‌ورکر بعد از هر انتشار، نسخهٔ جدید فونت‌ها را دریافت کند و
+ * نسخه‌های کهنه/ناقص فونت از استقرارهای قبلی به کاربر سرو نده شوند.
+ */
+const buildId = Date.now().toString(36);
+
 export default defineConfig(() => ({
   base: './',
+  define: {
+    __BUILD_ID__: JSON.stringify(buildId),
+  },
   server: {
     port: 3000,
     proxy: {
@@ -78,10 +88,54 @@ export default defineConfig(() => ({
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {
+            /*
+             * کاشی‌های نقشه آفلاین (api/offline-maps/.../tiles/...) با پاسخ
+             * کامل 200 و Cache-Control immutable ارائه می‌شوند؛ کشِ آنها در
+             * سرویس‌ورکر باعث می‌شود بارگذاری تکراری نقشه برای هر کاربر
+             * تقریباً بدون هیچ درخواست شبکه انجام شود و نقشه در حالت
+             * بدون اینترنت هم کامل نمایش داده شود. نشانی کاشی‌ها با ?v=
+             * نسخه‌گذاری شده است تا با جایگزینی فایل نقشه، کش خودبه‌خود
+             * تازه شود.
+             */
+            urlPattern: ({ url }) =>
+              url.pathname.includes('/api/offline-maps/') && url.pathname.includes('/tiles/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'offline-map-tiles',
+              expiration: {
+                maxEntries: 3000,
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            /*
+             * TileJSON نقشه آفلاین (مشخصات زوم/محدوده) کوچک است؛ تازه‌سازی
+             * در پس‌زمینه انجام می‌شود و در حالت آفلاین نسخهٔ کششده سرو
+             * داده می‌شود تا نقشه بدون اینترنت هم لود شود.
+             */
+            urlPattern: ({ url }) =>
+              url.pathname.includes('/api/offline-maps/') && url.pathname.endsWith('/tilejson'),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'offline-map-tilejson',
+              expiration: {
+                maxEntries: 32,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
             // فایل‌های گلیف فونت نقشه (pbf لوکال) بعد از اولین دریافت، همیشه
             // از کش سرویس‌ورکر خوانده می‌شوند تا حتی در حالت آفلاین هم متن‌های
             // روی نقشه درست رندر شوند.
-            urlPattern: /\/fonts\/.+\.pbf$/i,
+            urlPattern: /\/fonts\/.+\.pbf(\?.*)?$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-glyph-fonts',

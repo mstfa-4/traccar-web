@@ -21,6 +21,8 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.es2021,
+        // شناسهٔ بیلد که vite هنگام ساخت تزریق می‌کند (نسخه‌گذاری کش گلیف‌ها)
+        __BUILD_ID__: 'readonly',
       },
     },
     plugins: {

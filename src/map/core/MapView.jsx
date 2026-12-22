@@ -227,8 +227,16 @@ const MapView = ({ children }) => {
      * استایل کوچک می‌شوند تا متن روی نقشه یکدست کوچک‌تر باشد (requirement #2).
      * این شنونده فقط لایه‌های همان استایل پایه را پردازش می‌کند؛ لایه‌های خود
      * برنامه پس از رویداد styledata اضافه می‌شوند و مقادیر مستقل دارند.
+     * سبک‌های آفلاین از این کوچک‌سازی مستثنی هستند: اندازهٔ متن سبک رسمی
+     * Protomaps از قبل برای خوانایی در همهٔ سطوح زوم تنظیم شده و کوچک‌تر
+     * کردن آن باعث ناخوانا و «شکسته» دیده شدن برچسب‌های فارسی در زومهای
+     * پایین می‌شود (مقایسه با maps.protomaps.com).
      */
-    const scaleBaseText = () => scaleMapStyleTextSize(map, 0.8);
+    const scaleBaseText = () => {
+      if (!selectedStyleId.startsWith('offline:')) {
+        scaleMapStyleTextSize(map, 0.8);
+      }
+    };
     map.on('style.load', scaleBaseText);
     let timeoutId;
     const waiting = () => {

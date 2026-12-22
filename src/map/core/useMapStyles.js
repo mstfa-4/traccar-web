@@ -17,7 +17,46 @@ import defaultOfflineStyle from './defaultOfflineStyle.json';
  * {fontstack} و {range} را percent-encode می‌کند و maplibre توکن‌ها را
  * دیگر پیدا نمی‌کند.
  */
-const localGlyphs = new URL('fonts/', document.baseURI).href + '{fontstack}/{range}.pbf';
+const localGlyphs = new URL('fonts/', document.baseURI).href
+  + `{fontstack}/{range}.pbf?v=${__BUILD_ID__}`;
+
+/*
+ * پسوند ?v= (شناسهٔ بیلد) عمداً به نشانی گلیف‌ها اضافه شده است: کش سرویس
+ * ورکر (CacheFirst با عمر یک سال) ممکن است فونت‌های ناقصِ استقرارهای
+ * قبلی را نگه داشته باشد؛ با تغییر شناسهٔ بیلد، نشانی گلیف‌ها عوض
+ * می‌شود و نسخه‌های کهنه به‌طور خودکار کنار گذاشته می‌شوند.
+ */
+
+/*
+ * absolutizeTileUrl: نشانی نسبی قالب کاشی (دارای {z}/{x}/{y}) را بدون
+ * استفاده از سازندهٔ URL به نشانی مطلق تبدیل می‌کند، چون سازندهٔ URL
+ * آکولادهای قالب را percent-encode می‌کند (‏{z} → %7Bz%7D) و maplibre
+ * دیگر توان جایگذاری زوم/مختصات را ندارد.
+ */
+const absolutizeTileUrl = (tile) => {
+  if (/^[a-z]+:\/\//i.test(tile)) {
+    return tile;
+  }
+  const base = document.baseURI.substring(0, document.baseURI.lastIndexOf('/') + 1);
+  return tile.startsWith('/') ? window.location.origin + tile : base + tile;
+};
+
+/*
+ * فاصله‌گذاری مصنوعی بین حروف (text-letter-spacing) در خط فارسی/عربی
+ * پیوندهای حروف را از هم جدا می‌کند و نوشته را «شکسته» نشان می‌دهد
+ * (مانند «ت ه ران»). چون layout propertyها در maplibre عبارت محاسبه‌ای
+ * نمی‌شوند و نمی‌توان فاصله را فقط برای برچسب‌های فارسی صفر کرد، برای
+ * سبک‌های آفلاین (که عموماً برچسب‌های فارسی دارند) فاصله‌گذاری لایه‌های
+ * متن برداشته می‌شود؛ حذف فاصله‌گذاری اندک لاتین به بهای درست دیده
+ * شدن متن فارسی است.
+ */
+const normalizeRtlLetterSpacing = (style) => {
+  (style.layers ?? []).forEach((layer) => {
+    if (layer.type === 'symbol' && layer.layout?.['text-letter-spacing']) {
+      layer.layout['text-letter-spacing'] = 0;
+    }
+  });
+};
 
 /*
  * سبک «آزادی» (liberty) به‌صورت باندل‌شده در خود اپ قرار گرفته است؛ فونت‌ها
@@ -116,6 +155,41 @@ export default () => {
                 }
               }
               const archiveUrl = `pmtiles://${new URL(`api/offline-maps/${encodeURIComponent(offlineMap.name)}`, document.baseURI).href}`;
+              /*
+               * بهینه‌سازی بارگذاری نقشه آفلاین: سرور هر کاشی آرشیو PMTiles
+               * را با یک پاسخ HTTP کامل و قابل‌کش ارائه می‌کند
+               * (api/offline-maps/{name}/tiles/... به همراه پارامتر نسخهٔ
+               * ?v= اثر انگشت فایل). بدین ترتیب به جای ۲ تا ۳ درخواست Range
+               * برای هر کاشی (هدر + پوشه‌های ریشه/برگ + داده) که کش نمی‌شوند،
+               * هر کاشی یک درخواست ساده با Cache-Control immutable است و
+               * مرورگر/سرویس ورکر آن را برای بارهای بعد نگه می‌دارد. اگر
+               * نقطهٔ پایانی tilejson موجود نبود (سرور قدیمی) به مسیر
+               * pmtiles:// قبلی برمی‌گردیم.
+               */
+              let vectorSourceSpec = null;
+              try {
+                const tileJsonResponse = await fetch(
+                  `api/offline-maps/${encodeURIComponent(offlineMap.name)}/tilejson`,
+                  { signal: controller.signal },
+                );
+                if (tileJsonResponse.ok) {
+                  const tileJson = await tileJsonResponse.json();
+                  if (Array.isArray(tileJson.tiles) && tileJson.tiles.length) {
+                    vectorSourceSpec = {
+                      type: 'vector',
+                      tiles: tileJson.tiles.map((tile) => absolutizeTileUrl(tile)),
+                      minzoom: tileJson.minzoom,
+                      maxzoom: tileJson.maxzoom,
+                      bounds: tileJson.bounds,
+                      attribution: tileJson.attribution || '© OpenStreetMap contributors',
+                    };
+                  }
+                }
+              } catch (error) {
+                if (error.name !== 'AbortError') {
+                  console.warn('Tile endpoint unavailable, falling back to pmtiles protocol', error);
+                }
+              }
               const replaceTokens = (value) => {
                 if (typeof value === 'string') return value.replaceAll('$PMTILES_URL', archiveUrl);
                 if (Array.isArray(value)) return value.map(replaceTokens);
@@ -144,6 +218,24 @@ export default () => {
                 style.sprite,
                 new URL('sprites/ofm', document.baseURI).href,
               );
+              /*
+               * اگر منبع سبک (پیش‌فرض یا جانبی) به $PMTILES_URL اشاره
+               * می‌کرد و سرور ارائه‌دهندهٔ کاشی دارد، منبع به نسخهٔ کاشی‌جدا
+               * (tiles + محدودهٔ زوم) تبدیل می‌شود.
+               */
+              if (vectorSourceSpec) {
+                Object.values(localStyle.sources ?? {}).forEach((source) => {
+                  if (source && source.url === archiveUrl) {
+                    delete source.url;
+                    Object.entries(vectorSourceSpec).forEach(([key, value]) => {
+                      if (value !== undefined) {
+                        source[key] = value;
+                      }
+                    });
+                  }
+                });
+              }
+              normalizeRtlLetterSpacing(localStyle);
               return {
                 id: `offline:${offlineMap.id}`,
                 title: offlineMap.title || `آفلاین - ${offlineMap.id}`,
