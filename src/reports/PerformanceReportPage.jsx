@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import {
   Alert,
   AlertTitle,
+  Box,
+  Chip,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -20,9 +22,13 @@ import {
   Tooltip,
   Typography,
   Button,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
+import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
 import { alpha, useTheme } from '@mui/material/styles';
 import {
   formatDistance,
@@ -64,7 +70,18 @@ const columnsArray = [
   ['averageSpeed', 'performanceAverageSpeed'],
   ['maxSpeed', 'reportMaximumSpeed'],
 ];
-const columnsMap = new Map(columnsArray);
+
+/*
+ * ستون‌های اضافه‌ی حالت تحلیلی: پس از ستون «بدون داده»، میزان پوشش
+ * تخمین و ضریب اطمینان نمایش داده می‌شود تا مشخص باشد کدام بخش از
+ * گزارش تخمینی است.
+ */
+const analyticalExtraColumns = [
+  ['estimatedNoDataDuration', 'performanceEstimatedDuration'],
+  ['estimateConfidence', 'performanceEstimateConfidence'],
+];
+
+const columnsMap = new Map([...columnsArray, ...analyticalExtraColumns]);
 
 const PerformanceReportPage = () => {
   const { classes } = useReportStyles();
@@ -76,6 +93,16 @@ const PerformanceReportPage = () => {
     deviceEquality(['id', 'name', 'uniqueId']),
   );
 
+  /*
+   * فعال بودن گزارش تحلیلی از ویژگی‌های سرور خوانده می‌شود؛ مدیر از
+   * تنظیمات سرور این کلید را روشن/خاموش می‌کند.
+   */
+  const aiEnabled = useSelector(
+    (state) =>
+      state.session.server?.attributes?.['report.performance.ai.enable'] === true ||
+      state.session.server?.attributes?.['report.performance.ai.enable'] === 'true',
+  );
+
   const distanceUnit = useAttributePreference('distanceUnit');
   const speedUnit = useAttributePreference('speedUnit');
 
@@ -83,17 +110,28 @@ const PerformanceReportPage = () => {
    * ستون‌ها همیشه شامل همه‌ی موارد و گزینه‌های موجود هستند؛ فیلد انتخاب ستون‌ها
    * مخفی می‌ماند و جدول و خروجی اکسل همیشه با تمام ستون‌ها ساخته می‌شوند.
    */
-  const columns = columnsArray.map(([key]) => key);
+  const [mode, setMode] = useState('real');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [calculationGuideOpen, setCalculationGuideOpen] = useState(false);
 
+  // آخرین فیلترهای گزارش برای دریافت مجدد هنگام تغییر حالت واقعی/تحلیلی
+  const lastFilterRef = useRef(null);
+
+  const columns = [
+    ...columnsArray.map(([key]) => key),
+    ...(mode === 'analytical' ? analyticalExtraColumns.map(([key]) => key) : []),
+  ];
+
   const pagination = useTablePagination(items);
 
-  const onShow = useCatchCallback(async ({ deviceIds, groupIds, from, to }) => {
-    const query = new URLSearchParams({ from, to });
-    deviceIds.forEach((deviceId) => query.append('deviceId', deviceId));
-    groupIds.forEach((groupId) => query.append('groupId', groupId));
+  const fetchReport = useCatchCallback(async (filter, reportMode) => {
+    const query = new URLSearchParams({ from: filter.from, to: filter.to });
+    filter.deviceIds.forEach((deviceId) => query.append('deviceId', deviceId));
+    filter.groupIds.forEach((groupId) => query.append('groupId', groupId));
+    if (reportMode === 'analytical') {
+      query.set('mode', 'analytical');
+    }
     setLoading(true);
     try {
       const response = await fetchOrThrow(`api/reports/performance?${query.toString()}`, {
@@ -104,6 +142,28 @@ const PerformanceReportPage = () => {
       setLoading(false);
     }
   }, []);
+
+  const onShow = useCatchCallback(
+    async (filter) => {
+      lastFilterRef.current = filter;
+      await fetchReport(filter, mode);
+    },
+    [mode, fetchReport],
+  );
+
+  const onModeChange = useCatchCallback(
+    async (_, nextMode) => {
+      if (!nextMode || nextMode === mode) {
+        return;
+      }
+      setMode(nextMode);
+      setItems([]);
+      if (lastFilterRef.current) {
+        await fetchReport(lastFilterRef.current, nextMode);
+      }
+    },
+    [mode, fetchReport],
+  );
 
   const onExport = useCatch(async () => {
     const rows = [];
@@ -118,10 +178,14 @@ const PerformanceReportPage = () => {
     if (rows.length === 0) {
       return;
     }
-    const title = t('reportPerformance');
+    // عنوان خروجی اکسل نیز از حالت انتخابی تبعیت می‌کند
+    const title =
+      mode === 'analytical'
+        ? `${t('reportPerformance')} - ${t('performanceModeAnalytical')}`
+        : t('reportPerformance');
     const sheets = new Map([[title, rows]]);
     await exportExcel(title, 'performance.xlsx', sheets, theme);
-  });
+  }, [items, mode]);
 
   const formatValue = (item, key) => {
     switch (key) {
@@ -139,7 +203,10 @@ const PerformanceReportPage = () => {
       case 'powerOnDuration':
       case 'stopDuration':
       case 'noDataDuration':
+      case 'estimatedNoDataDuration':
         return item[key] > 0 ? formatNumericHours(item[key], t) : null;
+      case 'estimateConfidence':
+        return item.estimated && item[key] > 0 ? `${Math.round(item[key] * 100)}%` : null;
       case 'distance':
         return item[key] > 0 ? formatDistance(item[key], distanceUnit, t) : null;
       case 'averageSpeed':
@@ -149,6 +216,8 @@ const PerformanceReportPage = () => {
         return item[key];
     }
   };
+
+  const estimatedRows = mode === 'analytical' && items.some((item) => item.estimated);
 
   return (
     <PageLayout menu={<ReportsMenu />} breadcrumbs={['reportTitle', 'reportPerformance']}>
@@ -250,6 +319,49 @@ const PerformanceReportPage = () => {
             </div>
           }
         />
+        {aiEnabled && (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+              flexWrap: 'wrap',
+              px: 2.5,
+              py: 1.25,
+              '@media print': { display: 'none' },
+            }}
+          >
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={mode}
+              onChange={onModeChange}
+              aria-label={t('performanceModeLabel')}
+            >
+              <ToggleButton value="real" disabled={loading}>
+                <FactCheckRoundedIcon sx={{ fontSize: 18, mr: 0.75 }} />
+                {t('performanceModeReal')}
+              </ToggleButton>
+              <ToggleButton value="analytical" disabled={loading}>
+                <AutoAwesomeRoundedIcon sx={{ fontSize: 18, mr: 0.75 }} />
+                {t('performanceModeAnalytical')}
+              </ToggleButton>
+            </ToggleButtonGroup>
+            {mode === 'analytical' && estimatedRows && (
+              <Chip
+                size="small"
+                color="secondary"
+                label={t('performanceAiCoveredChip')}
+                variant="outlined"
+              />
+            )}
+          </Box>
+        )}
+        {aiEnabled && mode === 'analytical' && (
+          <Alert severity="info" variant="outlined" sx={{ mx: 2.5, mb: 1.5 }}>
+            {t('performanceAiBanner')}
+          </Alert>
+        )}
       </div>
       <TableContainer>
         <Table>
@@ -264,7 +376,17 @@ const PerformanceReportPage = () => {
           <TableBody>
             {!loading ? (
               pagination.pageItems.map((item, index) => (
-                <TableRow key={item.deviceId}>
+                <TableRow
+                  key={item.deviceId}
+                  sx={
+                    mode === 'analytical' && item.estimated
+                      ? {
+                          backgroundColor: (rowTheme) =>
+                            alpha(rowTheme.palette.secondary.main, 0.07),
+                        }
+                      : undefined
+                  }
+                >
                   <RowNumberCell value={pagination.rowNumber(index)} />
                   {columns.map((key) => (
                     <TableCell key={key}>{formatValue(item, key)}</TableCell>

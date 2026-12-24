@@ -23,6 +23,7 @@ import SectionCard from './components/SectionCard';
 import CardsGrid from './components/CardsGrid';
 import LoadingScreenCard from './components/LoadingScreenCard';
 import LoginSettingsCard from './components/LoginSettingsCard';
+import AiSettingsCard from './components/AiSettingsCard';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { useNavigate } from 'react-router-dom';
@@ -565,12 +566,23 @@ const ServerPage = () => {
                 attributes={item.attributes}
                 setAttributes={(attributes) => setItem({ ...item, attributes })}
               />
+              {/*
+                کارت «هوش مصنوعی گزارش عملکرد»: مدل زبانی، آدرس سرویس و
+                استراتژی تخمین؛ مقادیر در ویژگی‌های report.performance.ai.*
+                سرور ذخیره می‌شوند و بلافاصله بدون ری‌استارت اعمال می‌شوند.
+                کلیدهای همین کارت در کارت عمومی ویژگی‌ها نمایش داده نمی‌شوند.
+              */}
+              <AiSettingsCard
+                attributes={item.attributes}
+                setAttributes={(attributes) => setItem({ ...item, attributes })}
+              />
               <EditAttributesCard
                 attributes={Object.fromEntries(
                   Object.entries(item.attributes || {}).filter(
                     ([key]) =>
                       !key.startsWith('loading.') &&
                       !key.startsWith('login.') &&
+                      !key.startsWith('report.performance.ai.') &&
                       key !== 'ui.favicon',
                   ),
                 )}
@@ -583,6 +595,7 @@ const ServerPage = () => {
                           ([key]) =>
                             key.startsWith('loading.') ||
                             key.startsWith('login.') ||
+                            key.startsWith('report.performance.ai.') ||
                             key === 'ui.favicon',
                         ),
                       ),

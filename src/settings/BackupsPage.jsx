@@ -4,9 +4,11 @@ import {
   Box,
   Button,
   CircularProgress,
+  FormControlLabel,
   IconButton,
   LinearProgress,
   Stack,
+  Switch,
   Table,
   TableBody,
   TableCell,
@@ -55,6 +57,12 @@ const BackupsPage = () => {
   const [startingBackup, setStartingBackup] = useState(false);
   const [backupError, setBackupError] = useState('');
 
+  // سوییچ «ذخیره‌سازی نقشه‌های آفلاین در بکاپ»: null یعنی هنوز از سرور دریافت نشده
+  const [includeOfflineMaps, setIncludeOfflineMaps] = useState(null);
+  const [offlineMapsSize, setOfflineMapsSize] = useState(null);
+  const [savingOptions, setSavingOptions] = useState(false);
+  const [optionsError, setOptionsError] = useState('');
+
   const loadBackups = async (signal) => {
     const response = await fetchOrThrow('api/backups', { signal });
     setItems(await response.json());
@@ -64,6 +72,10 @@ const BackupsPage = () => {
     await loadBackups(signal);
     const response = await fetchOrThrow('api/backups/progress', { signal });
     setBackupProgress(await response.json());
+    const optionsResponse = await fetchOrThrow('api/backups/options', { signal });
+    const options = await optionsResponse.json();
+    setIncludeOfflineMaps(Boolean(options.includeOfflineMaps));
+    setOfflineMapsSize(Number.isFinite(options.offlineMapsSize) ? options.offlineMapsSize : null);
   }, []);
 
   useEffect(() => {
@@ -110,6 +122,46 @@ const BackupsPage = () => {
     }
   };
 
+  /*
+   * تغییر سوییچ: ابتدا به‌صورت بهینه (optimistic) مقدار جدید را نمایش می‌دهیم؛
+   * اگر ذخیره‌سازی روی سرور شکست بخورد، به مقدار قبلی برمی‌گردیم و خطا نشان می‌دهیم.
+   * این تنظیم روی بکاپ دستی «و» بکاپ خودکار شبانه هر دو اعمال می‌شود، چون اسکریپت
+   * بکاپ در هر دو مسیر فایل تنظیمات را می‌خواند.
+   */
+  const handleToggleOfflineMaps = async (checked) => {
+    const previous = includeOfflineMaps === true;
+    setIncludeOfflineMaps(checked);
+    setSavingOptions(true);
+    setOptionsError('');
+    try {
+      const response = await fetchOrThrow('api/backups/options', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ includeOfflineMaps: checked }),
+      });
+      const options = await response.json();
+      setIncludeOfflineMaps(Boolean(options.includeOfflineMaps));
+      setOfflineMapsSize(Number.isFinite(options.offlineMapsSize) ? options.offlineMapsSize : null);
+    } catch (error) {
+      setIncludeOfflineMaps(previous);
+      setOptionsError(error.message || 'ذخیره تنظیم نقشه‌های آفلاین ناموفق بود');
+    } finally {
+      setSavingOptions(false);
+    }
+  };
+
+  const backupActive = startingBackup || ['starting', 'running'].includes(backupProgress?.status);
+  const optionsDisabled = includeOfflineMaps === null || savingOptions || backupActive;
+
+  const offlineMapsHint = [
+    offlineMapsSize != null && offlineMapsSize > 0
+      ? `حجم نقشه‌های آفلاین: ${formatSize(offlineMapsSize)}`
+      : null,
+    'روشن: ذخیره در بکاپ دستی و خودکار؛ خاموش: ذخیره نمی‌شود',
+  ]
+    .filter(Boolean)
+    .join(' — ');
+
   const pagination = useTablePagination(items ?? []);
 
   const handleDownload = (name) => {
@@ -135,21 +187,45 @@ const BackupsPage = () => {
               این عملیات با همان اسکریپت و محتوای بکاپ خودکار سرور اجرا می‌شود.
             </Typography>
           </Box>
+          <FormControlLabel
+            sx={{ m: 0, flex: '0 0 auto' }}
+            control={
+              <Switch
+                checked={includeOfflineMaps === true}
+                onChange={(event) => handleToggleOfflineMaps(event.target.checked)}
+                disabled={optionsDisabled}
+                color="primary"
+              />
+            }
+            label={
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body2" fontWeight={600}>
+                  ذخیره‌سازی نقشه‌های آفلاین در بکاپ
+                </Typography>
+                <Typography variant="caption" color="text.secondary" component="div">
+                  {backupActive
+                    ? `${offlineMapsHint} (در حین اجرای بکاپ قابل تغییر نیست)`
+                    : offlineMapsHint}
+                </Typography>
+              </Box>
+            }
+          />
           <Button
             variant="contained"
             startIcon={
-              startingBackup || ['starting', 'running'].includes(backupProgress?.status) ? (
-                <CircularProgress size={16} color="inherit" />
-              ) : (
-                <BackupIcon />
-              )
+              backupActive ? <CircularProgress size={16} color="inherit" /> : <BackupIcon />
             }
             onClick={handleManualBackup}
-            disabled={startingBackup || ['starting', 'running'].includes(backupProgress?.status)}
+            disabled={backupActive}
           >
             شروع بکاپ دستی
           </Button>
         </Stack>
+        {optionsError && (
+          <Alert severity="error" sx={{ mt: 1.5 }}>
+            {optionsError}
+          </Alert>
+        )}
         {['starting', 'running'].includes(backupProgress?.status) && (
           <Box sx={{ mt: 2 }}>
             <Stack direction="row" justifyContent="space-between" spacing={1} sx={{ mb: 0.75 }}>
