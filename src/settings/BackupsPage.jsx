@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
 import {
   Alert,
   Box,
   Button,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   FormControlLabel,
   IconButton,
   LinearProgress,
@@ -15,14 +21,17 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import BackupIcon from '@mui/icons-material/Backup';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import { useAsyncTask } from '../reactHelper';
 import { formatTime } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
+import { messagesActions } from '../store';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
 import TableShimmer from '../common/components/TableShimmer';
@@ -51,11 +60,18 @@ const formatSize = (bytes) => {
 const BackupsPage = () => {
   const { classes } = useSettingsStyles();
   const t = useTranslation();
+  const dispatch = useDispatch();
 
   const [items, setItems] = useState(null);
   const [backupProgress, setBackupProgress] = useState(null);
   const [startingBackup, setStartingBackup] = useState(false);
   const [backupError, setBackupError] = useState('');
+
+  // مودال تأیید حذف: deleteTarget آیتم جدول است یا null (بسته بودن مودال)
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   // سوییچ «ذخیره‌سازی نقشه‌های آفلاین در بکاپ»: null یعنی هنوز از سرور دریافت نشده
   const [includeOfflineMaps, setIncludeOfflineMaps] = useState(null);
@@ -166,6 +182,50 @@ const BackupsPage = () => {
 
   const handleDownload = (name) => {
     window.location.assign(`api/backups/${encodeURIComponent(name)}`);
+  };
+
+  const openDeleteDialog = (item) => {
+    setDeleteTarget(item);
+    setDeleteConfirmText('');
+    setDeleteError('');
+  };
+
+  const closeDeleteDialog = () => {
+    if (!deleting) {
+      setDeleteTarget(null);
+      setDeleteConfirmText('');
+      setDeleteError('');
+    }
+  };
+
+  /*
+   * حذف از طریق DELETE api/backups/{name} انجام می‌شود؛ سرور همان اسکریپت
+   * بکاپ را با مجوز sudoers (بدون رمز) در حالت --delete اجرا می‌کند، پس هیچ
+   * رمزی از مرورگر عبور نمی‌کند. تأیید کاربر با تایپ دقیق نام فایل انجام و
+   * هر حذف در لاگ سرور ثبت می‌شود.
+   */
+  const handleDeleteBackup = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await fetchOrThrow(`api/backups/${encodeURIComponent(deleteTarget.name)}`, {
+        method: 'DELETE',
+      });
+      dispatch(
+        messagesActions.push({
+          message: `نسخه پشتیبان «${deleteTarget.name}» حذف شد`,
+          severity: 'success',
+        }),
+      );
+      setDeleteTarget(null);
+      setDeleteConfirmText('');
+      await loadBackups();
+    } catch (error) {
+      setDeleteError(error.message || 'حذف نسخه پشتیبان ناموفق بود');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -286,8 +346,21 @@ const BackupsPage = () => {
                   <TableCell>{formatTime(item.date)}</TableCell>
                   <TableCell className={classes.columnAction} padding="none">
                     <Tooltip title={t('backupDownload')}>
-                      <IconButton onClick={() => handleDownload(item.name)} size="small">
+                      <IconButton
+                        onClick={() => handleDownload(item.name)}
+                        disabled={backupActive}
+                        size="small"
+                      >
                         <FileDownloadIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="حذف نسخه پشتیبان">
+                      <IconButton
+                        onClick={() => openDeleteDialog(item)}
+                        disabled={backupActive}
+                        size="small"
+                      >
+                        <DeleteOutlinedIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
                   </TableCell>
@@ -306,6 +379,62 @@ const BackupsPage = () => {
           />
         </Table>
       </TableContainer>
+      <Dialog open={Boolean(deleteTarget)} onClose={closeDeleteDialog} maxWidth="xs" fullWidth>
+        <DialogTitle>حذف نسخه پشتیبان</DialogTitle>
+        <DialogContent>
+          {deleteTarget && (
+            <>
+              <DialogContentText component="div" sx={{ mb: 1.5 }}>
+                <Typography variant="body2">
+                  {'نام فایل: '}
+                  <b>{deleteTarget.name}</b>
+                </Typography>
+                <Typography variant="body2">{`حجم: ${formatSize(deleteTarget.size)}`}</Typography>
+                <Typography variant="body2">{`تاریخ ایجاد: ${formatTime(deleteTarget.date)}`}</Typography>
+              </DialogContentText>
+              <Alert severity="warning" sx={{ mb: 2 }}>
+                این عملیات غیرقابل بازگشت است و فایل برای همیشه از سرور حذف می‌شود.
+              </Alert>
+              <TextField
+                fullWidth
+                size="small"
+                autoFocus
+                label="برای تأیید، نام کامل فایل را وارد کنید"
+                placeholder={deleteTarget.name}
+                value={deleteConfirmText}
+                onChange={(event) => setDeleteConfirmText(event.target.value)}
+                disabled={deleting}
+              />
+              <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
+                دکمهٔ حذف فقط پس از تطابق دقیق نام فعال می‌شود. حذف با دسترسی مدیر از طریق مجوز
+                sudoers محدودشدهٔ همان اسکریپت بکاپ انجام می‌شود؛ نیازی به وارد کردن رمز نیست و هر
+                حذف در لاگ سرور ثبت می‌گردد.
+              </Typography>
+              {deleteError && (
+                <Alert severity="error" sx={{ mt: 1.5 }}>
+                  {deleteError}
+                </Alert>
+              )}
+            </>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeDeleteDialog} disabled={deleting}>
+            انصراف
+          </Button>
+          <Button
+            onClick={handleDeleteBackup}
+            color="error"
+            variant="contained"
+            disabled={deleting || !deleteTarget || deleteConfirmText !== deleteTarget.name}
+            startIcon={
+              deleting ? <CircularProgress size={16} color="inherit" /> : <DeleteOutlinedIcon />
+            }
+          >
+            حذف
+          </Button>
+        </DialogActions>
+      </Dialog>
     </PageLayout>
   );
 };
