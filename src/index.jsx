@@ -13,13 +13,22 @@ import ServerProvider from './ServerProvider';
 import ErrorBoundary from './ErrorBoundary';
 import AppThemeProvider from './AppThemeProvider';
 import { startSessionPrefetch } from './common/util/sessionPrefetch';
+import { bootSetTarget } from './common/util/bootProgress';
 
 /*
- * دریافت نشست هم‌زمان با دریافت اطلاعات سرور شروع می‌شود (requirement #2):
- * این دو درخواست به‌جای پشت‌سرهم، موازی اجرا می‌شوند و صفحه سریع‌تر آماده
- * می‌شود. App نتیجه همین درخواست را مصرف می‌کند.
+ * دریافت نشست و اطلاعات سرور هم‌زمان و هم‌زمان با دانلود/اجرای کد برنامه
+ * شروع می‌شوند (requirement #2 - سرعت): این دو درخواست به‌جای پشت‌سرهم،
+ * موازی اجرا می‌شوند و صفحه سریع‌تر آماده می‌شود. App نتیجه درخواست نشست و
+ * ServerProvider نتیجه درخواست سرور را مصرف می‌کنند.
  */
 startSessionPrefetch();
+
+/*
+ * نوار پیشرفت بارگذاری اولیه (requirement #2): کد برنامه بارگذاری شد؛
+ * رابط کاربری در حال رندر است. گام‌های بعدی در ServerProvider و App ثبت
+ * می‌شوند.
+ */
+bootSetTarget(22, 'بارگذاری رابط کاربری');
 
 /*
  * آماده‌سازی تصاویر نشانگرهای نقشه (~۱۴۰ آیکن رنگ‌آمیزی‌شده روی canvas) از

@@ -185,7 +185,11 @@ const SettingsMenu = () => {
                 selected={location.pathname === '/settings/server-status'}
               />
             )}
-            {admin && (
+            {/*
+             * پشتیبان‌گیری (requirement #3) فقط برای مدیر اصلی (user id 1) در
+             * منو نمایش داده می‌شود؛ مدیران دیگر به صفحه و عملیات آن دسترسی ندارند.
+             */}
+            {admin && userId === 1 && (
               <MenuItem
                 title={t('settingsBackups')}
                 link="/settings/backups"

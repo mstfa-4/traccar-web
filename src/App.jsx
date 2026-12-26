@@ -14,6 +14,7 @@ import Loader from './common/components/Loader';
 import useFeatures from './common/util/useFeatures';
 import fetchOrThrow from './common/util/fetchOrThrow';
 import { consumeSessionPrefetch } from './common/util/sessionPrefetch';
+import { bootSetTarget } from './common/util/bootProgress';
 
 const useStyles = makeStyles()(() => ({
   page: {
@@ -65,6 +66,7 @@ const App = () => {
   useAsyncTask(
     async ({ signal }) => {
       if (!user) {
+        bootSetTarget(78, 'بررسی نشست کاربر');
         /*
          * نتیجه درخواست نشستی که هم‌زمان با اطلاعات سرور شروع شده بود
          * (requirement #2 - سرعت) اینجا مصرف می‌شود؛ اگر پیش‌واکشی در دسترس
@@ -82,9 +84,11 @@ const App = () => {
             // Traccar برای استعلام نشستِ کاربرِ واردنشده عمداً ۴۰۴ برمی‌گرداند
             // (SessionResource.get). در هر دو حالت باید به صفحه ورود رفت.
             window.sessionStorage.setItem('postLogin', location.pathname + location.search);
+            bootSetTarget(95, 'هدایت به صفحه ورود');
             navigate(newServer ? '/register' : '/login', { replace: true });
           } else {
             // خطای موقت سرور (5xx) — تلاش مجدد با تأخیر
+            bootSetTarget(85, 'خطای موقت سرور؛ تلاش دوباره…');
             setTimeout(() => setSessionRetry((value) => value + 1), 3000);
           }
           return null;
@@ -110,9 +114,11 @@ const App = () => {
           // این حلقه‌ی retry هر ۳ ثانیه تکرار می‌شود و کاربر برای همیشه روی
           // Loader گیر می‌کند.
           window.sessionStorage.setItem('postLogin', location.pathname + location.search);
+          bootSetTarget(95, 'هدایت به صفحه ورود');
           navigate(newServer ? '/register' : '/login', { replace: true });
         } else {
           // خطای موقت سرور (5xx) — تلاش مجدد با تأخیر
+          bootSetTarget(85, 'خطای موقت سرور؛ تلاش دوباره…');
           setTimeout(() => setSessionRetry((value) => value + 1), 3000);
         }
       }

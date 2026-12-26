@@ -24,6 +24,7 @@ import CardsGrid from './components/CardsGrid';
 import LoadingScreenCard from './components/LoadingScreenCard';
 import LoginSettingsCard from './components/LoginSettingsCard';
 import AiSettingsCard from './components/AiSettingsCard';
+import ServerDeployCard from './components/ServerDeployCard';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { useNavigate } from 'react-router-dom';
@@ -44,7 +45,7 @@ import useMapStyles from '../map/core/useMapStyles';
 import { map } from '../map/core/MapView';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
-import { useUiPermission } from '../common/util/uiPermissions';
+import { useUiPermission, isPrimaryAdministrator } from '../common/util/uiPermissions';
 
 const ServerPage = () => {
   const { classes } = useSettingsStyles();
@@ -52,6 +53,11 @@ const ServerPage = () => {
   const dispatch = useDispatch();
   const t = useTranslation();
   const canEditServer = useUiPermission('settings.serverEdit', 'actions');
+  /*
+   * کارت «به‌روزرسانی سرور» (requirement #1) فقط برای مدیر اصلی (user id 1)
+   * رندر می‌شود؛ سرور هم همه endpointهای deploy را به همین کاربر محدود می‌کند.
+   */
+  const primaryAdmin = useSelector((state) => isPrimaryAdministrator(state.session.user));
 
   const mapStyles = useMapStyles();
   const commonUserAttributes = useCommonUserAttributes(t);
@@ -551,6 +557,7 @@ const ServerPage = () => {
                 attributes={item.attributes}
                 setAttributes={(attributes) => setItem({ ...item, attributes })}
               />
+              {primaryAdmin && <ServerDeployCard />}
               {/*
                 کلیدهای مدیریت‌شده در کارت «صفحه بارگذاری ورود» (loading.*) در
                 کارت عمومی ویژگی‌ها به‌صورت خام نمایش داده نمی‌شوند؛ مقادیر آن‌ها

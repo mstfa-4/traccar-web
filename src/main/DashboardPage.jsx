@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
   Alert,
+  Badge,
   Box,
   Button,
   Chip,
@@ -688,6 +689,14 @@ const DashboardPage = () => {
   const [notesLoading, setNotesLoading] = useState(false);
   const [notesSaving, setNotesSaving] = useState(false);
   const [notesError, setNotesError] = useState('');
+  /*
+   * شمارنده یادداشت‌های هر دستگاه (requirement #4): روی آیکن مداد هر ردیف،
+   * اگر حداقل یک یادداشت در دیتابیس ذخیره شده باشد، یک نوتیفیکیشن قرمز با
+   * تعداد یادداشت‌ها نمایش داده می‌شود. داده‌ها با یک درخواست واحد از
+   * api/device-notes/counts برای همه دستگاه‌های مجاز دریافت و پس از ثبت
+   * یادداشت جدید به‌صورت محلی به‌روز می‌شوند.
+   */
+  const [noteCounts, setNoteCounts] = useState({});
 
   const deviceList = useMemo(() => Object.values(devices), [devices]);
 
@@ -717,6 +726,20 @@ const DashboardPage = () => {
     const interval = setInterval(() => setTick((value) => value + 1), 60000);
     return () => clearInterval(interval);
   }, []);
+
+  /* شمارنده یادداشت‌ها (requirement #4): یک بار در شروع و پس از هر بازنوسازی دوره‌ای */
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchOrThrow('api/device-notes/counts', { signal: controller.signal })
+      .then((response) => response.json())
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setNoteCounts(data && typeof data === 'object' ? data : {});
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [tick]);
 
   const counts = useMemo(
     () => deviceCategoryCounts(devices, positions),
@@ -932,6 +955,11 @@ const DashboardPage = () => {
       const savedNote = await response.json();
       setDeviceNotes((previous) => [savedNote, ...previous]);
       setNotesText('');
+      /* نوتیفیکیشن قرمز آیکن مداد همان ردیف بلافاصله به‌روز می‌شود */
+      setNoteCounts((previous) => ({
+        ...previous,
+        [notesDialogDevice.id]: (previous[notesDialogDevice.id] || 0) + 1,
+      }));
     } catch {
       setNotesError(t('dashboardNoteSaveError'));
     } finally {
@@ -1389,7 +1417,14 @@ const DashboardPage = () => {
                           </Tooltip>
                         )}
                         {canDeviceNotes && (
-                          <Tooltip title={t('dashboardDeviceNotes')} placement="left">
+                          <Tooltip
+                            title={
+                              noteCounts[rowDevice.id]
+                                ? `${t('dashboardDeviceNotes')} (${Number(noteCounts[rowDevice.id]).toLocaleString('fa-IR')} یادداشت)`
+                                : t('dashboardDeviceNotes')
+                            }
+                            placement="left"
+                          >
                             <IconButton
                               size="small"
                               onClick={(event) => {
@@ -1400,7 +1435,25 @@ const DashboardPage = () => {
                                 setNotesError('');
                               }}
                             >
-                              <NoteAltIcon fontSize="small" />
+                              <Badge
+                                color="error"
+                                badgeContent={noteCounts[rowDevice.id] || 0}
+                                max={99}
+                                showZero={false}
+                                overlap="circular"
+                                anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+                                sx={{
+                                  '& .MuiBadge-badge': {
+                                    fontSize: 10,
+                                    height: 16,
+                                    minWidth: 16,
+                                    padding: '0 4px',
+                                    fontWeight: 700,
+                                  },
+                                }}
+                              >
+                                <NoteAltIcon fontSize="small" />
+                              </Badge>
                             </IconButton>
                           </Tooltip>
                         )}

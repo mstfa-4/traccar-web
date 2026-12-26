@@ -5,6 +5,38 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useAsyncTask } from './reactHelper';
 import { sessionActions } from './store';
 import Loader from './common/components/Loader';
+import { bootFail, bootSetTarget } from './common/util/bootProgress';
+
+/*
+ * پیش‌واکشی اطلاعات سرور (requirement #2 - سرعت بارگذاری اولیه):
+ *
+ * تا پیش از این، درخواست api/server تنها پس از رندر React و mount شدن
+ * ServerProvider شروع می‌شد؛ یعنی بعد از دانلود، تجزیه و اجرای کل کد برنامه.
+ * با شروع همین درخواست در ابتدای eval ماژول (هم‌زمان با پیش‌واکشی نشست)،
+ * api/server به‌صورت موازی با بارگذاری کد اجرا می‌شود و یک رفت‌وبرگشت کامل
+ * شبکه از مسیر بحرانی راه‌اندازی حذف می‌شود.
+ *
+ * پاسخ هرگز کش نمی‌شود (cache: 'no-store') و فقط یک بار مصرف می‌شود؛ در صورت
+ * خطای شبکه، ServerProvider مثل قبل درخواست زنده ارسال می‌کند.
+ */
+
+let prefetchedServer = null;
+
+const startServerPrefetch = () => {
+  if (prefetchedServer) {
+    return;
+  }
+  prefetchedServer = fetch('api/server', { cache: 'no-store' })
+    .then(async (response) => ({
+      ok: response.ok,
+      status: response.status,
+      text: response.ok ? null : await response.text(),
+      server: response.ok ? await response.json() : null,
+    }))
+    .catch(() => null); // خطای شبکه → مسیر زندهٔ قبلی اجرا می‌شود
+};
+
+startServerPrefetch();
 
 const ServerProvider = ({ children }) => {
   const dispatch = useDispatch();
@@ -23,6 +55,7 @@ const ServerProvider = ({ children }) => {
 
   useEffect(() => {
     if (!server) return;
+    bootSetTarget(62, 'تنظیمات سرور دریافت شد');
     const selectedFavicon = server.attributes?.['ui.favicon'];
     if (appliedFaviconRef.current === selectedFavicon) return;
     appliedFaviconRef.current = selectedFavicon;
@@ -67,7 +100,21 @@ const ServerProvider = ({ children }) => {
   useAsyncTask(
     async ({ signal }) => {
       if (!error) {
+        bootSetTarget(38, 'دریافت تنظیمات سرور');
         try {
+          const prefetched = prefetchedServer;
+          prefetchedServer = null;
+          if (prefetched) {
+            const result = await prefetched;
+            if (result && result.ok) {
+              dispatch(sessionActions.updateServer(result.server));
+              return;
+            }
+            if (result && !result.ok) {
+              throw Error(result.text || 'Server request failed');
+            }
+            // خطای شبکه در پیش‌واکشی → ادامه با درخواست زندهٔ زیر
+          }
           const response = await fetch('api/server', { signal });
           if (response.ok) {
             dispatch(sessionActions.updateServer(await response.json()));
@@ -75,8 +122,11 @@ const ServerProvider = ({ children }) => {
             const message = await response.text();
             throw Error(message || response.statusText);
           }
-        } catch (error) {
-          setError(error.message);
+        } catch (requestError) {
+          if (requestError.name !== 'AbortError') {
+            setError(requestError.message);
+            bootFail(requestError.message);
+          }
         }
       }
     },

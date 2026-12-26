@@ -21,19 +21,249 @@
           radial-gradient(980px 700px at 52% 118%, rgba(20, 184, 166, 0.20), transparent 64%),
           linear-gradient(180deg, #f7f9fd 0%, #e8eef7 100%);
       }
-      .loader {
-        position: fixed; inset: 0; margin: auto;
-        width: 40px; aspect-ratio: 1; box-sizing: content-box; animation: ll 1s infinite linear;
-        border-radius: 50%; border: 4px solid rgba(226, 232, 240, 0.85); border-right-color: #0f766e;
-        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+
+      /*
+       * صفحه بارگذاری اولیه (requirement #2 - سرعت و تجربه کاربری):
+       * به‌جای دایره چرخانِ بی‌اطلاع، یک کارت شیشه‌ای با نوار پیشرفت مرحله‌ای
+       * نمایش داده می‌شود که با هر گام واقعی راه‌اندازی (بارگذاری کد، دریافت
+       * تنظیمات سرور، بررسی نشست کاربر) جلو می‌رود و درصد و وضعیت فارسی
+       * نشان می‌دهد. پس از آماده‌شدن برنامه، با fade حذف می‌شود.
+       */
+      .boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.45s ease, visibility 0s linear 0s;
       }
-      @keyframes ll {to{transform: rotate(1turn)}}
+      .boot-splash.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+      }
+      .boot-card {
+        width: min(420px, 100%);
+        padding: 36px 32px 30px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        box-shadow:
+          0 24px 60px rgba(15, 23, 42, 0.14),
+          0 4px 16px rgba(15, 23, 42, 0.06);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        text-align: center;
+      }
+      .boot-logo {
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 18px;
+        border-radius: 22px;
+        display: grid;
+        place-items: center;
+        color: #ffffff;
+        background: linear-gradient(135deg, #0f766e 0%, #0ea5e9 55%, #6366f1 100%);
+        box-shadow: 0 12px 28px rgba(14, 165, 233, 0.35);
+        animation: boot-pulse 2.4s ease-in-out infinite;
+      }
+      .boot-logo svg { width: 40px; height: 40px; }
+      @keyframes boot-pulse {
+        0%, 100% { transform: scale(1); box-shadow: 0 12px 28px rgba(14, 165, 233, 0.35); }
+        50% { transform: scale(1.05); box-shadow: 0 16px 34px rgba(99, 102, 241, 0.4); }
+      }
+      .boot-title {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.01em;
+      }
+      .boot-subtitle {
+        margin: 0 0 24px;
+        font-size: 13px;
+        color: #64748b;
+      }
+      .boot-track {
+        position: relative;
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.28);
+        overflow: hidden;
+      }
+      .boot-fill {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #0f766e, #0ea5e9 60%, #6366f1);
+        transition: width 0.3s ease-out;
+      }
+      .boot-fill::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          100deg,
+          transparent 20%,
+          rgba(255, 255, 255, 0.45) 45%,
+          transparent 70%
+        );
+        transform: translateX(-100%);
+        animation: boot-sheen 1.6s ease-in-out infinite;
+      }
+      @keyframes boot-sheen {
+        0% { transform: translateX(-100%); }
+        60%, 100% { transform: translateX(100%); }
+      }
+      .boot-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 12px;
+        gap: 12px;
+      }
+      .boot-status {
+        font-size: 13px;
+        color: #475569;
+        text-align: start;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .boot-percent {
+        font-size: 15px;
+        font-weight: 800;
+        color: #0f766e;
+        flex: 0 0 auto;
+        font-variant-numeric: tabular-nums;
+      }
+      .boot-error { color: #b91c1c; }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-logo { animation: none; }
+        .boot-fill::after { animation: none; display: none; }
+        .boot-splash, .boot-fill { transition: none; }
+      }
     </style>
   </head>
   <body>
     <noscript>Enable JavaScript to use <a href="https://www.traccar.org/">Traccar GPS Tracking System</a>.</noscript>
     <div id="root" class="root"></div>
-    <div class="loader"></div>
-    <script type="module" src="src/index.jsx" onerror="alert('Loading error.')"></script>
+    <div class="boot-splash" id="boot-splash">
+      <div class="boot-card">
+        <div class="boot-logo">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2C7.9 2 4.5 5.4 4.5 9.5c0 5.2 6.3 11.4 6.9 12a.9.9 0 0 0 1.2 0c.6-.6 6.9-6.8 6.9-12C19.5 5.4 16.1 2 12 2Z" fill="currentColor" opacity="0.95"/>
+            <circle cx="12" cy="9.5" r="3" fill="#0f766e"/>
+          </svg>
+        </div>
+        <h1 class="boot-title">${title}</h1>
+        <p class="boot-subtitle">سامانه ردیابی و مدیریت ناوگان</p>
+        <div class="boot-track" role="progressbar" aria-label="پیشرفت بارگذاری" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="boot-fill" id="boot-fill"></div>
+        </div>
+        <div class="boot-meta">
+          <span class="boot-status" id="boot-status">آماده‌سازی بارگذاری…</span>
+          <span class="boot-percent" id="boot-percent">۰٪</span>
+        </div>
+      </div>
+    </div>
+    <script>
+      /*
+       * موتور نوار پیشرفت بارگذاری اولیه (requirement #2):
+       * React با فراخوانی bootSetTarget، bootFinish و bootFail در هر گام واقعی
+       * راه‌اندازی، نوار را جلو می‌برد. بین گام‌ها هم نوار با نرمی و آهسته به
+       * سمت هدف حرکت می‌کند تا کاربر همیشه «زنده بودن» فرآیند را ببیند.
+       */
+      (function () {
+        'use strict';
+        var fill = document.getElementById('boot-fill');
+        var status = document.getElementById('boot-status');
+        var percent = document.getElementById('boot-percent');
+        var splash = document.getElementById('boot-splash');
+        var track = document.querySelector('.boot-track');
+        var target = 6;
+        var current = 0;
+        var done = false;
+        var rafId = 0;
+        var hideTimer = 0;
+
+        function toFaDigits(value) {
+          return String(value).replace(/\d/g, function (digit) {
+            return '۰۱۲۳۴۵۶۷۸۹'[digit];
+          });
+        }
+
+        function render() {
+          var rounded = Math.round(current);
+          fill.style.width = rounded + '%';
+          percent.textContent = toFaDigits(rounded) + '٪';
+          track.setAttribute('aria-valuenow', String(rounded));
+        }
+
+        function step() {
+          if (current < target) {
+            // نرم‌سازی حرکت: بخشی از فاصله باقی‌مانده در هر فریم
+            current = Math.min(target, current + Math.max(0.12, (target - current) * 0.06));
+            render();
+          }
+          rafId = window.requestAnimationFrame(step);
+        }
+
+        function fadeOut() {
+          splash.classList.add('is-hidden');
+        }
+
+        window.__bootProgress = {
+          setTarget: function (value, label) {
+            if (done) return;
+            target = Math.max(target, Math.min(99, value));
+            if (label) {
+              status.textContent = label;
+              status.classList.remove('boot-error');
+            }
+          },
+          finish: function () {
+            if (done) return;
+            done = true;
+            target = 100;
+            current = Math.max(current, 92);
+            render();
+            status.textContent = 'بارگذاری تکمیل شد';
+            status.classList.remove('boot-error');
+            window.cancelAnimationFrame(rafId);
+            hideTimer = window.setTimeout(fadeOut, 350);
+          },
+          fail: function (message) {
+            status.textContent = message || 'بارگذاری با خطا مواجه شد';
+            status.classList.add('boot-error');
+            window.cancelAnimationFrame(rafId);
+            window.clearTimeout(hideTimer);
+            window.setTimeout(fadeOut, 1600);
+          },
+          show: function () {
+            done = false;
+            window.clearTimeout(hideTimer);
+            splash.classList.remove('is-hidden');
+            // پس از نمایش مجدد، نوار به گام «در حال آماده‌سازی» برمی‌گردد
+            // تا یک نوار تکمیل‌شده روی فرآیند ادامه‌دار نشان داده نشود.
+            target = Math.min(target, 30);
+            status.textContent = 'در حال آماده‌سازی…';
+            status.classList.remove('boot-error');
+            window.cancelAnimationFrame(rafId);
+            rafId = window.requestAnimationFrame(step);
+          },
+        };
+
+        rafId = window.requestAnimationFrame(step);
+      })();
+    </script>
+    <script type="module" src="src/index.jsx" onerror="window.__bootProgress && window.__bootProgress.fail('خطا در بارگذاری برنامه؛ صفحه را دوباره باز کنید')"></script>
   </body>
 </html>

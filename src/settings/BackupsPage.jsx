@@ -67,6 +67,10 @@ const BackupsPage = () => {
   const [startingBackup, setStartingBackup] = useState(false);
   const [backupError, setBackupError] = useState('');
 
+  /* پیشرفت دانلود زنده (requirement #3): null یعنی دانلود فعالی وجود ندارد */
+  const [downloadState, setDownloadState] = useState(null);
+  const [downloadError, setDownloadError] = useState('');
+
   // مودال تأیید حذف: deleteTarget آیتم جدول است یا null (بسته بودن مودال)
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -168,6 +172,12 @@ const BackupsPage = () => {
 
   const backupActive = startingBackup || ['starting', 'running'].includes(backupProgress?.status);
   const optionsDisabled = includeOfflineMaps === null || savingOptions || backupActive;
+  const downloading = Boolean(downloadState);
+
+  const downloadPercent =
+    downloadState && downloadState.total > 0
+      ? Math.min(100, Math.round((downloadState.received / downloadState.total) * 100))
+      : null;
 
   const offlineMapsHint = [
     offlineMapsSize != null && offlineMapsSize > 0
@@ -180,8 +190,111 @@ const BackupsPage = () => {
 
   const pagination = useTablePagination(items ?? []);
 
-  const handleDownload = (name) => {
-    window.location.assign(`api/backups/${encodeURIComponent(name)}`);
+  /*
+   * دانلود فایل بکاپ (requirement #3):
+   *
+   * قبلاً دانلود با «window.location.assign» انجام می‌شد؛ یعنی یک درخواست
+   * ناوبری خام از مرورگر که مسیر آن با بقیه فراخوانی‌های API فرق داشت و پشت
+   * CDN/پراکسی برای فایل‌های بزرگ (بافر شدن لبه، قطع اتصال، تخصیص کش اشتباه)
+   * با خطا شکست می‌خورد، در حالی که لیست/حذف/بکاپ دستی که با fetch انجام
+   * می‌شدند سالم کار می‌کردند.
+   *
+   * اکنون دانلود هم دقیقاً از همان مسیر سالم fetch انجام می‌شود:
+   *   - در مرورگرهای کرومیوم با File System Access API بدنه پاسخ به‌صورت
+   *     استریم مستقیماً روی دیسک نوشته می‌شود (حتی برای بکاپ چند گیابی بدون
+   *     مصرف حافظه)؛
+   *   - در بقیه مرورگرها به‌صورت Blob ذخیره و با لینک موقت دانلود می‌شود؛
+   *   - پیشرفت دانلود (درصد و حجم دریافت‌شده) زنده نمایش داده می‌شود و هر
+   *     خطا با پیام واقعی سرور به کاربر نشان داده می‌شود.
+   */
+  const handleDownload = async (name) => {
+    if (downloadState) return;
+    setDownloadError('');
+    setDownloadState({ name, received: 0, total: 0 });
+
+    let writable = null;
+    try {
+      /* انتخاب محل ذخیره قبل از fetch تا مجوز gesture مرورگر باطل نشود. */
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: name });
+          writable = await handle.createWritable();
+        } catch (pickerError) {
+          if (pickerError?.name === 'AbortError') {
+            // کاربر پنجره ذخیره را بست؛ دانلود لغو می‌شود.
+            setDownloadState(null);
+            return;
+          }
+          writable = null; // ادامه با روش Blob
+        }
+      }
+
+      const response = await fetchOrThrow(`api/backups/${encodeURIComponent(name)}`);
+      const total = Number(response.headers.get('Content-Length')) || 0;
+      setDownloadState({ name, received: 0, total });
+
+      const saveChunk = async (chunk) => {
+        if (writable) {
+          await writable.write(chunk);
+        }
+      };
+
+      if (response.body && typeof response.body.getReader === 'function') {
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          await saveChunk(value);
+          if (!writable) chunks.push(value);
+          received += value.byteLength;
+          setDownloadState({ name, received, total });
+        }
+        if (writable) {
+          await writable.close();
+        } else {
+          const blob = new Blob(chunks, { type: 'application/gzip' });
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = name;
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+      } else {
+        const blob = await response.blob();
+        setDownloadState({ name, received: blob.size, total: blob.size });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = name;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+
+      dispatch(
+        messagesActions.push({
+          message: `دانلود «${name}» کامل شد`,
+          severity: 'success',
+        }),
+      );
+    } catch (error) {
+      setDownloadError(error.message || 'دانلود نسخه پشتیبان ناموفق بود');
+    } finally {
+      if (writable && writable.abort) {
+        try {
+          await writable.abort();
+        } catch {
+          // جریان قبلاً بسته شده است
+        }
+      }
+      setDownloadState(null);
+    }
   };
 
   const openDeleteDialog = (item) => {
@@ -314,6 +427,29 @@ const BackupsPage = () => {
             {backupError}
           </Alert>
         )}
+        {downloading && downloadState && (
+          <Box sx={{ mt: 2 }}>
+            <Stack direction="row" justifyContent="space-between" spacing={1} sx={{ mb: 0.75 }}>
+              <Typography variant="body2">
+                {downloadPercent == null
+                  ? `در حال دریافت «${downloadState.name}»…`
+                  : `در حال دریافت «${downloadState.name}» (${formatSize(downloadState.received)} از ${formatSize(downloadState.total)})`}
+              </Typography>
+              <Typography variant="body2" fontWeight={700}>
+                {downloadPercent == null ? '' : `${downloadPercent.toLocaleString('fa-IR')}٪`}
+              </Typography>
+            </Stack>
+            <LinearProgress
+              variant={downloadPercent == null ? 'indeterminate' : 'determinate'}
+              value={downloadPercent ?? undefined}
+            />
+          </Box>
+        )}
+        {downloadError && (
+          <Alert severity="error" sx={{ mt: 1.5 }} onClose={() => setDownloadError('')}>
+            {downloadError}
+          </Alert>
+        )}
       </Box>
       <TableContainer className={classes.table}>
         <Table>
@@ -346,22 +482,26 @@ const BackupsPage = () => {
                   <TableCell>{formatTime(item.date)}</TableCell>
                   <TableCell className={classes.columnAction} padding="none">
                     <Tooltip title={t('backupDownload')}>
-                      <IconButton
-                        onClick={() => handleDownload(item.name)}
-                        disabled={backupActive}
-                        size="small"
-                      >
-                        <FileDownloadIcon fontSize="small" />
-                      </IconButton>
+                      <span>
+                        <IconButton
+                          onClick={() => handleDownload(item.name)}
+                          disabled={backupActive || downloading}
+                          size="small"
+                        >
+                          <FileDownloadIcon fontSize="small" />
+                        </IconButton>
+                      </span>
                     </Tooltip>
                     <Tooltip title="حذف نسخه پشتیبان">
-                      <IconButton
-                        onClick={() => openDeleteDialog(item)}
-                        disabled={backupActive}
-                        size="small"
-                      >
-                        <DeleteOutlinedIcon fontSize="small" />
-                      </IconButton>
+                      <span>
+                        <IconButton
+                          onClick={() => openDeleteDialog(item)}
+                          disabled={backupActive || downloading}
+                          size="small"
+                        >
+                          <DeleteOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </span>
                     </Tooltip>
                   </TableCell>
                 </TableRow>
