@@ -75,22 +75,39 @@ const AiSettingsCard = ({ attributes, setAttributes }) => {
 
   const valueOf = (key) => attributes?.[key] ?? '';
 
+  const configuredModel = (valueOf(AI_KEYS.model) || DEFAULTS.model).trim();
+
   /*
-   * بررسی اتصال به سرویس مدل زبانی: فراخوانی فهرست مدل‌های Ollama؛
-   * نتیجه فقط نمایشی است و ذخیره‌سازی را انجام نمی‌دهد.
+   * بررسی اتصال به سرویس مدل زبانی: درخواست از سمت «سرور» انجام می‌شود
+   * (endpoint سرور: api/reports/performance/ai-test) و نه از مرورگر.
+   * دلیل: آدرس ذخیره‌شده از دیدِ ماشینی است که سرویس تراکار روی آن اجراست؛
+   * مثلاً «127.0.0.1» یعنی خود سرور. اگر این درخواست از مرورگر زده شود،
+   * مرورگرِ رایانه‌ی بازدیدکننده به ۱۲۷.۰.۰.۱ خودش وصل می‌شود که معمولا
+   * هیچ سرویسی روی آن نیست و نتیجه با آنچه مولد گزارش واقعاً تجربه
+   * می‌کند فرق دارد (خطای ERR_CONNECTION_REFUSED).
+   *
+   * اگر در فیلد آدرس مقداری تایپ شده باشد، همان مقدار با پارامتر url به
+   * سرور فرستاده می‌شود تا قبل از ذخیره هم بتوان آن را آزمود؛ در غیر این
+   * صورت سرور مقدار ذخیره‌شده را آزمایش می‌کند.
    */
   const handleTestConnection = useCatch(async () => {
     setTestResult('loading');
     try {
-      const base = (valueOf(AI_KEYS.url) || DEFAULTS.url).trim().replace(/\/+$/, '');
-      const response = await fetchOrThrow(`${base}/api/tags`, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-      });
+      const typedUrl = valueOf(AI_KEYS.url).trim().replace(/\/+$/, '');
+      const query = new URLSearchParams();
+      if (typedUrl) {
+        query.append('url', typedUrl);
+      }
+      const queryString = query.toString();
+      const response = await fetchOrThrow(
+        `api/reports/performance/ai-test${queryString ? `?${queryString}` : ''}`,
+      );
       const payload = await response.json();
+      if (!payload.ok) {
+        throw new Error(payload.error || 'Request failed');
+      }
       const models = Array.isArray(payload.models) ? payload.models : [];
-      const names = models.map((model) => model.name).filter((name) => name);
-      setTestResult({ ok: true, models: names });
+      setTestResult({ ok: true, models });
     } catch (error) {
       setTestResult({ ok: false, error: String(error?.message || error) });
     }
@@ -206,6 +223,14 @@ const AiSettingsCard = ({ attributes, setAttributes }) => {
             {`${t('aiSettingsTestOk')}${testResult.models.length ? `: ${testResult.models.join('، ')}` : ''}`}
           </Alert>
         )}
+        {testResult &&
+          testResult !== 'loading' &&
+          testResult.ok &&
+          !testResult.models.includes(configuredModel) && (
+            <Alert severity="warning" variant="outlined" onClose={() => setTestResult(null)}>
+              {t('aiSettingsTestModelMissing')}
+            </Alert>
+          )}
         {testResult && testResult !== 'loading' && !testResult.ok && (
           <Alert severity="error" variant="outlined" onClose={() => setTestResult(null)}>
             {`${t('aiSettingsTestFail')}: ${testResult.error}`}
